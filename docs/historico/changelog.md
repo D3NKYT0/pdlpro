@@ -2,13 +2,15 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 21 de novembro de 2026
+> **Atualizado:** 1 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
 ## [Não publicado]
+
+## [2.9.2] - 2026-12-01
 
 ### Adicionado
 
@@ -17,6 +19,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ### Corrigido
 
 - O alocador de IDs do Eternity não reaproveita IDs que ainda têm atributos gravados no jogo.
+- O log de requisições com erro inclui o código, a mensagem pública e os nomes dos campos inválidos.
 
 ## [2.9.1] - 2026-11-21
 
