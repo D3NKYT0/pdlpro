@@ -206,3 +206,27 @@ def test_forged_forwarded_for_cannot_spoof_audit_ip():
     assert audit.ip_address == "203.0.113.10"
     assert audit.ip_address != "198.51.100.99"
 
+
+
+def test_failed_api_request_logs_public_error_code(caplog):
+    from django.contrib.auth.models import AnonymousUser
+    from rest_framework.response import Response
+
+    response = Response(
+        {
+            "error_code": "SERVICE_UNAVAILABLE",
+            "message": "Este serviço não está disponível neste servidor.",
+            "details": {"quantity": ["inválido"]},
+        },
+        status=400,
+    )
+    request = RequestFactory().post("/api/v1/customer/inventory/deposit/")
+    request.user = AnonymousUser()
+    with caplog.at_level("WARNING", logger="common.middleware"):
+        ObservabilityMiddleware(lambda _request: response)(request)
+
+    record = next(r for r in caplog.records if r.getMessage() == "HTTP request completed")
+    assert record.error_code == "SERVICE_UNAVAILABLE"
+    assert record.error_message == "Este serviço não está disponível neste servidor."
+    assert record.error_fields == ["quantity"]
+    assert "inválido" not in str(record.__dict__)

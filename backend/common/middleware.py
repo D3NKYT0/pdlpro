@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Mapping
 from time import perf_counter
 from uuid import uuid4
 
@@ -156,18 +157,17 @@ class ObservabilityMiddleware:
         duration_ms = round((perf_counter() - started_at) * 1000, 2)
         status_code = response.status_code
         level = logging.WARNING if status_code >= 400 else logging.INFO
-        logger.log(
-            level,
-            "HTTP request completed",
-            extra={
-                "event": "http.request",
-                "http_method": request.method,
-                "http_path": self._route(request),
-                "http_status": status_code,
-                "duration_ms": duration_ms,
-                "user_id": self._user_id(request),
-            },
-        )
+        extra = {
+            "event": "http.request",
+            "http_method": request.method,
+            "http_path": self._route(request),
+            "http_status": status_code,
+            "duration_ms": duration_ms,
+            "user_id": self._user_id(request),
+        }
+        if status_code >= 400:
+            extra.update(self._error_context(response))
+        logger.log(level, "HTTP request completed", extra=extra)
         if status_code == 429:
             self._log_throttle(request, duration_ms)
         self._audit_staff_write(request, response)
@@ -201,6 +201,27 @@ class ObservabilityMiddleware:
                 "ip_address": extract_client_ip(request),
             },
         )
+
+    @staticmethod
+    def _error_context(response) -> dict:
+        """Expose the public error code of a failed API response so 4xx logs are diagnosable.
+
+        Only the stable ``error_code``, the public ``message`` and the names of invalid fields
+        are logged; field values from ``details`` never leave the response.
+        """
+
+        data = getattr(response, "data", None)
+        if not isinstance(data, Mapping):
+            return {}
+        context = {}
+        if isinstance(data.get("error_code"), str):
+            context["error_code"] = data["error_code"]
+        if isinstance(data.get("message"), str):
+            context["error_message"] = data["message"][:300]
+        details = data.get("details")
+        if isinstance(details, Mapping) and details:
+            context["error_fields"] = sorted(str(key) for key in details)[:20]
+        return context
 
     def _audit_staff_write(self, request, response) -> None:
         if (
