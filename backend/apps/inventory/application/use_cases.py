@@ -178,7 +178,7 @@ class DepositItemUseCase(UseCase[DepositItemInput, None]):
             # O jogo confirma na própria conexão; por isso a entrega é o último passo e toda
             # escrita do painel que ainda pode falhar (remoção condicional, histórico) vem antes.
             removed = self._inventories.remove_item(inventory.id, data.item_id, data.quantity, data.enchant)
-            self._inventories.log(
+            log_id = self._inventories.log(
                 data.actor.user_id,
                 action="INSERIU_NO_JOGO",
                 item_id=removed.item_id,
@@ -188,7 +188,9 @@ class DepositItemUseCase(UseCase[DepositItemInput, None]):
                 origin="painel",
                 destination=inventory.character_name,
             )
-            self._lineage.deposit_item(inventory.character_name, data.item_id, data.quantity, data.enchant)
+            self._lineage.deposit_item(
+                inventory.character_name, data.item_id, data.quantity, data.enchant, str(log_id),
+            )
 
 
 @dataclass(frozen=True, slots=True)

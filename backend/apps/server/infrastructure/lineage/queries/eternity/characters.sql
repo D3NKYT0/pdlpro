@@ -156,6 +156,15 @@ FROM (
     SELECT MAX(charId) AS reserved_id FROM characters WHERE charId BETWEEN :first_id AND :last_id
     UNION ALL
     SELECT MAX(object_id) AS reserved_id FROM items WHERE object_id BETWEEN :first_id AND :last_id
+    -- Rows that outlive a removed item. Reusing their ID would hand its attributes to another one.
+    UNION ALL
+    SELECT MAX(itemId) AS reserved_id FROM item_attributes WHERE itemId BETWEEN :first_id AND :last_id
+    UNION ALL
+    SELECT MAX(itemId) AS reserved_id FROM item_elementals WHERE itemId BETWEEN :first_id AND :last_id
+    UNION ALL
+    SELECT MAX(objectId) AS reserved_id FROM item_special_abilities WHERE objectId BETWEEN :first_id AND :last_id
+    UNION ALL
+    SELECT MAX(item_obj_id) AS reserved_id FROM pets WHERE item_obj_id BETWEEN :first_id AND :last_id
 ) used_ids
 
 -- name: insert_character

@@ -146,13 +146,51 @@ O módulo usa Whirlpool-2003 em Base64 para senhas novas. Para habilitar a retir
 do jogo para o painel, conceda `UPDATE (count)` e `DELETE` em `items`.
 
 O schema homologado permite ler personagens, equipamentos, rankings, clãs,
-olimpíadas, bosses e castelos. Entrega ao jogo, câmbio pelo painel e vitrine de
-lojas offline dependem de integração adicional com o gameserver.
+olimpíadas, bosses e castelos. A entrega ao jogo está descrita abaixo. Câmbio pelo painel e vitrine de lojas offline dependem de integração
+adicional com o gameserver.
 
 Valide o vínculo e a ficha com uma conta de teste. A suíte cobre propriedade,
 aliança, adena, equipamento, olimpíadas, preparo e vínculo de contas, além
 de retirada de pilhas exatas com saldo insuficiente e rollback. Homologue
 as escritas com o gameserver antes de ativá-las.
+
+### Entrega de itens ao jogo
+
+| Personagem | Entrega |
+| --- | --- |
+| Online, com `LINEAGE_ALLOW_ONLINE_DELIVERY=true` | Fila `webshop_deliveries` |
+| Online, com a opção no padrão `false` | Recusada |
+| Offline, com o intervalo de IDs configurado | Direto em `items` |
+| Offline, sem o intervalo, com o intervalo esgotado ou acima de 80 unidades não empilhadas | Fila `webshop_deliveries` |
+
+**Fila.** O gameserver consome a linha, cria o item, aloca o ID de objeto e controla as
+colunas de processamento. Importe
+[webshop_deliveries.sql](../../backend/apps/server/infrastructure/lineage/schemas/eternity/webshop_deliveries.sql)
+no banco do jogo. Sem a tabela InnoDB, o personagem online recebe
+`CHARACTER_MUST_BE_OFFLINE` e o offline que dependa da fila, `SERVICE_UNAVAILABLE`. O
+padrão recomendado em produção, com a fila ativa no gameserver, é
+`LINEAGE_ALLOW_ONLINE_DELIVERY=true`. O `order_id` é `pdl:` seguido do ID do registro em
+`InventoryLog`, com `line_no` 1; a chave única impede duplicar o mesmo pedido. O painel
+baixa o item ao enfileirar e não lê o resultado. Linhas `INVALID` ou `REVIEW` não
+devolvem o item: concilie pelo `order_id` antes de reenviar ou estornar.
+
+**Direto em `items`.** Usa `LINEAGE_CREATION_ID_MIN`/`LINEAGE_CREATION_ID_MAX`, com a
+trava e o alocador da criação de personagens. Reserve o intervalo no alocador do
+gameserver, também contra a liberação de IDs. O alocador considera `item_attributes`,
+`item_elementals`, `item_special_abilities` e `pets`, porque a retirada apaga a linha de
+`items` e reaproveitar o ID daria os atributos antigos ao novo item.
+
+- Encantados, armas, armaduras e joias ocupam uma linha por unidade.
+- Adena e itens com pilha maior que um no banco do jogo somam na pilha do inventário,
+  fora as temporárias e de evento, ou criam uma pilha.
+- Os demais ocupam uma linha por unidade, porque o catálogo XML não declara empilhamento.
+
+Um login durante a entrega direta pode sobrescrever a soma em uma pilha já carregada
+pelo jogo; homologue esse caso.
+
+O usuário SQL precisa de `SELECT` e `UPDATE` em `characters`; `SELECT`, `INSERT` e
+`UPDATE (id)` em `webshop_deliveries`; e, para a gravação direta, `INSERT` e
+`UPDATE (count)` em `items` e `SELECT` em `items` e nas quatro tabelas de atributos.
 
 ### Criação de personagens High Five
 

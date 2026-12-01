@@ -148,6 +148,32 @@ def test_deposit_reaches_the_game_only_after_every_panel_write():
     assert "game" not in calls
 
 
+def test_deposit_identifies_the_delivery_with_the_history_entry():
+    lineage = Mock(spec=ILineageGateway)
+    inventories = Mock()
+    inventories.get_by_id.return_value = InventoryEntity(uuid4(), uuid4(), "Hero", "hero")
+    inventories.remove_item.return_value = InventoryItemEntity(uuid4(), uuid4(), 6579, "Espada", 1, 0)
+    inventories.log.return_value = entry = uuid4()
+
+    _deposit_use_case(lineage, inventories).execute(_deposit_input())
+    lineage.deposit_item.assert_called_once_with("Hero", 6579, 1, 0, str(entry))
+
+
+@pytest.mark.django_db
+def test_history_entry_returns_the_id_used_to_reconcile_the_delivery(django_user_model):
+    from apps.inventory.infrastructure.models import InventoryLog
+    from apps.inventory.infrastructure.repositories import DjangoInventoryRepository
+
+    user = django_user_model.objects.create_user(
+        username="reconcile", email="reconcile@example.test", password="test-only-password"
+    )
+    entry = DjangoInventoryRepository().log(
+        user.id, action="INSERIU_NO_JOGO", item_id=57, item_name="Adena",
+        quantity=1, enchant=0, origin="painel", destination="Hero",
+    )
+    assert InventoryLog.objects.get().id == entry
+
+
 def test_deposit_refuses_a_character_outside_the_informed_account():
     lineage = Mock(spec=ILineageGateway)
     inventories = Mock()

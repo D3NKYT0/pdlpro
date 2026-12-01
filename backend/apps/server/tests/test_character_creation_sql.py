@@ -154,6 +154,11 @@ def eternity_creation(settings):
             "CREATE TABLE items (object_id INTEGER PRIMARY KEY, owner_id INTEGER, item_id "
             "INTEGER CHECK(item_id != 999), count INTEGER, enchant_level INTEGER, loc TEXT, loc_data INTEGER)"
         )
+        for table, column in (
+            ("item_attributes", "itemId"), ("item_elementals", "itemId"),
+            ("item_special_abilities", "objectId"), ("pets", "item_obj_id"),
+        ):
+            connection.exec_driver_sql(f"CREATE TABLE {table} ({column} INTEGER)")
         connection.exec_driver_sql("INSERT INTO characters (charId, char_name) VALUES (400000006, 'External')")
         connection.exec_driver_sql("INSERT INTO items (object_id, item_id) VALUES (400000001, 57)")
     gateway = SqlAlchemyLineageGateway(catalog)
@@ -191,3 +196,14 @@ def test_eternity_rolls_back_character_and_kit_if_an_insert_fails(eternity_creat
             "SELECT COUNT(*) FROM characters WHERE account_name='owner'"
         ).scalar() == 0
         assert connection.exec_driver_sql("SELECT COUNT(*) FROM items").scalar() == 1
+
+
+@pytest.mark.parametrize("table,column", [
+    ("item_attributes", "itemId"), ("item_elementals", "itemId"),
+    ("item_special_abilities", "objectId"), ("pets", "item_obj_id"),
+])
+def test_eternity_never_reuses_an_id_whose_attributes_outlived_the_item(eternity_creation, table, column):
+    with eternity_creation._engine.begin() as connection:
+        connection.exec_driver_sql(f"INSERT INTO {table} ({column}) VALUES (400000003)")
+    char = eternity_creation.create_character("owner", "Winged", 5, 123, 0, start=CharacterStart(items=()))
+    assert char.char_id == 400000004

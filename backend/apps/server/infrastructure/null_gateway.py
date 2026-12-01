@@ -259,7 +259,9 @@ class NullLineageGateway(ILineageGateway):
         """Simula em memória a opção administrativa de entrega online, sem acesso ao jogo."""
         return bool(settings.LINEAGE_ALLOW_ONLINE_DELIVERY)
 
-    def deposit_item(self, char_name: str, item_id: int, quantity: int, enchant: int) -> None:
+    def deposit_item(
+        self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+    ) -> None:
         char = self._find_char_by_name(char_name)
         if char.online and not self.allows_online_delivery():
             from apps.server.domain.exceptions import CharacterOfflineRequiredError

@@ -54,5 +54,5 @@ class IInventoryRepository(ABC):
         enchant: int,
         origin: str,
         destination: str,
-    ) -> None:
+    ) -> UUID:
         raise NotImplementedError

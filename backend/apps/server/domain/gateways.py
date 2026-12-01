@@ -358,7 +358,14 @@ class ILineageGateway(ABC):
         """
 
     @abstractmethod
-    def deposit_item(self, char_name: str, item_id: int, quantity: int, enchant: int) -> None: ...
+    def deposit_item(
+        self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+    ) -> None:
+        """Entrega o item ao personagem.
+
+        ``delivery_id`` identifica a entrega de forma estável: dialetos com fila a gravam para
+        conciliação e não duplicam a mesma entrega. Vazio, o adaptador gera um identificador.
+        """
 
     @abstractmethod
     def nickname_exists(self, name: str) -> bool: ...

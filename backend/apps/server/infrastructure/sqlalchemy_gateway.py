@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import re
 import time
+from contextlib import contextmanager
+from uuid import uuid4
 
 from django.conf import settings
 from sqlalchemy import create_engine, text
@@ -34,7 +36,10 @@ from apps.server.domain.races import RACES
 from apps.server.domain.services import SERVICE_QUERY_NAMES
 from apps.server.infrastructure.lineage.catalog import LineageQueryCatalog
 from apps.server.infrastructure.lineage.crests import crest_to_png_base64
-from apps.server.infrastructure.lineage.item_catalog import item_display_name
+from apps.server.infrastructure.lineage.item_catalog import (
+    get_item_catalog,
+    item_display_name,
+)
 from apps.server.infrastructure.lineage_ssl import lineage_connect_args_from_settings
 from apps.server.infrastructure.null_gateway import SocketStatusProbe
 from apps.server.infrastructure.passwords import LineagePasswordHasher
@@ -42,6 +47,9 @@ from apps.server.infrastructure.read_cache import GAME_STORES_TTL, cached_fetch
 
 BIND_RE = re.compile(r"(?<!:):([a-zA-Z_][a-zA-Z0-9_]*)")
 UNSTUCK = (83400, 147940, -3404)
+ADENA_ID = 57
+# Um item não empilhável ocupa uma linha e um ID por unidade; o teto protege o intervalo reservado.
+MAX_UNSTACKED_UNITS = 80
 
 
 class SqlAlchemyLineageGateway(ILineageGateway):
@@ -162,7 +170,7 @@ class SqlAlchemyLineageGateway(ILineageGateway):
         if direction not in ("to_game", "from_game") or quantity < 1:
             raise ValidationDomainError("Transferência inválida.")
         self.assert_exchange_ready()
-        params = {"receipt": receipt, "login": login, "char_id": char_id,
+        params = {"receipt": receipt, "order_id": f"pdl:exchange:{receipt}", "login": login, "char_id": char_id,
                   "item_id": item_id, "qty": quantity, "owner_id": char_id, "enchant": 0}
         rejection = None
         with self._engine_or_create().begin() as connection:
@@ -407,6 +415,9 @@ class SqlAlchemyLineageGateway(ILineageGateway):
         """Retorna a crônica declarada pelo catálogo SQL ativo."""
         return self._sql.chronicle
 
+    def _reserved_ids_configured(self) -> bool:
+        return 268435456 <= settings.LINEAGE_CREATION_ID_MIN <= settings.LINEAGE_CREATION_ID_MAX <= 2147483647
+
     def character_creation_available(self) -> bool:
         """Verifica se o catálogo tem consultas de criação e o intervalo exigido."""
         if not all(self._sql.has(query) for query in (
@@ -414,7 +425,7 @@ class SqlAlchemyLineageGateway(ILineageGateway):
         )):
             return False
         if self._sql.has("creation_reserved_next_id"):
-            return 268435456 <= settings.LINEAGE_CREATION_ID_MIN <= settings.LINEAGE_CREATION_ID_MAX <= 2147483647
+            return self._reserved_ids_configured()
         return self._sql.has("creation_next_id")
 
     def create_character(
@@ -577,28 +588,108 @@ class SqlAlchemyLineageGateway(ILineageGateway):
                     break
         return GameItem(item_id, item_display_name(item_id), quantity, enchant)
 
-    def deposit_item(self, char_name: str, item_id: int, quantity: int, enchant: int) -> None:
-        from apps.server.domain.exceptions import CharacterOfflineRequiredError
+    def deposit_item(
+        self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+    ) -> None:
         from common.architecture.exceptions import ValidationDomainError
 
-        if quantity < 1:
+        if quantity < 1 or enchant < 0:
             raise ValidationDomainError("Quantidade inválida.")
         if not self._sql.has("deposit_item"):
             raise CharacterServiceUnavailableError()
-        with self._engine_or_create().begin() as connection:
-            rows = connection.execute(
-                text(self._sql["delivery_character"]), {"name": char_name}
-            ).mappings().all()
-            if not rows:
-                raise GameAccountNotFoundError("Personagem não encontrado.")
-            if rows[0]["online"]:
-                if not self.allows_online_delivery():
-                    raise CharacterOfflineRequiredError()
-                connection.execute(text(self._sql["online_delivery_ready"]))
-            connection.execute(text(self._sql["deposit_item"]), {
-                "name": char_name, "owner_id": int(rows[0]["char_id"]),
-                "item_id": item_id, "qty": quantity, "enchant": enchant,
-            })
+        params = {
+            "name": char_name, "item_id": item_id, "qty": quantity, "enchant": enchant,
+            "order_id": f"pdl:{delivery_id or uuid4()}",
+        }
+        # A gravação direta só é segura com IDs que o gameserver não usa. Sem o intervalo, a
+        # entrega ao personagem offline também vai pela fila.
+        if self._sql.has("deposit_direct") and self._reserved_ids_configured():
+            with self._object_id_lock() as connection, connection.begin():
+                self._deliver(connection, params, direct=True)
+        else:
+            with self._engine_or_create().begin() as connection:
+                self._deliver(connection, params, direct=False)
+
+    def _deliver(self, connection, params: dict, *, direct: bool) -> None:
+        """Entrega na transação aberta: online pela fila; offline direto quando ``direct``."""
+        from apps.server.domain.exceptions import CharacterOfflineRequiredError
+
+        def execute(name: str, values: dict | None = None):
+            sql = self._sql[name]
+            return connection.execute(text(sql), self._bind(sql, values))
+
+        rows = execute("delivery_character", params).mappings().all()
+        if not rows:
+            raise GameAccountNotFoundError("Personagem não encontrado.")
+        params = dict(params, owner_id=int(rows[0]["char_id"]))
+        online = bool(rows[0]["online"])
+        if online and not self.allows_online_delivery():
+            raise CharacterOfflineRequiredError()
+        if not online and direct and self._deposit_direct(execute, params):
+            return
+        # Sem a fila no banco do jogo nada é gravado; online ainda pode receber quando sair do jogo.
+        if self._sql.has("deposit_storage") and execute("deposit_storage").first() is None:
+            raise CharacterOfflineRequiredError() if online else CharacterServiceUnavailableError()
+        if online:
+            execute("online_delivery_ready")
+        execute("deposit_item", params)
+
+    @contextmanager
+    def _object_id_lock(self):
+        """Conexão com a trava nomeada da criação de personagens, que serializa a alocação de IDs."""
+        with self._engine_or_create().connect() as connection:
+            acquired = connection.execute(text(self._sql["creation_lock"])).scalar()
+            connection.commit()
+            if acquired != 1:
+                raise CharacterServiceUnavailableError()
+            try:
+                yield connection
+            finally:
+                # A entrega já pode estar confirmada: uma falha aqui não pode virar erro, senão o
+                # painel desfaz a baixa e o item fica nos dois lados. Encerrar a conexão solta a trava.
+                try:
+                    connection.execute(text(self._sql["creation_unlock"]))
+                    connection.commit()
+                except SQLAlchemyError:
+                    connection.invalidate()
+
+    def _deposit_direct(self, execute, params: dict) -> bool:
+        """Grava em ``items`` com o personagem offline; False quando a entrega deve ir pela fila."""
+        storage = execute("creation_storage").mappings().all()
+        innodb = {row["table_name"].lower() for row in storage if str(row["engine"]).upper() == "INNODB"}
+        if not {"characters", "items"} <= innodb:
+            return False
+        stackable = params["enchant"] == 0 and self._stacks_in_game(execute, params["item_id"])
+        if stackable:
+            stack = execute("deposit_stack", params).mappings().first()
+            if stack is not None:
+                values = dict(params, stack_id=stack["stack_id"])
+                return execute("deposit_increment", values).rowcount == 1
+        rows = 1 if stackable else params["qty"]
+        if rows > MAX_UNSTACKED_UNITS:
+            return False
+        first_id, last_id = settings.LINEAGE_CREATION_ID_MIN, settings.LINEAGE_CREATION_ID_MAX
+        new_id = int(execute("creation_reserved_next_id", {"first_id": first_id, "last_id": last_id}).scalar())
+        if new_id + rows - 1 > last_id:
+            return False
+        for offset in range(rows):
+            execute("deposit_direct", dict(
+                params, object_id=new_id + offset, qty=params["qty"] if stackable else 1,
+            ))
+        return True
+
+    def _stacks_in_game(self, execute, item_id: int) -> bool:
+        """Só empilha com prova: o catálogo XML não declara se o item é empilhável.
+
+        Adena empilha; arma, armadura e joia nunca. Nos demais, uma pilha maior que um no banco
+        do jogo é a evidência. Sem ela, cada unidade vira uma linha própria, válida nos dois casos.
+        """
+        if item_id == ADENA_ID:
+            return True
+        item = get_item_catalog().get(item_id)
+        if item is not None and item.category != "COMUM":
+            return False
+        return execute("deposit_stack_evidence", {"item_id": item_id}).first() is not None
 
     def nickname_exists(self, name: str) -> bool:
         return bool(self._fetch("nickname_exists", {"name": name}))

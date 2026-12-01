@@ -117,11 +117,11 @@ class DjangoInventoryRepository(IInventoryRepository):
     def is_blocked(self, item_id: int) -> bool:
         return BlockedServerItem.objects.filter(item_id=item_id).exists() or not item_is_tradeable(item_id)
 
-    def log(self, user_id: UUID, *, action: str, item_id: int, item_name: str, quantity: int, enchant: int, origin: str, destination: str) -> None:
+    def log(self, user_id: UUID, *, action: str, item_id: int, item_name: str, quantity: int, enchant: int, origin: str, destination: str) -> UUID:
         from django.contrib.auth import get_user_model
 
         user = get_user_model().objects.get(id=user_id)
-        InventoryLog.objects.create(
+        entry = InventoryLog.objects.create(
             user=user,
             action=action,
             item_id=item_id,
@@ -131,3 +131,4 @@ class DjangoInventoryRepository(IInventoryRepository):
             origin=origin,
             destination=destination,
         )
+        return entry.id

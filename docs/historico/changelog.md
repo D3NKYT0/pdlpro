@@ -10,6 +10,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não publicado]
 
+### Adicionado
+
+- O Eternity entrega itens do painel, inclusive encantados. Personagens online recebem pela fila `webshop_deliveries` do gameserver, com `LINEAGE_ALLOW_ONLINE_DELIVERY`; offline, direto no inventário, quando há intervalo de IDs reservado.
+
+### Corrigido
+
+- O alocador de IDs do Eternity não reaproveita IDs que ainda têm atributos gravados no jogo.
+
 ## [2.9.1] - 2026-11-21
 
 ### Adicionado
