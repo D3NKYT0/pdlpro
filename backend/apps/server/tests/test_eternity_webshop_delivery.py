@@ -64,15 +64,18 @@ def gateway(settings):
             "mana_left INTEGER DEFAULT -1, time INTEGER DEFAULT 0, agathion_energy INTEGER DEFAULT -1, "
             "is_event INTEGER DEFAULT 0)"
         )
-        for table, column in (
-            ("item_attributes", "itemId"), ("item_elementals", "itemId"),
-            ("item_special_abilities", "objectId"), ("pets", "item_obj_id"),
-        ):
+        connection.exec_driver_sql("CREATE TABLE item_attributes (itemId INTEGER PRIMARY KEY, augAttributes INTEGER)")
+        connection.exec_driver_sql("CREATE TABLE item_elementals (itemId INTEGER, elemType INTEGER, elemValue INTEGER, PRIMARY KEY (itemId, elemType))")
+        for table, column in (("item_special_abilities", "objectId"), ("pets", "item_obj_id")):
             connection.exec_driver_sql(f"CREATE TABLE {table} ({column} INTEGER)")
         connection.exec_driver_sql(
             "CREATE TABLE webshop_deliveries (id INTEGER PRIMARY KEY, order_id TEXT NOT NULL, "
             "line_no INTEGER NOT NULL DEFAULT 1, char_id INTEGER NOT NULL, item_id INTEGER NOT NULL CHECK(item_id > 0), "
             "quantity INTEGER NOT NULL CHECK(quantity > 0), enchant_level INTEGER NOT NULL DEFAULT 0, "
+            "augment_option_1 INTEGER NOT NULL DEFAULT 0, augment_option_2 INTEGER NOT NULL DEFAULT 0, "
+            "element_fire INTEGER NOT NULL DEFAULT 0, element_water INTEGER NOT NULL DEFAULT 0, "
+            "element_wind INTEGER NOT NULL DEFAULT 0, element_earth INTEGER NOT NULL DEFAULT 0, "
+            "element_holy INTEGER NOT NULL DEFAULT 0, element_dark INTEGER NOT NULL DEFAULT 0, "
             "status TEXT NOT NULL DEFAULT 'PENDING', delivered_quantity INTEGER NOT NULL DEFAULT 0, "
             "UNIQUE (order_id, line_no))"
         )

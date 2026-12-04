@@ -5,6 +5,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from apps.games.domain.repositories import IBagRepository
+from apps.server.domain.item_delivery import delivery_fields
 from apps.shop.domain.repositories import (
     ICartRepository,
     IShopRepository,
@@ -29,6 +30,9 @@ class ShopItemDTO:
     item_id: int
     price: Decimal
     quantity: int
+    enchant: int
+    modifiers: dict
+    image_url: str | None
 
 
 class ListShopItemsUseCase(UseCase[None, list[ShopItemDTO]]):
@@ -44,7 +48,11 @@ class ListShopItemsUseCase(UseCase[None, list[ShopItemDTO]]):
     def execute(self, data: None = None) -> list[ShopItemDTO]:
         items = self._shop.list_active_items()
         return [
-            ShopItemDTO(id=item.id, name=item.name, item_id=item.item_id, price=item.price, quantity=item.quantity)
+            ShopItemDTO(
+                id=item.id, name=item.name, item_id=item.item_id, price=item.price, quantity=item.quantity,
+                enchant=item.enchant, modifiers=item.modifiers,
+                image_url=item.image.url if item.image else None,
+            )
             for item in items
         ]
 
@@ -112,6 +120,7 @@ def get_cart_snapshot(user_id: UUID, carts: ICartRepository) -> dict:
             "unit_price": str(row.item.price),
             "quantity": row.quantity,
             "grant_quantity": row.item.quantity,
+            **delivery_fields(row.item.enchant, row.item.modifiers),
             "line_total": str(line_total),
         })
     return {"items": items, "count": count, "total": str(total)}

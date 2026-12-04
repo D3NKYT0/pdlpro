@@ -5,6 +5,7 @@ import { Button } from '../ui/Button'
 import { ItemIcon } from '../ItemIcon'
 import { formatCompactQuantity, formatNumber } from '../../lib/formatters'
 import type { ApiGameItem } from '../../services/api'
+import { ItemModifiersSummary } from './ItemModifiersSummary'
 
 interface InventoryGameItemsProps {
   search: string
@@ -21,7 +22,7 @@ interface InventoryGameItemsProps {
   pageCount: number
   visiblePages: number[]
   onPageChange: (page: number | ((page: number) => number)) => void
-  onSelectItem: (itemId: number, enchant: number) => void
+  onSelectItem: (item: ApiGameItem) => void
 }
 
 export function InventoryGameItems({
@@ -121,6 +122,7 @@ export function InventoryGameItems({
                         {item.tradeable ? t('inventory.gameItems.tradeable') : t('inventory.gameItems.notTradeable')}
                       </b>
                     </small>
+                    <ItemModifiersSummary modifiers={item.modifiers} />
                   </span>
                 </div>
 {canSeeItemIds ? (
@@ -142,7 +144,7 @@ export function InventoryGameItems({
                   type="button"
                   disabled={!item.tradeable}
                   title={item.tradeable ? t('inventory.gameItems.selectTitle') : t('inventory.gameItems.blockedTitle')}
-                  onClick={() => onSelectItem(item.item_id, item.enchant)}
+                  onClick={() => onSelectItem(item)}
                 >
                   {item.tradeable ? t('inventory.gameItems.select') : t('inventory.gameItems.blocked')}
                 </Button>

@@ -2,13 +2,29 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 1 de dezembro de 2026
+> **Atualizado:** 4 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [2.9.3] - 2026-12-04
+
+### Adicionado
+
+- Itens da loja podem ser vendidos exclusivamente em pacotes, com a venda avulsa desligada.
+
+- A loja aceita ofertas com enchant e augment nos módulos compatíveis, além dos seis atributos elementais no Eternity High Five. O administrador pode conferir uma prévia e enviar imagens próprias para itens e pacotes. O jogador vê os atributos com símbolos no catálogo, no carrinho, no recibo e na bag.
+
+- No Eternity, o painel preserva o augment e os atributos elementais dos itens: a ficha os mostra, a retirada e a transferência os mantêm, e a entrega os envia pela fila `webshop_deliveries`. Itens com modificadores diferentes ficam em pilhas separadas.
+
+### Alterado
+
+- A vitrine e o carrinho da Loja têm um layout adaptável. Ofertas únicas ocupam a largura disponível e o total fica junto à ação de finalizar a compra.
+
+### Corrigido
+
+- A retirada do Eternity não perde mais o augment e os atributos do item; a retirada de um item simples nunca leva um exemplar com modificadores.
 
 ## [2.9.2] - 2026-12-01
 

@@ -163,6 +163,19 @@
     }
   },
   "inventory": {
+    "modifiers": {
+      "augmented": "Aumentado",
+      "augment": "Aumento {{first}}/{{second}}",
+      "element": "{{element}} {{value}}",
+      "elements": {
+        "fire": "Fuego",
+        "water": "Agua",
+        "wind": "Viento",
+        "earth": "Tierra",
+        "holy": "Sagrado",
+        "dark": "Oscuridad"
+      }
+    },
     "hero": {
       "eyebrow": "Almacén del aventurero",
       "title": "Inventario",
@@ -336,13 +349,15 @@
       "eyebrow": "Vitrina",
       "itemsTitle": "Objetos disponibles",
       "packagesTitle": "Paquetes especiales",
-      "units": "{{quantity}} unidades",
+      "units_one": "{{quantity}} unidad",
+      "units_other": "{{quantity}} unidades",
       "add": "Añadir",
       "addPackage": "Añadir paquete",
       "packLine": "{{quantity}} × {{name}}",
       "empty": "Ningún producto disponible en esta categoría."
     },
     "cart": {
+      "discounts": "Cupón y bonificación",
       "title": "Tu carrito",
       "decrease": "Disminuir {{name}}",
       "increase": "Aumentar {{name}}",

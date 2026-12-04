@@ -8,6 +8,7 @@ def add_to_bag(
     item_name: str,
     enchant: int = 0,
     quantity: int = 1,
+    modifiers: dict | None = None,
     bags: IBagRepository,
 ):
     """Adiciona ou incrementa um item na bag via ``IBagRepository`` injetado."""
@@ -18,4 +19,5 @@ def add_to_bag(
         item_name=item_name,
         enchant=enchant,
         quantity=quantity,
+        modifiers=modifiers,
     )

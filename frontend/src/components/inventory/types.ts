@@ -1,3 +1,5 @@
+import type { ApiItemModifiers } from '../../services/api'
+
 export interface PanelItemAction {
   mode: 'trade' | 'deposit'
   recordId: string
@@ -8,6 +10,7 @@ export interface PanelItemAction {
   itemName: string
   availableQuantity: number
   enchant: number
+  modifiers?: ApiItemModifiers
 }
 
 export const INVENTORY_TABS = ['characters', 'bag'] as const

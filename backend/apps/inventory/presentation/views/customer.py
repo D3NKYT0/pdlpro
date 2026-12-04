@@ -26,6 +26,7 @@ from apps.server.application.item_catalog_use_cases import (
     ItemIsTradeableUseCase,
     ItemTradeableInput,
 )
+from apps.server.presentation.item_delivery import modifiers_from
 from apps.server.presentation.item_metadata import ItemCatalogAPIView
 
 
@@ -149,6 +150,7 @@ class WithdrawItemView(ItemCatalogAPIView):
                 item_id=data["item_id"],
                 quantity=data["quantity"],
                 enchant=data["enchant"],
+                modifiers=modifiers_from(data),
             )
         )
         return Response(dump_item(item))
@@ -180,6 +182,7 @@ class DepositItemView(ItemCatalogAPIView):
                 item_id=data["item_id"],
                 quantity=data["quantity"],
                 enchant=data["enchant"],
+                modifiers=modifiers_from(data),
             )
         )
         return Response({"ok": True})
@@ -212,6 +215,7 @@ class TradeItemView(ItemCatalogAPIView):
                 item_id=data["item_id"],
                 quantity=data["quantity"],
                 enchant=data["enchant"],
+                modifiers=modifiers_from(data),
             )
         )
         return Response({"ok": True})

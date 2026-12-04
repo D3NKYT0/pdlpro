@@ -93,7 +93,7 @@ class IShopRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def create_package(self, *, name: str, total_price, active: bool, items: list[dict]) -> Any:
+    def create_package(self, *, name: str, total_price, active: bool, items: list[dict], image=None) -> Any:
         """Cria pacote e itens; cada entry de ``items`` tem ``item`` (modelo) e ``quantity``."""
 
         raise NotImplementedError

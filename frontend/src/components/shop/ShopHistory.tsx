@@ -8,6 +8,7 @@ import { Card } from '../ui/Card'
 import { Modal } from '../ui/Modal'
 import { formatDateTime } from '../../lib/formatters'
 import type { CartLine, Purchase } from '../../services/api'
+import { ItemModifiersSummary } from '../inventory/ItemModifiersSummary'
 
 function paid(value: string | number) {
   return Number(value) > 0
@@ -140,10 +141,13 @@ export function ShopHistory({
                       </small>
                       {item.grants.length ? (
                         <span className="shop-history-grants">
-                          {item.grants.map((grant) => (
-                            <span key={`${grant.item_id}-${grant.item_name}`}>
+                          {item.grants.map((grant, index) => (
+                            <span className="shop-delivery-line" key={index}>
                               <ItemIcon itemId={grant.item_id} name={grant.item_name} size={18} />
-                              {t('shop.history.itemLine', { quantity: grant.quantity, name: grant.item_name })}
+                              <span className="shop-delivery-label">
+                                {t('shop.history.itemLine', { quantity: grant.quantity, name: grant.item_name })}
+                                <ItemModifiersSummary {...grant} />
+                              </span>
                             </span>
                           ))}
                         </span>

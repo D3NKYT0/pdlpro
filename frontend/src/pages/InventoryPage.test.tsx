@@ -150,3 +150,42 @@ it('falha ao consultar itens é apresentada ao jogador', async () => {
   await user.selectOptions(await screen.findByRole('combobox', { name: 'Personagem' }), '7')
   expect(await screen.findByText('Não foi possível carregar os itens. Use Atualizar e tente novamente.')).toBeVisible()
 })
+const augmented = { augment_option_1: 6285, augment_option_2: 16285, element_fire: 300, element_water: 0, element_wind: 0, element_earth: 0, element_holy: 0, element_dark: 0 }
+it('exemplar com augment e elemento mostra os atributos e os envia na retirada', async () => {
+  vi.mocked(inventoryApi.gameItems).mockResolvedValue([
+    { item_id: 57, name: 'Arma comum', enchant: 16, quantity: 1, tradeable: true },
+    { item_id: 57, name: 'Arma rara', enchant: 16, quantity: 1, tradeable: true, modifiers: augmented },
+  ])
+  const user = mount()
+  await user.selectOptions(await screen.findByRole('combobox', { name: 'Personagem' }), '7')
+  const table = await screen.findByRole('table', { name: 'Itens no personagem' })
+  const rare = within(table).getByText('Arma rara').closest('[role="row"]') as HTMLElement
+  expect(within(rare).getByText('Augmentado')).toBeVisible()
+  expect(within(rare).getByTitle('Augment 6285/16285')).toBeVisible()
+  expect(within(rare).getByText('Fogo 300')).toBeVisible()
+  const plain = within(table).getByText('Arma comum').closest('[role="row"]') as HTMLElement
+  expect(within(plain).queryByTestId('item-modifiers')).not.toBeInTheDocument()
+  await user.click(within(rare).getByRole('button', { name: 'Selecionar' }))
+  await user.click(screen.getByRole('button', { name: 'Retirar do jogo' }))
+  expect(inventoryApi.withdraw).toHaveBeenLastCalledWith({ login: 'main', char_id: 7, item_id: 57, quantity: 1, enchant: 16, modifiers: augmented })
+  // Editar o encantamento à mão descarta o exemplar escolhido: a retirada volta ao item simples.
+  await user.clear(screen.getByRole('textbox', { name: 'Encantamento' }))
+  await user.type(screen.getByRole('textbox', { name: 'Encantamento' }), '16')
+  await user.click(screen.getByRole('button', { name: 'Retirar do jogo' }))
+  expect(inventoryApi.withdraw).toHaveBeenLastCalledWith({ login: 'main', char_id: 7, item_id: 57, quantity: 1, enchant: 16 })
+})
+it('item do painel com atributos os preserva no depósito e na transferência', async () => {
+  const withModifiers = { ...bag, items: [{ ...bag.items[0], modifiers: augmented }] }
+  vi.mocked(inventoryApi.dashboard).mockImplementation(async login => (login === 'alt' ? [destination] : [withModifiers]) as Awaited<ReturnType<typeof inventoryApi.dashboard>>)
+  const user = mount()
+  expect(await screen.findByText('Augmentado')).toBeVisible()
+  expect(screen.getByText('Fogo 300')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Enviar ao jogo' }))
+  await user.click(screen.getByRole('button', { name: 'Enviar para Elf' }))
+  expect(inventoryApi.deposit).toHaveBeenCalledWith({ login: 'main', inventory_id: 'bag', item_id: 57, quantity: 1, enchant: 3, modifiers: augmented })
+  await user.click(await screen.findByRole('button', { name: 'Transferir' }))
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Conta de destino' }), 'alt')
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Personagem de destino' }), 'dest')
+  await user.click(screen.getByRole('button', { name: 'Confirmar transferência' }))
+  expect(inventoryApi.trade).toHaveBeenCalledWith(expect.objectContaining({ item_id: 57, enchant: 3, modifiers: augmented }))
+})

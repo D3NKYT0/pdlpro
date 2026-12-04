@@ -26,7 +26,8 @@ class Inventory(BaseModel):
 
 
 class InventoryItem(BaseModel):
-    """Pilha de um tipo de item no inventário do painel, diferenciada também pelo encantamento.
+    """Pilha de um tipo de item no inventário do painel, diferenciada também pelo encantamento,
+    pelo augment e pelos atributos elementais.
 
     Relaciona os registros por ``inventory``, ``user``. Herda BaseModel: use ``id`` (UUID) nas
     APIs; ``pk``/``seq_id`` são internos. Use os serviços de aplicação para operações de
@@ -52,6 +53,15 @@ class InventoryItem(BaseModel):
     quantity = models.PositiveIntegerField(default=1)
     enchant = models.PositiveIntegerField(default=0)
     character_name = models.CharField(max_length=35, blank=True)
+    # Augment e atributos elementais do exemplar; fazem parte da chave da pilha.
+    augment_option_1 = models.PositiveIntegerField(default=0)
+    augment_option_2 = models.PositiveIntegerField(default=0)
+    element_fire = models.PositiveIntegerField(default=0)
+    element_water = models.PositiveIntegerField(default=0)
+    element_wind = models.PositiveIntegerField(default=0)
+    element_earth = models.PositiveIntegerField(default=0)
+    element_holy = models.PositiveIntegerField(default=0)
+    element_dark = models.PositiveIntegerField(default=0)
 
     class Meta:
         verbose_name=_("Item de inventário")

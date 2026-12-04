@@ -29,6 +29,7 @@ from apps.shop.application.commerce_use_cases import (
     UpdateStaffPromoUseCase,
     UserScopedInput,
 )
+from apps.shop.presentation.images import ShopImageSerializer, offer_payload
 from apps.wallet.presentation.fields import WholeCoinsField
 from common.architecture.exceptions import EntityNotFoundError
 from common.permissions import HasCapability, IsStaffMember
@@ -42,7 +43,7 @@ class PackageItemSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, max_value=100000)
 
 
-class PackageSerializer(serializers.Serializer):
+class PackageSerializer(ShopImageSerializer):
     """Representa e valida o pacote comercial e sua composição (entrada/saída em dict)."""
 
     id = serializers.UUIDField(read_only=True)
@@ -51,6 +52,7 @@ class PackageSerializer(serializers.Serializer):
     active = serializers.BooleanField(default=True)
     items = PackageItemSerializer(many=True, write_only=True, required=False)
     contents = serializers.ListField(child=serializers.DictField(), read_only=True)
+    image_url = serializers.CharField(read_only=True)
 
     def validate_items(self, items):
         if items is not None and not items:
@@ -215,7 +217,7 @@ class StaffCommerceView(InjectedAPIView):
     )
     def post(self, request, section):
         if section == "packages":
-            serializer = PackageSerializer(data=request.data)
+            serializer = PackageSerializer(data=offer_payload(request))
             serializer.is_valid(raise_exception=True)
             data = serializer.validated_data
             items = data.get("items")
@@ -230,6 +232,7 @@ class StaffCommerceView(InjectedAPIView):
                         {"item": row["item"], "quantity": row["quantity"]}
                         for row in items
                     ],
+                    image=data.get("image"),
                 )
             )
             return Response(PackageSerializer(pack).data, status=201)
@@ -258,7 +261,7 @@ class StaffCommerceView(InjectedAPIView):
                 pack = self.resolve(GetStaffPackageUseCase).execute(entry_id)
             except EntityNotFoundError as exc:
                 raise NotFound() from exc
-            serializer = PackageSerializer(pack, data=request.data, partial=True)
+            serializer = PackageSerializer(pack, data=offer_payload(request), partial=True)
             serializer.is_valid(raise_exception=True)
             data = dict(serializer.validated_data)
             items = data.pop("items", None)

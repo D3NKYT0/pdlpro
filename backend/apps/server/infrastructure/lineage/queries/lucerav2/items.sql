@@ -63,7 +63,7 @@ INSERT INTO items_delayed (
 SELECT
     COALESCE(MAX(payment_id), 0) + 1,
     :owner_id, :item_id, :qty,
-    :enchant, 0, 0,
+    :enchant, COALESCE(:augment_option_1, 0), COALESCE(:augment_option_2, 0),
     0, 0, 'DONATE WEB'
 FROM items_delayed
 

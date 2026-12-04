@@ -2790,7 +2790,8 @@ html.pdl-panel .admin-shop-pack-lines {
 
 html.pdl-panel .shop-page {
   display: grid;
-  gap: 22px;
+  container-type: inline-size;
+  gap: clamp(12px, 2vw, 22px);
 }
 
 html.pdl-panel .shop-page .inventory-tabs.shop-tabs {
@@ -2798,136 +2799,104 @@ html.pdl-panel .shop-page .inventory-tabs.shop-tabs {
 }
 
 html.pdl-panel .card.shop-hero {
-  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.72fr);
-  align-items: end;
-  gap: 24px;
-  min-height: 236px;
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  padding: clamp(16px, 2.5vw, 28px);
   background:
-    linear-gradient(100deg, rgba(8, 7, 5, 0.97) 0%, rgba(8, 7, 5, 0.9) 42%, rgba(8, 7, 5, 0.62) 68%, rgba(8, 7, 5, 0.38) 100%),
-    var(--theme-art-shop-hall) 72% 40% / cover no-repeat;
-}
-
-html.pdl-panel .shop-hero::after {
-  position: absolute;
-  right: -70px;
-  bottom: -90px;
-  width: 280px;
-  height: 280px;
-  border: 1px solid color-mix(in srgb, var(--panel-gold) 14%, transparent);
-  border-radius: 50%;
-  content: '';
-  pointer-events: none;
-  box-shadow: inset 0 0 0 28px color-mix(in srgb, var(--panel-gold) 2%, transparent), inset 0 0 0 78px color-mix(in srgb, var(--panel-gold) 2%, transparent);
-}
-
-html.pdl-panel .shop-hero-motes,
-html.pdl-panel .shop-hero-copy,
-html.pdl-panel .shop-hero-facts {
-  position: relative;
-  z-index: 1;
-}
-
-html.pdl-panel .shop-hero-motes {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 78% 28%, rgba(255, 232, 170, 0.14), transparent 14%),
-    radial-gradient(circle at 88% 72%, color-mix(in srgb, var(--panel-gold) 16%, transparent), transparent 16%);
-  animation: shop-mote-drift 9s ease-in-out infinite alternate;
-}
-
-html.pdl-panel .shop-hero-copy {
-  max-width: 58ch;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.7);
+    linear-gradient(100deg, var(--panel-surface) 25%, color-mix(in srgb, var(--panel-surface) 83%, transparent)),
+    var(--theme-art-shop-hall) right 42% / cover no-repeat;
 }
 
 html.pdl-panel .shop-hero-title {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 10px 0 8px;
+  gap: 12px;
+  margin-bottom: 6px;
 }
 
 html.pdl-panel .shop-title-icon {
   display: grid;
-  width: 42px;
-  height: 42px;
+  inline-size: 40px;
+  block-size: 40px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--panel-gold-bright) 27%, transparent);
-  background: rgba(8, 7, 5, 0.72);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
   color: var(--panel-gold-bright);
-  transform: rotate(45deg);
+  background: color-mix(in srgb, var(--panel-gold) 9%, var(--panel-surface));
 }
 
 html.pdl-panel .shop-title-icon svg {
-  width: 20px;
-  height: 20px;
-  transform: rotate(-45deg);
+  inline-size: 21px;
+  block-size: 21px;
 }
 
 html.pdl-panel .shop-hero h1 {
   margin: 0;
   color: var(--panel-text);
+  font-size: clamp(25px, 3vw, 38px);
 }
 
 html.pdl-panel .shop-hero-copy > p {
   margin: 0;
-  color: rgba(247, 242, 232, 0.86);
-  font-size: 15px;
+  max-inline-size: 55ch;
+  color: var(--panel-muted);
+  font-size: 13px;
   line-height: 1.5;
 }
 
-html.pdl-panel .shop-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
+html.pdl-panel .shop-hero-wallet {
+  display: grid;
   gap: 10px;
-  margin-top: 16px;
+}
+
+html.pdl-panel .shop-hero-wallet > a {
+  justify-self: end;
 }
 
 html.pdl-panel .shop-hero-facts {
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+  list-style: none;
   margin: 0;
   padding: 0;
-  list-style: none;
 }
 
 html.pdl-panel .shop-hero-facts li {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--panel-gold) 22%, transparent);
-  background: rgba(6, 5, 4, 0.86);
+  gap: 2px 7px;
+  padding: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-surface);
 }
 
 html.pdl-panel .shop-hero-facts strong {
+  grid-column: 2;
   color: var(--panel-text);
+  overflow-wrap: anywhere;
 }
 
 html.pdl-panel .shop-hero-facts svg {
-  width: 16px;
-  height: 16px;
-  color: var(--panel-gold);
+  inline-size: 15px;
+  block-size: 15px;
+  color: var(--panel-gold-bright);
 }
 
 html.pdl-panel .shop-hero-facts span {
-  color: rgba(239, 224, 194, 0.78);
+  color: var(--panel-muted);
   font-size: 12px;
 }
 
 html.pdl-panel .shop-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 390px);
-  gap: 22px;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 34%);
+  gap: clamp(14px, 2vw, 22px);
   align-items: start;
 }
 
@@ -2944,9 +2913,7 @@ html.pdl-panel .shop-cart-panel {
   top: 20px;
   overflow: hidden;
   color: var(--panel-text);
-  background:
-    linear-gradient(180deg, rgba(10, 8, 6, 0.96), rgba(10, 8, 6, 0.98)),
-    var(--theme-art-shop-coins) center 8% / 160% no-repeat;
+  background: var(--panel-surface);
 }
 
 html.pdl-panel .shop-section-heading {
@@ -2986,69 +2953,44 @@ html.pdl-panel .shop-section-heading > b {
 
 html.pdl-panel .shop-product-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
   gap: 14px;
 }
 
 html.pdl-panel .shop-product {
-  position: relative;
   display: grid;
-  grid-template-rows: 64px auto;
-  gap: 0;
-  min-height: 0;
-  padding: 0;
+  grid-template-rows: 1fr auto;
+  min-inline-size: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--panel-gold) 20%, transparent);
-  background: linear-gradient(180deg, rgba(16, 13, 10, 0.96), rgba(8, 7, 5, 0.98));
-  animation: shop-card-enter 480ms ease both;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--panel-gold) 4%, var(--panel-surface));
 }
 
-html.pdl-panel .shop-product:nth-child(2) { animation-delay: 60ms; }
-html.pdl-panel .shop-product:nth-child(3) { animation-delay: 120ms; }
-html.pdl-panel .shop-product:nth-child(4) { animation-delay: 180ms; }
-html.pdl-panel .shop-product:nth-child(5) { animation-delay: 240ms; }
-html.pdl-panel .shop-product:nth-child(6) { animation-delay: 300ms; }
-
-html.pdl-panel .shop-product::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 32%, rgba(255, 232, 170, 0.16) 48%, transparent 64%);
-  content: '';
-  pointer-events: none;
-  transform: translateX(-120%);
-}
-
-html.pdl-panel .shop-product:hover {
-  border-color: color-mix(in srgb, var(--panel-gold-bright) 42%, transparent);
-  transform: translateY(-2px);
-}
-
-html.pdl-panel .shop-product:hover::after {
-  animation: shop-card-sheen 720ms ease;
+html.pdl-panel .shop-product:has(.shop-product-art:not([hidden])) {
+  grid-template-rows: auto 1fr auto;
 }
 
 html.pdl-panel .shop-product-art {
   display: block;
-  height: 64px;
-  border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--panel-gold) 22%, transparent);
-  background:
-    linear-gradient(180deg, rgba(8, 7, 5, 0.12), rgba(8, 7, 5, 0.55)),
-    var(--theme-art-shop-coins) center / cover no-repeat;
+  inline-size: 100%;
+  aspect-ratio: 3 / 1;
+  max-block-size: 165px;
+  object-fit: cover;
+  border-bottom: 1px solid var(--panel-border);
 }
 
-html.pdl-panel .shop-product[data-art="package"] .shop-product-art {
-  background-image:
-    linear-gradient(180deg, rgba(8, 7, 5, 0.12), rgba(8, 7, 5, 0.55)),
-    var(--theme-art-shop-crate);
+html.pdl-panel .shop-product-art[hidden] {
+  display: none;
 }
 
 html.pdl-panel .shop-product-body {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px 16px;
-  padding: 14px 16px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 14px;
 }
 
 html.pdl-panel .shop-product-icon,
@@ -3077,6 +3019,13 @@ html.pdl-panel .shop-history-seal::before {
   border: 1px solid color-mix(in srgb, var(--panel-gold) 16%, transparent);
   content: '';
   pointer-events: none;
+}
+
+html.pdl-panel .shop-product-icon {
+  inline-size: 64px;
+  block-size: 64px;
+  border-left-width: 1px;
+  border-radius: 6px;
 }
 
 html.pdl-panel .shop-product-icon .l2-item-icon,
@@ -3127,110 +3076,323 @@ html.pdl-panel .shop-package-contents > span {
   gap: 8px;
 }
 
-html.pdl-panel .shop-product-info strong {
-  color: var(--panel-gold-bright);
-  font-size: 18px;
+html.pdl-panel .shop-delivery-editor {
+  min-inline-size: 0;
+  padding: 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
 }
 
-html.pdl-panel .shop-product-body > .btn {
-  align-self: center;
-  justify-self: end;
+html.pdl-panel .shop-delivery-editor legend {
+  padding-inline: 6px;
+  color: var(--panel-gold-bright);
+  font-weight: 600;
+}
+
+html.pdl-panel .shop-delivery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+html.pdl-panel .shop-delivery-inputs,
+html.pdl-panel .shop-delivery-preview {
+  display: grid;
+  min-inline-size: 0;
+  gap: 10px;
+}
+
+html.pdl-panel .shop-delivery-preview {
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--panel-surface);
+}
+
+html.pdl-panel .shop-delivery-inputs,
+html.pdl-panel .shop-delivery-elements {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html.pdl-panel .shop-delivery-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+html.pdl-panel .shop-delivery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 10px;
+}
+
+html.pdl-panel .shop-delivery-elements .shop-delivery-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+html.pdl-panel .shop-delivery-grid .field {
+  margin: 0;
+}
+
+html.pdl-panel .shop-delivery-grid input {
+  box-sizing: border-box;
+}
+
+html.pdl-panel .shop-delivery-elements {
+  display: grid;
+  min-inline-size: 0;
+  gap: 8px;
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+html.pdl-panel .shop-delivery-label {
+  display: inline-grid;
+  min-inline-size: 0;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+html.pdl-panel .shop-delivery-line {
+  align-items: flex-start;
+}
+
+html.pdl-panel .inventory-item-modifiers {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+html.pdl-panel .item-modifier-chip {
+  --modifier-accent: var(--panel-gold-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  color: color-mix(in srgb, var(--modifier-accent) 78%, var(--panel-text));
+  border: 1px solid color-mix(in srgb, var(--modifier-accent) 35%, transparent);
+  background: color-mix(in srgb, var(--modifier-accent) 9%, var(--panel-surface));
+  border-radius: 4px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+html.pdl-panel .item-modifier-chip svg {
+  inline-size: 13px;
+  block-size: 13px;
+  flex: 0 0 auto;
+}
+
+html.pdl-panel .item-modifier-chip[data-kind="augment"],
+html.pdl-panel .item-modifier-chip[data-kind="dark"] {
+  --modifier-accent: var(--panel-box-epic);
+}
+
+html.pdl-panel .item-modifier-chip[data-kind="fire"] {
+  --modifier-accent: var(--panel-danger);
+}
+
+html.pdl-panel .item-modifier-chip[data-kind="water"],
+html.pdl-panel .item-modifier-chip[data-kind="wind"] {
+  --modifier-accent: var(--panel-info);
+}
+
+html.pdl-panel .item-modifier-chip[data-kind="earth"] {
+  --modifier-accent: var(--panel-success);
+}
+
+html.pdl-panel .shop-image-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+
+html.pdl-panel .shop-image-controls {
+  display: grid;
+  flex: 1 1 240px;
+  justify-items: start;
+  gap: 8px;
+}
+
+html.pdl-panel .shop-image-field .field {
+  margin: 0;
+}
+
+html.pdl-panel .shop-image-field img {
+  display: block;
+  inline-size: min(100%, 300px);
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+@media (max-width: 700px) {
+  html.pdl-panel .shop-delivery-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 460px) {
+  html.pdl-panel .shop-delivery-elements .shop-delivery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+html.pdl-panel .shop-product-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--panel-border);
+  background: var(--panel-surface);
+}
+
+html.pdl-panel .shop-product-footer strong {
+  color: var(--panel-gold-bright);
 }
 
 html.pdl-panel .shop-cart-items {
   display: grid;
-  gap: 9px;
+  gap: 8px;
+}
+
+html.pdl-panel .shop-cart-items:empty {
+  display: none;
 }
 
 html.pdl-panel .shop-cart-item {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--panel-gold) 11%, transparent);
-  animation: shop-card-enter 380ms ease both;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px 10px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+
+html.pdl-panel .shop-cart-item > :first-child {
+  grid-row: 1 / span 2;
 }
 
 html.pdl-panel .shop-cart-item > span {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-html.pdl-panel .shop-cart-item > span small {
-  color: var(--panel-muted);
+  grid-column: 2 / -1;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 html.pdl-panel .shop-cart-item > span b {
-  margin-top: 3px;
   color: var(--panel-gold-bright);
 }
 
 html.pdl-panel .shop-quantity {
+  grid-column: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 
+html.pdl-panel .shop-remove {
+  grid-column: 3;
+}
+
+html.pdl-panel .shop-cart-discounts {
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+
+html.pdl-panel .shop-cart-discounts summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--panel-text);
+  list-style: none;
+}
+
+html.pdl-panel .shop-cart-discounts summary::-webkit-details-marker {
+  display: none;
+}
+
+html.pdl-panel .shop-cart-discounts summary svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--panel-gold-bright);
+}
+
+html.pdl-panel .shop-cart-discounts[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+
 html.pdl-panel .shop-coupon-form,
 html.pdl-panel .shop-coupon-actions {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-html.pdl-panel .shop-coupon-actions {
-  grid-auto-flow: column;
-  justify-content: start;
+html.pdl-panel .shop-coupon-form {
+  padding: 12px;
+  border-top: 1px solid var(--panel-border);
 }
 
-html.pdl-panel .shop-cart-panel .field,
-html.pdl-panel .shop-cart-panel .ui-toggle,
-html.pdl-panel .shop-cart-summary {
-  color: var(--panel-text);
+html.pdl-panel .shop-coupon-form .field {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 html.pdl-panel .shop-cart-empty {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 28px 15px 18px;
-  overflow: hidden;
-  color: rgba(247, 242, 232, 0.78);
+  gap: 6px;
+  padding: 16px 12px;
   text-align: center;
-  border: 1px dashed color-mix(in srgb, var(--panel-gold) 16%, transparent);
-  background: rgba(6, 5, 4, 0.72);
-}
-
-html.pdl-panel .shop-cart-empty-art {
-  width: 92px;
-  height: 92px;
-  background: var(--theme-art-shop-coins) center / cover no-repeat;
-  filter: saturate(1.1);
-  animation: shop-icon-glow 3.2s ease-in-out infinite;
-}
-
-html.pdl-panel .shop-cart-empty strong {
-  color: var(--panel-text);
+  border: 1px dashed var(--panel-border);
+  border-radius: 6px;
 }
 
 html.pdl-panel .shop-cart-empty p {
   margin: 0;
-  max-width: 28ch;
-  color: rgba(239, 224, 194, 0.78);
+  max-inline-size: 28ch;
+  color: var(--panel-muted);
+}
+
+html.pdl-panel .shop-checkout {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--panel-gold) 6%, var(--panel-surface));
 }
 
 html.pdl-panel .shop-cart-summary {
   display: grid;
-  gap: 10px;
-  padding-top: 15px;
-  border-top: 1px solid color-mix(in srgb, var(--panel-gold) 18%, transparent);
+  gap: 5px;
+  inline-size: 100%;
 }
 
 html.pdl-panel .shop-cart-summary p {
   display: flex;
   justify-content: space-between;
-  gap: 15px;
+  align-items: baseline;
+  gap: 12px;
   margin: 0;
   color: var(--panel-muted);
 }
@@ -3240,22 +3402,17 @@ html.pdl-panel .shop-cart-summary p strong {
 }
 
 html.pdl-panel .shop-cart-summary .shop-cart-total {
-  padding-top: 10px;
-  font-size: 18px;
-  border-top: 1px solid color-mix(in srgb, var(--panel-gold) 10%, transparent);
+  font-weight: 600;
+  color: var(--panel-text);
 }
 
 html.pdl-panel .shop-cart-summary .shop-cart-total strong {
   color: var(--panel-gold-bright);
-  font-size: 24px;
+  font-size: 25px;
 }
 
 html.pdl-panel .shop-insufficient {
-  color: #d47d70;
-}
-
-html.pdl-panel .shop-cart-panel > .btn {
-  justify-self: start;
+  color: var(--panel-danger);
 }
 
 html.pdl-panel .shop-history-list {
@@ -3465,22 +3622,12 @@ html.pdl-panel .shop-history-grants > span {
   to { opacity: 1; transform: none; }
 }
 
-@keyframes shop-card-sheen {
-  from { transform: translateX(-120%); }
-  to { transform: translateX(120%); }
-}
-
-@keyframes shop-mote-drift {
-  from { opacity: 0.55; transform: translate3d(0, 0, 0); }
-  to { opacity: 1; transform: translate3d(-8px, 6px, 0); }
-}
-
 @keyframes shop-icon-glow {
   0%, 100% { filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45)); }
   50% { filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--panel-gold-bright) 35%, transparent)); }
 }
 
-@media (max-width: 1120px) {
+@container (max-width: 780px) {
   html.pdl-panel .shop-layout,
   html.pdl-panel .card.shop-hero {
     grid-template-columns: 1fr;
@@ -3489,26 +3636,13 @@ html.pdl-panel .shop-history-grants > span {
   html.pdl-panel .shop-cart-panel {
     position: static;
   }
+
+  html.pdl-panel .shop-hero-wallet > a {
+    justify-self: start;
+  }
 }
 
 @media (max-width: 650px) {
-  html.pdl-panel .shop-page .inventory-tabs.shop-tabs {
-    grid-template-columns: 1fr;
-  }
-
-  html.pdl-panel .shop-product-grid {
-    grid-template-columns: 1fr;
-  }
-
-  html.pdl-panel .shop-product-body {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  html.pdl-panel .shop-product-body > .btn {
-    grid-column: 2;
-    justify-self: start;
-  }
-
   html.pdl-panel .shop-history-item {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
@@ -3532,24 +3666,11 @@ html.pdl-panel .shop-history-grants > span {
     justify-self: start;
   }
 
-  html.pdl-panel .shop-cart-item {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  html.pdl-panel .shop-cart-item .shop-quantity {
-    grid-column: 2;
-    justify-self: start;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.pdl-panel .shop-hero-motes,
-  html.pdl-panel .shop-product,
-  html.pdl-panel .shop-product::after,
   html.pdl-panel .shop-product-icon .enamel-glyph,
   html.pdl-panel .shop-history-seal .enamel-glyph,
-  html.pdl-panel .shop-cart-item,
-  html.pdl-panel .shop-cart-empty-art,
   html.pdl-panel .shop-history-empty-art,
   html.pdl-panel .shop-history-item {
     animation: none;

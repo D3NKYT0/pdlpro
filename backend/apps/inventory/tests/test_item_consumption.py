@@ -21,7 +21,7 @@ from apps.inventory.domain.exceptions import (
 )
 from apps.inventory.infrastructure.models import Inventory, InventoryItem
 from apps.inventory.infrastructure.repositories import DjangoInventoryRepository
-from apps.server.domain.gateways import GameItem, ILineageGateway
+from apps.server.domain.gateways import NO_MODIFIERS, GameItem, ILineageGateway
 from apps.server.infrastructure.null_gateway import NullLineageGateway
 
 User = get_user_model()
@@ -130,10 +130,10 @@ def test_deposit_never_reaches_the_game_when_the_panel_removal_fails():
 def test_deposit_reaches_the_game_only_after_every_panel_write():
     calls = []
     lineage = Mock(spec=ILineageGateway)
-    lineage.deposit_item.side_effect = lambda *args: calls.append("game")
+    lineage.deposit_item.side_effect = lambda *args, **kwargs: calls.append("game")
     inventories = Mock()
     inventories.get_by_id.return_value = InventoryEntity(uuid4(), uuid4(), "Hero", "hero")
-    inventories.remove_item.side_effect = lambda *args: calls.append("remove") or InventoryItemEntity(
+    inventories.remove_item.side_effect = lambda *args, **kwargs: calls.append("remove") or InventoryItemEntity(
         uuid4(), uuid4(), 6579, "Espada", 1, 0
     )
     inventories.log.side_effect = lambda *args, **kwargs: calls.append("log")
@@ -156,7 +156,7 @@ def test_deposit_identifies_the_delivery_with_the_history_entry():
     inventories.log.return_value = entry = uuid4()
 
     _deposit_use_case(lineage, inventories).execute(_deposit_input())
-    lineage.deposit_item.assert_called_once_with("Hero", 6579, 1, 0, str(entry))
+    lineage.deposit_item.assert_called_once_with("Hero", 6579, 1, 0, str(entry), modifiers=NO_MODIFIERS)
 
 
 @pytest.mark.django_db

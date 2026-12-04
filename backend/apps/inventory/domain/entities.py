@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
+from apps.server.domain.gateways import NO_MODIFIERS, ItemModifiers
+
 
 @dataclass(frozen=True, slots=True)
 class InventoryEntity:
@@ -32,3 +34,4 @@ class InventoryItemEntity:
     item_name: str
     quantity: int
     enchant: int
+    modifiers: ItemModifiers = NO_MODIFIERS

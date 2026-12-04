@@ -314,6 +314,24 @@
     }
   },
   "shop": {
+    "individualSale": "Individual sale",
+    "sellIndividually": "Sell individually",
+    "packageOnly": "Packages only",
+    "image": {
+      "label": "Offer image",
+      "hint": "Static PNG, JPEG or WebP. Up to 2 MB and 1024 × 1024 px. Landscape images fit the card best.",
+      "preview": "Offer image preview",
+      "remove": "Remove image"
+    },
+    "delivery": {
+      "title": "Delivery attributes",
+      "enchant": "Enchant",
+      "augmentOption": "Augment option {{number}}",
+      "augmentHint": "Enter both augment IDs. Use zero in both fields to remove the augment.",
+      "elements": "Elemental attributes",
+      "elementHint": "Weapons accept one element. Armor accepts up to three elements, with no opposing pairs.",
+      "preview": "Player preview"
+    },
     "kicker": "Finance",
     "title": "Shop",
     "description": "Standalone items and player-shop bundles. Fill an Interlude NG/D/C catalog or edit by hand.",
@@ -329,7 +347,7 @@
     "panelText": "Real Interlude XML IDs in low-grade stacks: Adena, NG/D/C soulshots, potions, SoE/SoR, crystal/gemstone and D–C enchants.",
     "autoconfig": "Fill low-grade catalog",
     "autoconfigBusy": "Filling catalog...",
-    "activeCount": "active of {{total}}",
+    "activeCount": "listed individually out of {{total}}",
     "tabsLabel": "Shop sections",
     "tabs": {
       "items": "Items",

@@ -7,7 +7,12 @@ from apps.inventory.domain.entities import InventoryItemEntity
 from apps.inventory.domain.exceptions import InventoryNotFoundError, ItemBlockedError
 from apps.inventory.domain.repositories import IInventoryRepository
 from apps.server.domain.access import IAccountAccessService
-from apps.server.domain.gateways import GameItem, ILineageGateway
+from apps.server.domain.gateways import (
+    NO_MODIFIERS,
+    GameItem,
+    ILineageGateway,
+    ItemModifiers,
+)
 from common.architecture.base import UnitOfWork, UseCase
 from common.architecture.exceptions import AuthorizationError, ValidationDomainError
 
@@ -69,6 +74,7 @@ class WithdrawItemInput:
     item_id: int
     quantity: int
     enchant: int = 0
+    modifiers: ItemModifiers = NO_MODIFIERS
 
 
 class WithdrawItemUseCase(UseCase[WithdrawItemInput, InventoryItemEntity]):
@@ -107,10 +113,13 @@ class WithdrawItemUseCase(UseCase[WithdrawItemInput, InventoryItemEntity]):
 
             raise CharacterOfflineRequiredError()
         with self._unit_of_work:
-            withdrawn = self._lineage.withdraw_item(data.char_id, data.item_id, data.quantity, data.enchant, login)
+            withdrawn = self._lineage.withdraw_item(
+                data.char_id, data.item_id, data.quantity, data.enchant, login, modifiers=data.modifiers,
+            )
             inventory = self._inventories.get_or_create(data.actor.user_id, char.name, login)
             item = self._inventories.add_item(
-                inventory.id, withdrawn.item_id, withdrawn.name, withdrawn.quantity, withdrawn.enchant
+                inventory.id, withdrawn.item_id, withdrawn.name, withdrawn.quantity, withdrawn.enchant,
+                modifiers=withdrawn.modifiers,
             )
             self._inventories.log(
                 data.actor.user_id,
@@ -139,6 +148,7 @@ class DepositItemInput:
     item_id: int
     quantity: int
     enchant: int
+    modifiers: ItemModifiers = NO_MODIFIERS
 
 
 class DepositItemUseCase(UseCase[DepositItemInput, None]):
@@ -177,7 +187,9 @@ class DepositItemUseCase(UseCase[DepositItemInput, None]):
         with self._unit_of_work:
             # O jogo confirma na própria conexão; por isso a entrega é o último passo e toda
             # escrita do painel que ainda pode falhar (remoção condicional, histórico) vem antes.
-            removed = self._inventories.remove_item(inventory.id, data.item_id, data.quantity, data.enchant)
+            removed = self._inventories.remove_item(
+                inventory.id, data.item_id, data.quantity, data.enchant, modifiers=data.modifiers,
+            )
             log_id = self._inventories.log(
                 data.actor.user_id,
                 action="INSERIU_NO_JOGO",
@@ -190,6 +202,7 @@ class DepositItemUseCase(UseCase[DepositItemInput, None]):
             )
             self._lineage.deposit_item(
                 inventory.character_name, data.item_id, data.quantity, data.enchant, str(log_id),
+                modifiers=data.modifiers,
             )
 
 
@@ -208,6 +221,7 @@ class TradeItemInput:
     item_id: int
     quantity: int
     enchant: int
+    modifiers: ItemModifiers = NO_MODIFIERS
 
 
 class TradeItemUseCase(UseCase[TradeItemInput, None]):
@@ -229,9 +243,12 @@ class TradeItemUseCase(UseCase[TradeItemInput, None]):
         if origin.id == destination.id:
             raise ValidationDomainError("Origem e destino não podem ser o mesmo inventário.")
         with self._unit_of_work:
-            removed = self._inventories.remove_item(origin.id, data.item_id, data.quantity, data.enchant)
+            removed = self._inventories.remove_item(
+                origin.id, data.item_id, data.quantity, data.enchant, modifiers=data.modifiers,
+            )
             self._inventories.add_item(
-                destination.id, removed.item_id, removed.item_name, data.quantity, data.enchant
+                destination.id, removed.item_id, removed.item_name, data.quantity, data.enchant,
+                modifiers=data.modifiers,
             )
             self._inventories.log(
                 data.user_id,

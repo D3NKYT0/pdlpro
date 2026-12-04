@@ -162,6 +162,20 @@ as escritas com o gameserver antes de ativá-las.
 | Online, com a opção no padrão `false` | Recusada |
 | Offline, com o intervalo de IDs configurado | Direto em `items` |
 | Offline, sem o intervalo, com o intervalo esgotado ou acima de 80 unidades não empilhadas | Fila `webshop_deliveries` |
+| Com augment ou atributo elemental, online ou offline | Fila `webshop_deliveries`; sem a fila, recusada |
+
+**Augment e atributos elementais.** A ficha, a retirada, o inventário do painel, a
+transferência entre personagens e a entrega preservam o augment e os seis elementos de
+cada exemplar. `item_attributes.augAttributes` guarda as duas opções: a primeira nos 16
+bits baixos, a segunda nos altos; `-1` e `0` significam sem augment. `item_elementals`
+guarda um valor por tipo: 0 fogo, 1 água, 2 vento, 3 terra, 4 sagrado e 5 trevas. Na
+fila, cada um vai para `augment_option_1`/`augment_option_2` e `element_*`.
+
+Exemplares com modificadores diferentes ocupam pilhas separadas no painel. A retirada
+pede os modificadores do exemplar escolhido na lista do personagem e apaga suas linhas
+em `item_attributes` e `item_elementals`. Sem eles, só sai o item simples. A API aceita
+o objeto opcional `modifiers` em `withdraw`, `trade` e `deposit` e o devolve nos itens.
+Leilão, marketplace e caixas continuam operando só itens sem modificadores.
 
 **Fila.** O gameserver consome a linha, cria o item, aloca o ID de objeto e controla as
 colunas de processamento. Importe
@@ -190,7 +204,8 @@ pelo jogo; homologue esse caso.
 
 O usuário SQL precisa de `SELECT` e `UPDATE` em `characters`; `SELECT`, `INSERT` e
 `UPDATE (id)` em `webshop_deliveries`; e, para a gravação direta, `INSERT` e
-`UPDATE (count)` em `items` e `SELECT` em `items` e nas quatro tabelas de atributos.
+`UPDATE (count)` em `items` e `SELECT` em `items` e nas quatro tabelas de atributos. A
+retirada de itens com modificadores exige `DELETE` em `item_attributes` e `item_elementals`.
 
 ### Criação de personagens High Five
 
@@ -207,6 +222,33 @@ intervalo no jogo antes de ativar. O usuário SQL do painel precisa de
 `INSERT` em `characters` e `items`. Teste a criação e o primeiro login
 no cliente em homologação. Sem o intervalo, a criação pelo site fica
 indisponível e a ficha continua exibindo os personagens existentes.
+
+## Características de entrega na Loja
+
+Em **Administração → Loja → Itens**, selecione o item e configure
+**Características da entrega**. A prévia usa os mesmos rótulos que o jogador vê.
+Deixe os campos vazios ou em zero para entregar o item sem esses atributos.
+
+- **Lucera v2 e Dream v3 (Interlude)** aceitam enchant e as duas opções de augment.
+  As opções seguem para `variationId1` e `variationId2` em `items_delayed`.
+- **Eternity (High Five)** aceita enchant, as duas opções de augment e fogo, água,
+  vento, terra, sagrado e trevas. Use um elemento por arma ou até três elementos
+  não opostos por armadura. Configure a fila `webshop_deliveries` para que o
+  gameserver aplique os modificadores.
+- **Mobius** expõe enchant no módulo atual.
+
+Pacotes herdam os atributos dos produtos escolhidos. Para vender o mesmo ID com
+atributos diferentes, cadastre duas ofertas. O catálogo e o carrinho refletem a
+configuração atual. Ao concluir a compra, as características ficam registradas
+no recibo e seguem com o item da bag ao inventário e ao jogo.
+
+Para oferecer um item apenas dentro de um pacote, desligue **Vender avulso**
+no cadastro do item e inclua-o no pacote. A venda do pacote é controlada pela
+opção **Ativo** no cadastro do próprio pacote.
+
+Itens e pacotes podem ter uma **Imagem da oferta** enviada pelo administrador.
+Aceita PNG, JPEG ou WebP estático de até 2 MB e 1024 × 1024 px. Ao remover a
+imagem, o cartão volta a usar o ícone do item ou do pacote.
 
 ## Homologação e operações de escrita
 

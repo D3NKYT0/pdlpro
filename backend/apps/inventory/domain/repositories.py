@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from uuid import UUID
 
 from apps.inventory.domain.entities import InventoryEntity, InventoryItemEntity
+from apps.server.domain.gateways import NO_MODIFIERS, ItemModifiers
 
 
 class IInventoryRepository(ABC):
@@ -31,11 +32,17 @@ class IInventoryRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def add_item(self, inventory_id: UUID, item_id: int, item_name: str, quantity: int, enchant: int) -> InventoryItemEntity:
+    def add_item(
+        self, inventory_id: UUID, item_id: int, item_name: str, quantity: int, enchant: int,
+        modifiers: ItemModifiers = NO_MODIFIERS,
+    ) -> InventoryItemEntity:
         raise NotImplementedError
 
     @abstractmethod
-    def remove_item(self, inventory_id: UUID, item_id: int, quantity: int, enchant: int) -> InventoryItemEntity:
+    def remove_item(
+        self, inventory_id: UUID, item_id: int, quantity: int, enchant: int,
+        modifiers: ItemModifiers = NO_MODIFIERS,
+    ) -> InventoryItemEntity:
         raise NotImplementedError
 
     @abstractmethod

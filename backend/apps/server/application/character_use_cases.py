@@ -198,6 +198,7 @@ class ListServicePricesUseCase(UseCase[None, dict]):
                 "towns": town_catalog(),
                 "appearance": appearance_catalog(),
                 "chronicle": self._lineage.chronicle(),
+                "delivery_modifier_fields": self._lineage.delivery_modifier_fields(),
                 "character_creation_available": self._lineage.character_creation_available(),
             },
         }

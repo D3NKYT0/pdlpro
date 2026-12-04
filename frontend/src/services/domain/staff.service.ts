@@ -1,5 +1,6 @@
 import { request } from '../infra/http'
-import type { ApiPaymentOrder, ApiStaffBanner } from '../types'
+import type { ApiItemDelivery, ApiPaymentOrder, ApiStaffBanner } from '../types'
+import { shopOfferBody, type ShopOfferImageInput } from './shopOfferBody'
 
 export interface ApiInitialCharacterItem {
   item_id: number
@@ -149,7 +150,8 @@ export interface ApiStaffCoinPackage {
   sort_order: number
 }
 
-export interface ApiStaffShopItem {
+export interface ApiStaffShopItem extends ApiItemDelivery {
+  image_url?: string | null
   id: string
   name: string
   item_id: number
@@ -465,10 +467,10 @@ export const staffApi = {
     }),
   deleteShopItem: (id: string) => request<{ deleted: boolean }>('/staff/shop/', { method: 'DELETE', body: JSON.stringify({ id }) }),
   shop: () => request<ApiStaffShopItem[]>('/staff/shop/'),
-  saveShopItem: (payload: Partial<ApiStaffShopItem>) =>
+  saveShopItem: (payload: Partial<ApiStaffShopItem> & ShopOfferImageInput) =>
     request<ApiStaffShopItem>('/staff/shop/', {
       method: payload.id ? 'PUT' : 'POST',
-      body: JSON.stringify(payload),
+      body: shopOfferBody(payload),
     }),
   autoconfigShop: () =>
     request<ApiStaffShopAutoconfig>('/staff/shop/autoconfig/', { method: 'POST', body: JSON.stringify({}) }),

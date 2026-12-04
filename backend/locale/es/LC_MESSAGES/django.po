@@ -5911,6 +5911,15 @@ msgstr "Reversiones de pago"
 msgid "A bag foi alterada durante a transferência."
 msgstr "La bolsa cambió durante la transferencia."
 
+msgid "Este servidor não está pronto para entregar itens com augment ou atributos."
+msgstr "Este servidor no está preparado para entregar objetos con aumento o atributos."
+
+msgid "Informe as duas opções de augment ou deixe ambas vazias."
+msgstr "Indica ambas opciones de aumento o deja ambas vacías."
+
+msgid "Use um elemento em armas ou até três elementos não opostos em armaduras."
+msgstr "Usa un elemento en armas o hasta tres elementos no opuestos en armaduras."
+
 msgid "O inventário mudou. Tente novamente."
 msgstr "El inventario cambió. Inténtalo de nuevo."
 

@@ -156,6 +156,46 @@ class ModerationCharacter:
 
 
 @dataclass(frozen=True, slots=True)
+class ItemModifiers:
+    """Augment e atributos elementais de um exemplar de item.
+
+    As opções de augment são os IDs de ``data/stats/skills/options``; cada elemento guarda o valor
+    final no item. Zeros em todos os campos significam um item sem modificadores. Itens com
+    modificadores diferentes nunca dividem a mesma pilha.
+    """
+
+    augment_option_1: int = 0
+    augment_option_2: int = 0
+    element_fire: int = 0
+    element_water: int = 0
+    element_wind: int = 0
+    element_earth: int = 0
+    element_holy: int = 0
+    element_dark: int = 0
+
+    @property
+    def is_empty(self) -> bool:
+        return not any(getattr(self, name) for name in self.__slots__)
+
+    def as_dict(self) -> dict[str, int]:
+        return {name: int(getattr(self, name)) for name in self.__slots__}
+
+    def nonzero(self) -> dict[str, int]:
+        """Representação persistida de uma pilha, omitindo os campos com valor padrão."""
+        return {name: value for name, value in self.as_dict().items() if value}
+
+    @classmethod
+    def from_mapping(cls, data) -> ItemModifiers:
+        """Lê os campos presentes em ``data``; os ausentes ou nulos valem zero."""
+        if not data:
+            return cls()
+        return cls(**{name: int(data.get(name) or 0) for name in cls.__slots__})
+
+
+NO_MODIFIERS = ItemModifiers()
+
+
+@dataclass(frozen=True, slots=True)
 class GameItem:
     """Pilha de item do jogo; item_id identifica o tipo de item e slot informa equipamento quando
     presente.
@@ -171,6 +211,7 @@ class GameItem:
     enchant: int
     slot: int | None = None
     location: str | None = None
+    modifiers: ItemModifiers = NO_MODIFIERS
 
 
 @dataclass(frozen=True, slots=True)
@@ -231,6 +272,10 @@ class ILineageGateway(ABC):
     def chronicle(self) -> str:
         """Identifica a crônica para as políticas de personagem."""
         return INTERLUDE
+
+    def delivery_modifier_fields(self) -> tuple[str, ...]:
+        """Campos de modificadores que o adaptador consegue enviar ao jogo."""
+        return ()
 
     def character_creation_available(self) -> bool:
         """Indica se o adaptador pode criar personagens pelo painel."""
@@ -349,8 +394,11 @@ class ILineageGateway(ABC):
     def list_character_skills(self, char_id: int) -> list[GameSkill]: ...
 
     @abstractmethod
-    def withdraw_item(self, char_id: int, item_id: int, quantity: int, enchant: int, login: str) -> GameItem:
-        """Consome ``quantity`` unidades das pilhas com ``item_id`` e ``enchant`` exatos.
+    def withdraw_item(
+        self, char_id: int, item_id: int, quantity: int, enchant: int, login: str,
+        modifiers: ItemModifiers = NO_MODIFIERS,
+    ) -> GameItem:
+        """Consome ``quantity`` unidades das pilhas com ``item_id``, ``enchant`` e ``modifiers`` exatos.
 
         A operação é atômica no banco do jogo: o personagem é travado como offline e da conta
         ``login`` antes de qualquer pilha mudar; ou todas as pilhas necessárias são consumidas,
@@ -360,8 +408,11 @@ class ILineageGateway(ABC):
     @abstractmethod
     def deposit_item(
         self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+        modifiers: ItemModifiers = NO_MODIFIERS,
     ) -> None:
-        """Entrega o item ao personagem.
+        """Entrega o item ao personagem, preservando ``modifiers``.
+
+        Um dialeto que não sabe gravar modificadores recusa o item que os tem, sem gravar nada.
 
         ``delivery_id`` identifica a entrega de forma estável: dialetos com fila a gravam para
         conciliação e não duplicam a mesma entrega. Vazio, o adaptador gera um identificador.

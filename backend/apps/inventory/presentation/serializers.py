@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.server.presentation.item_delivery import ItemModifiersSerializer
+
 
 class WithdrawSerializer(serializers.Serializer):
     """Valida os identificadores e a quantidade de itens a retirar do jogo para o painel.
@@ -16,6 +18,7 @@ class WithdrawSerializer(serializers.Serializer):
     item_id = serializers.IntegerField()
     quantity = serializers.IntegerField(min_value=1)
     enchant = serializers.IntegerField(min_value=0, default=0)
+    modifiers = ItemModifiersSerializer(required=False)
 
 
 class DepositSerializer(serializers.Serializer):
@@ -32,6 +35,7 @@ class DepositSerializer(serializers.Serializer):
     item_id = serializers.IntegerField()
     quantity = serializers.IntegerField(min_value=1)
     enchant = serializers.IntegerField(min_value=0, default=0)
+    modifiers = ItemModifiersSerializer(required=False)
 
 
 class TradeSerializer(serializers.Serializer):
@@ -49,3 +53,4 @@ class TradeSerializer(serializers.Serializer):
     item_id = serializers.IntegerField()
     quantity = serializers.IntegerField(min_value=1)
     enchant = serializers.IntegerField(min_value=0, default=0)
+    modifiers = ItemModifiersSerializer(required=False)

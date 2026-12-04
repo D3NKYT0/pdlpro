@@ -28,10 +28,12 @@ from apps.server.domain.gateways import (
     GameStore,
     GameStoreItem,
     ILineageGateway,
+    ItemModifiers,
     ModerationCharacter,
     RankingEntry,
     ServerStatus,
 )
+from apps.server.domain.item_delivery import UNSUPPORTED_MODIFIERS
 from apps.server.domain.races import RACES
 from apps.server.domain.services import SERVICE_QUERY_NAMES
 from apps.server.infrastructure.lineage.catalog import LineageQueryCatalog
@@ -45,6 +47,7 @@ from apps.server.infrastructure.null_gateway import SocketStatusProbe
 from apps.server.infrastructure.passwords import LineagePasswordHasher
 from apps.server.infrastructure.read_cache import GAME_STORES_TTL, cached_fetch
 
+MODIFIER_FIELDS = ItemModifiers.__slots__
 BIND_RE = re.compile(r"(?<!:):([a-zA-Z_][a-zA-Z0-9_]*)")
 UNSTUCK = (83400, 147940, -3404)
 ADENA_ID = 57
@@ -196,7 +199,7 @@ class SqlAlchemyLineageGateway(ILineageGateway):
                             if char["online"]:
                                 execute("online_delivery_ready")
                             params["name"] = char["name"]
-                            execute("deposit_item")
+                            execute("deposit_item", dict(params, **ItemModifiers().as_dict()))
                         else:
                             stacks = list(execute("exchange_stacks").mappings())
                             if sum(int(s["quantity"]) for s in stacks) < quantity:
@@ -522,6 +525,7 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             enchant=int(row["enchant"] or 0),
             slot=slot,
             location=str(location).upper() if location else None,
+            modifiers=ItemModifiers.from_mapping(row),
         )
 
     def list_character_items(self, char_id: int) -> list[GameItem]:
@@ -555,8 +559,13 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             for row in rows
         ]
 
-    def withdraw_item(self, char_id: int, item_id: int, quantity: int, enchant: int, login: str) -> GameItem:
+    def withdraw_item(
+        self, char_id: int, item_id: int, quantity: int, enchant: int, login: str,
+        modifiers: ItemModifiers | None = None,
+    ) -> GameItem:
         from common.architecture.exceptions import ValidationDomainError
+
+        modifiers = modifiers or ItemModifiers()
 
         if quantity < 1 or enchant < 0:
             raise ValidationDomainError("Quantidade inválida.")
@@ -571,7 +580,11 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             char = execute("withdraw_character", params).mappings().first()
             if not char or char["online"]:
                 raise ValidationDomainError("Personagem não pertence à conta ou está online.")
-            stacks = list(execute("withdraw_stacks", params).mappings())
+            # Dialects without modifier columns read as zero: only plain items match there.
+            stacks = [
+                stack for stack in execute("withdraw_stacks", params).mappings()
+                if ItemModifiers.from_mapping(stack) == modifiers
+            ]
             if sum(int(stack["quantity"] or 0) for stack in stacks) < quantity:
                 raise ValidationDomainError("Quantidade insuficiente no personagem.")
             remaining = quantity
@@ -582,28 +595,39 @@ class SqlAlchemyLineageGateway(ILineageGateway):
                 values = dict(params, stack_id=stack["stack_id"], qty=take)
                 if execute("withdraw_decrement", values).rowcount != 1:
                     raise ValidationDomainError("O inventário mudou. Tente novamente.")
-                execute("withdraw_delete_empty", values)
+                if execute("withdraw_delete_empty", values).rowcount and not modifiers.is_empty:
+                    for name in ("withdraw_delete_augment", "withdraw_delete_elements"):
+                        if self._sql.has(name):
+                            execute(name, values)
                 remaining -= take
                 if remaining == 0:
                     break
-        return GameItem(item_id, item_display_name(item_id), quantity, enchant)
+        return GameItem(item_id, item_display_name(item_id), quantity, enchant, modifiers=modifiers)
+
+    def delivery_modifier_fields(self) -> tuple[str, ...]:
+        binds = set(BIND_RE.findall(self._sql["deposit_item"])) if self._sql.has("deposit_item") else set()
+        return tuple(name for name in MODIFIER_FIELDS if name in binds)
 
     def deposit_item(
         self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+        modifiers: ItemModifiers | None = None,
     ) -> None:
         from common.architecture.exceptions import ValidationDomainError
 
-        if quantity < 1 or enchant < 0:
+        modifiers = modifiers or ItemModifiers()
+        if quantity < 1 or enchant < 0 or any(value < 0 for value in modifiers.as_dict().values()):
             raise ValidationDomainError("Quantidade inválida.")
         if not self._sql.has("deposit_item"):
             raise CharacterServiceUnavailableError()
+        if modifiers.nonzero().keys() - set(self.delivery_modifier_fields()):
+            raise ValidationDomainError(UNSUPPORTED_MODIFIERS)
         params = {
             "name": char_name, "item_id": item_id, "qty": quantity, "enchant": enchant,
-            "order_id": f"pdl:{delivery_id or uuid4()}",
+            "order_id": f"pdl:{delivery_id or uuid4()}", **modifiers.as_dict(),
         }
-        # A gravação direta só é segura com IDs que o gameserver não usa. Sem o intervalo, a
-        # entrega ao personagem offline também vai pela fila.
-        if self._sql.has("deposit_direct") and self._reserved_ids_configured():
+        # A gravação direta só é segura com IDs que o gameserver não usa e não grava modificadores.
+        # Sem o intervalo, ou com augment e atributos, a entrega vai pela fila.
+        if self._sql.has("deposit_direct") and self._reserved_ids_configured() and modifiers.is_empty:
             with self._object_id_lock() as connection, connection.begin():
                 self._deliver(connection, params, direct=True)
         else:
@@ -629,6 +653,10 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             return
         # Sem a fila no banco do jogo nada é gravado; online ainda pode receber quando sair do jogo.
         if self._sql.has("deposit_storage") and execute("deposit_storage").first() is None:
+            if any(params[name] for name in MODIFIER_FIELDS):
+                from common.architecture.exceptions import ValidationDomainError
+
+                raise ValidationDomainError(UNSUPPORTED_MODIFIERS)
             raise CharacterOfflineRequiredError() if online else CharacterServiceUnavailableError()
         if online:
             execute("online_delivery_ready")

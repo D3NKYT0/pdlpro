@@ -28,6 +28,8 @@ def eternity():
             "clan_level INTEGER, reputation_score INTEGER)"
         )
         connection.exec_driver_sql("CREATE TABLE crests (crest_id INTEGER PRIMARY KEY, data BLOB)")
+        connection.exec_driver_sql("CREATE TABLE item_attributes (itemId INTEGER PRIMARY KEY, augAttributes INTEGER)")
+        connection.exec_driver_sql("CREATE TABLE item_elementals (itemId INTEGER, elemType INTEGER, elemValue INTEGER, PRIMARY KEY (itemId, elemType))")
         connection.exec_driver_sql(
             "CREATE TABLE items (object_id INTEGER PRIMARY KEY, owner_id INTEGER, item_id INTEGER, "
             "count INTEGER, enchant_level INTEGER, loc TEXT, loc_data INTEGER)"

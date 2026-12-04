@@ -55,6 +55,8 @@ def _gateway(dialect: str):
     engine = create_engine("sqlite://")
     with engine.begin() as conn:
         conn.execute(text(create))
+        conn.execute(text("CREATE TABLE item_attributes (itemId INTEGER PRIMARY KEY, augAttributes INTEGER)"))
+        conn.execute(text("CREATE TABLE item_elementals (itemId INTEGER, elemType INTEGER, elemValue INTEGER, PRIMARY KEY (itemId, elemType))"))
         conn.execute(text(f"CREATE TABLE characters({character_id} INTEGER PRIMARY KEY, account_name TEXT, online INTEGER)"))
         conn.execute(text("INSERT INTO characters VALUES (1, 'hero', 0), (2, 'other', 0)"))
         for row in ROWS:

@@ -13,7 +13,12 @@ from apps.server.application.site_identity import (
 )
 from apps.server.application.use_cases import GetServerInfoUseCase
 from apps.server.domain.character_creation import normalize_creation
-from apps.server.domain.item_catalog import IItemDisplayName
+from apps.server.domain.gateways import ILineageGateway, ItemModifiers
+from apps.server.domain.item_catalog import IItemCatalog, IItemDisplayName
+from apps.server.domain.item_delivery import (
+    delivery_fields,
+    validate_delivery_modifiers,
+)
 from apps.server.domain.repositories import (
     IIndexConfigRepository,
     IServicePriceRepository,
@@ -785,6 +790,8 @@ class ListStaffShopItemsUseCase(UseCase[None, list[dict]]):
                 "price": str(item.price),
                 "quantity": item.quantity,
                 "active": item.active,
+                **delivery_fields(item.enchant, item.modifiers),
+                **({"image_url": item.image.url} if item.image else {}),
             }
             for item in self._shop_items.list_all()
         ]
@@ -796,19 +803,24 @@ class UpsertStaffShopItemUseCase(UseCase[dict, dict]):
     Uso: resolva pelo container e chame ``execute(data)`` com ``dict``. O retorno é ``dict``.
     """
 
-    def __init__(self, shop_items: IShopItemAdminRepository, item_names: IItemDisplayName) -> None:
+    def __init__(self, shop_items: IShopItemAdminRepository, catalog: IItemCatalog, lineage: ILineageGateway) -> None:
         self._shop_items = shop_items
-        self._item_names = item_names
+        self._catalog = catalog
+        self._lineage = lineage
 
     def execute(self, data: dict) -> dict:
         item_id = int(data.get("item_id") or 0)
         if item_id <= 0:
             raise ValidationDomainError("Informe o ID do item no jogo.")
-        name = self._item_names.display_name(item_id)
+        name = self._catalog.display_name(item_id)
         price = require_whole_coins(Decimal(str(data.get("price") or "0")))
         quantity = int(data.get("quantity") or 1)
         active = bool(data.get("active", True))
         row = self._shop_items.get_by_id(data["id"]) if data.get("id") else None
+        enchant = data.get("enchant", row.enchant if row else 0)
+        modifiers = ItemModifiers.from_mapping(data.get("modifiers", row.modifiers if row else {}))
+        if not modifiers.is_empty:
+            validate_delivery_modifiers(modifiers, self._lineage.delivery_modifier_fields(), self._catalog.metadata(item_id)["category"])
         if row is None:
             row = self._shop_items.new(name=name, item_id=item_id, price=price, quantity=quantity, active=active)
         else:
@@ -817,6 +829,10 @@ class UpsertStaffShopItemUseCase(UseCase[dict, dict]):
             row.price = price
             row.quantity = quantity
             row.active = active
+        row.enchant = enchant
+        row.modifiers = modifiers.nonzero()
+        if "image" in data:
+            row.image = data["image"]
         self._shop_items.save(row)
         return {
             "id": str(row.id),
@@ -825,6 +841,8 @@ class UpsertStaffShopItemUseCase(UseCase[dict, dict]):
             "price": str(row.price),
             "quantity": row.quantity,
             "active": row.active,
+            **delivery_fields(row.enchant, row.modifiers),
+            **({"image_url": row.image.url} if row.image else {}),
         }
 
 

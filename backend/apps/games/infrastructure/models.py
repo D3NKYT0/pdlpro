@@ -76,7 +76,7 @@ class Bag(BaseModel):
 
 
 class BagItem(BaseModel):
-    """Pilha de prêmio acumulada na bag, com quantidade e encantamento.
+    """Pilha da bag identificada pelo item, pelo encantamento e pelos modificadores.
 
     Relaciona os registros por ``bag``. Herda BaseModel: use ``id`` (UUID) nas APIs;
     ``pk``/``seq_id`` são internos. Use os serviços de aplicação para operações de negócio,
@@ -88,10 +88,11 @@ class BagItem(BaseModel):
     item_name = models.CharField(max_length=120)
     quantity = models.PositiveIntegerField(default=1)
     enchant = models.PositiveIntegerField(default=0)
+    modifiers = models.JSONField(default=dict, blank=True)
 
     class Meta:
         verbose_name=_("Item da bag")
-        unique_together = ("bag", "item_id", "enchant")
+        unique_together = ("bag", "item_id", "enchant", "modifiers")
 
 
 class DailyBonusClaim(BaseModel):

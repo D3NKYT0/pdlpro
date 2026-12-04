@@ -1,5 +1,12 @@
 from rest_framework import serializers
 
+from apps.server.presentation.item_delivery import ItemDeliverySerializer
+from apps.shop.presentation.images import ShopImageSerializer
+
+
+class ShopItemWriteSerializer(ItemDeliverySerializer, ShopImageSerializer):
+    """Valida os campos opcionais de entrega e imagem de uma oferta."""
+
 
 class ShopItemSerializer(serializers.Serializer):
     """Representa um produto da loja com seu UUID, item do jogo, preço e quantidade.
@@ -15,6 +22,9 @@ class ShopItemSerializer(serializers.Serializer):
     item_id = serializers.IntegerField()
     price = serializers.DecimalField(max_digits=10, decimal_places=2)
     quantity = serializers.IntegerField()
+    enchant = serializers.IntegerField()
+    modifiers = serializers.DictField(child=serializers.IntegerField())
+    image_url = serializers.CharField(allow_null=True)
 
 
 class AddToCartSerializer(serializers.Serializer):

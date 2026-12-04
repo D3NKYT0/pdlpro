@@ -51,7 +51,7 @@ INSERT INTO items_delayed (
     variationId1, variationId2, attribute, attribute_level,
     flags, payment_status, description
 )
-VALUES (:owner_id, :item_id, :qty, :enchant, 0, 0, -1, -1, 0, 0, 'DONATE WEB')
+VALUES (:owner_id, :item_id, :qty, :enchant, COALESCE(:augment_option_1, 0), COALESCE(:augment_option_2, 0), -1, -1, 0, 0, 'DONATE WEB')
 
 -- Online delivery capability: this dialect deposits into the game-consumed queue.
 -- name: online_delivery_ready

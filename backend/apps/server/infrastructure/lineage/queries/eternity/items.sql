@@ -1,18 +1,38 @@
 -- Eternity — itens (item_id / count / enchant_level / loc).
 
+-- Augment packs both option IDs (option 1 in the low 16 bits); -1 or 0 means none.
+-- Element types are 0 fire, 1 water, 2 wind, 3 earth, 4 holy, 5 dark.
 -- name: list_character_items
-SELECT item_id, count AS quantity, enchant_level AS enchant, loc AS location
-FROM items
-WHERE owner_id = :char_id
-  AND loc IN ('INVENTORY', 'WAREHOUSE')
-ORDER BY loc, item_id
+SELECT I.item_id, I.count AS quantity, I.enchant_level AS enchant, I.loc AS location,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes & 65535 ELSE 0 END AS augment_option_1,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes >> 16 ELSE 0 END AS augment_option_2,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 0), 0) AS element_fire,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 1), 0) AS element_water,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 2), 0) AS element_wind,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 3), 0) AS element_earth,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 4), 0) AS element_holy,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 5), 0) AS element_dark
+FROM items I
+LEFT JOIN item_attributes A ON A.itemId = I.object_id
+WHERE I.owner_id = :char_id
+  AND I.loc IN ('INVENTORY', 'WAREHOUSE')
+ORDER BY I.loc, I.item_id
 
 -- name: list_character_equipment
-SELECT item_id, count AS quantity, enchant_level AS enchant, loc_data AS slot
-FROM items
-WHERE owner_id = :char_id
-  AND loc = 'PAPERDOLL'
-ORDER BY loc_data
+SELECT I.item_id, I.count AS quantity, I.enchant_level AS enchant, I.loc_data AS slot,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes & 65535 ELSE 0 END AS augment_option_1,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes >> 16 ELSE 0 END AS augment_option_2,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 0), 0) AS element_fire,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 1), 0) AS element_water,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 2), 0) AS element_wind,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 3), 0) AS element_earth,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 4), 0) AS element_holy,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 5), 0) AS element_dark
+FROM items I
+LEFT JOIN item_attributes A ON A.itemId = I.object_id
+WHERE I.owner_id = :char_id
+  AND I.loc = 'PAPERDOLL'
+ORDER BY I.loc_data
 
 -- name: list_character_skills
 SELECT S.skill_id, S.skill_level AS level, S.class_index,
@@ -37,11 +57,21 @@ ORDER BY S.skill_id, S.class_index
 SELECT charId AS char_id, online FROM characters WHERE charId = :char_id AND account_name = :login FOR UPDATE
 
 -- name: withdraw_stacks
-SELECT object_id AS stack_id, count AS quantity
-FROM items
-WHERE owner_id = :char_id AND item_id = :item_id AND enchant_level = :enchant
-  AND loc IN ('INVENTORY', 'WAREHOUSE')
-ORDER BY object_id
+-- The gateway keeps only the stacks whose modifiers match the request.
+SELECT I.object_id AS stack_id, I.count AS quantity,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes & 65535 ELSE 0 END AS augment_option_1,
+       CASE WHEN COALESCE(A.augAttributes, 0) > 0 THEN A.augAttributes >> 16 ELSE 0 END AS augment_option_2,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 0), 0) AS element_fire,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 1), 0) AS element_water,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 2), 0) AS element_wind,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 3), 0) AS element_earth,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 4), 0) AS element_holy,
+       COALESCE((SELECT E.elemValue FROM item_elementals E WHERE E.itemId = I.object_id AND E.elemType = 5), 0) AS element_dark
+FROM items I
+LEFT JOIN item_attributes A ON A.itemId = I.object_id
+WHERE I.owner_id = :char_id AND I.item_id = :item_id AND I.enchant_level = :enchant
+  AND I.loc IN ('INVENTORY', 'WAREHOUSE')
+ORDER BY I.object_id
 FOR UPDATE
 
 -- name: withdraw_decrement
@@ -64,8 +94,16 @@ WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'webshop_deliveries' AND ENGINE
 
 -- A repeated order never becomes a second delivery.
 -- name: deposit_item
-INSERT INTO webshop_deliveries (order_id, line_no, char_id, item_id, quantity, enchant_level)
-VALUES (:order_id, 1, :owner_id, :item_id, :qty, :enchant)
+INSERT INTO webshop_deliveries (
+    order_id, line_no, char_id, item_id, quantity, enchant_level,
+    augment_option_1, augment_option_2,
+    element_fire, element_water, element_wind, element_earth, element_holy, element_dark
+)
+VALUES (
+    :order_id, 1, :owner_id, :item_id, :qty, :enchant,
+    :augment_option_1, :augment_option_2,
+    :element_fire, :element_water, :element_wind, :element_earth, :element_holy, :element_dark
+)
 ON DUPLICATE KEY UPDATE id = id
 
 -- Online delivery capability, this dialect deposits into the game-consumed queue.
@@ -104,6 +142,15 @@ UPDATE items
 SET count = count + :qty
 WHERE object_id = :stack_id AND owner_id = :owner_id AND item_id = :item_id
   AND enchant_level = 0 AND loc = 'INVENTORY'
+
+-- name: withdraw_delete_augment
+-- The modifiers of a removed item go with it (they would otherwise stay orphaned).
+DELETE FROM item_attributes
+WHERE itemId = :stack_id AND NOT EXISTS (SELECT 1 FROM items WHERE object_id = :stack_id)
+
+-- name: withdraw_delete_elements
+DELETE FROM item_elementals
+WHERE itemId = :stack_id AND NOT EXISTS (SELECT 1 FROM items WHERE object_id = :stack_id)
 
 -- name: insert_initial_item
 INSERT INTO items (object_id, owner_id, item_id, count, enchant_level, loc, loc_data)

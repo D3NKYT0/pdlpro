@@ -232,6 +232,7 @@ class CreateStaffPackageInput:
     total_price: Any
     active: bool
     items: list[dict]
+    image: Any = None
 
 
 class CreateStaffPackageUseCase(UseCase[CreateStaffPackageInput, dict]):
@@ -253,6 +254,7 @@ class CreateStaffPackageUseCase(UseCase[CreateStaffPackageInput, dict]):
                 total_price=data.total_price,
                 active=data.active,
                 items=_resolve_package_items(self._shop, data.items),
+                image=data.image,
             )
             return self._shop.dump_package(pack)
 

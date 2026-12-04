@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Field } from '../ui/Field'
 import { ItemIcon } from '../ItemIcon'
+import { ItemModifiersSummary } from './ItemModifiersSummary'
 import { formatNumber } from '../../lib/formatters'
 import type { useInventoryDashboard } from './useInventoryDashboard'
 
@@ -51,12 +52,13 @@ export function InventoryBagTab({ inventory }: { inventory: InventoryDashboard }
           {bag.isLoading ? <div className="inventory-bag-empty">{t('inventory.bag.loading')}</div> : null}
           {bag.isError ? <div className="inventory-bag-empty error">{t('inventory.bag.loadError')}</div> : null}
           {!bag.isLoading && !bag.isError ? (bag.data ?? []).map((item) => (
-            <article className="inventory-bag-item" key={`${item.item_id}-${item.enchant}`}>
+            <article className="inventory-bag-item" key={`${item.item_id}-${item.enchant}-${JSON.stringify(item.modifiers ?? {})}`}>
               <ItemIcon itemId={item.item_id} name={item.item_name} size={46} />
               <div>
                 {canSeeItemIds ? <span className="panel-eyebrow">{t('inventory.bag.itemId', { id: item.item_id })}</span> : null}
                 <strong>{item.item_name || t('inventory.itemFallback', { id: item.item_id })}</strong>
                 <small>{item.enchant > 0 ? t('inventory.bag.enchant', { enchant: item.enchant }) : t('inventory.bag.noEnchant')}</small>
+                <ItemModifiersSummary modifiers={item.modifiers} />
               </div>
               <span className="inventory-bag-quantity">
                 <small>{t('inventory.bag.quantity')}</small>

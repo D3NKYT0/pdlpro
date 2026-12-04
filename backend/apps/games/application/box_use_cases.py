@@ -20,6 +20,7 @@ from apps.games.domain.exceptions import (
 from apps.games.domain.repositories import IBagRepository, IBoxRepository
 from apps.inventory.domain.exceptions import InventoryNotFoundError
 from apps.inventory.domain.repositories import IInventoryRepository
+from apps.server.domain.gateways import ItemModifiers
 from apps.wallet.domain.repositories import IWalletRepository
 from common.architecture.base import UnitOfWork, UseCase
 from common.architecture.exceptions import (
@@ -299,6 +300,8 @@ class TransferBagToInventoryUseCase(UseCase[TransferBagInput, dict]):
     """Transfere todos os itens da bag para um inventário pertencente ao usuário e limpa a bag
     dentro da operação transacional.
 
+    Preserva o encantamento e os modificadores de cada pilha transferida.
+
     Uso: resolva pelo container e chame ``execute(data)`` com ``TransferBagInput``. O retorno é
     ``dict``.
     """
@@ -326,12 +329,14 @@ class TransferBagToInventoryUseCase(UseCase[TransferBagInput, dict]):
             if not items:
                 raise ValidationDomainError("A bag está vazia.")
             for item in items:
+                modifiers = ItemModifiers.from_mapping(item.modifiers)
                 self._inventories.add_item(
                     inventory.id,
                     item.item_id,
                     item.item_name,
                     item.quantity,
                     item.enchant,
+                    **({"modifiers": modifiers} if not modifiers.is_empty else {}),
                 )
                 self._inventories.log(
                     data.user_id,

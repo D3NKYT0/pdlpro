@@ -314,6 +314,24 @@
     }
   },
   "shop": {
+    "individualSale": "Venta individual",
+    "sellIndividually": "Vender por separado",
+    "packageOnly": "Solo en paquetes",
+    "image": {
+      "label": "Imagen de la oferta",
+      "hint": "PNG, JPEG o WebP estático. Hasta 2 MB y 1024 × 1024 px. Las imágenes horizontales se adaptan mejor a la tarjeta.",
+      "preview": "Vista previa de la imagen de la oferta",
+      "remove": "Quitar imagen"
+    },
+    "delivery": {
+      "title": "Características de entrega",
+      "enchant": "Encantamiento",
+      "augmentOption": "Opción de aumento {{number}}",
+      "augmentHint": "Introduce los dos IDs de aumento. Usa cero en ambos campos para quitar el aumento.",
+      "elements": "Atributos elementales",
+      "elementHint": "Las armas admiten un elemento. Las armaduras admiten hasta tres, sin combinar elementos opuestos.",
+      "preview": "Vista previa del jugador"
+    },
     "kicker": "Finanzas",
     "title": "Tienda",
     "description": "Ítems sueltos y paquetes de la tienda del jugador. Rellena un catálogo Interlude NG/D/C o edita a mano.",
@@ -329,7 +347,7 @@
     "panelText": "IDs reales del XML Interlude en stacks low grade: Adena, soulshot NG/D/C, pociones, SoE/SoR, crystal/gemstone y encantamientos D–C.",
     "autoconfig": "Rellenar catálogo low grade",
     "autoconfigBusy": "Rellenando catálogo...",
-    "activeCount": "activos de {{total}}",
+    "activeCount": "en venta individual de {{total}}",
     "tabsLabel": "Secciones de la tienda",
     "tabs": {
       "items": "Ítems",

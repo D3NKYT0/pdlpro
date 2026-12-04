@@ -16,6 +16,7 @@ class ShopItemAdmin(PDLModelAdmin):
     list_display = ("name", "item_id", "price", "quantity", "active")
     list_filter = ("active",)
     search_fields = ("name",)
+    exclude = ("enchant", "modifiers")
 
 
 @admin.register(ShopPackage)

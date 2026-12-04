@@ -8,7 +8,7 @@ trabalho). Não substitui um teste em PostgreSQL/MySQL; valida o protocolo da ap
 from __future__ import annotations
 
 import threading
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -32,6 +32,7 @@ class _Stack:
     item_name: str
     quantity: int
     enchant: int
+    modifiers: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

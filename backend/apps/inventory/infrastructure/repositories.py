@@ -14,6 +14,7 @@ from apps.inventory.infrastructure.models import (
     InventoryItem,
     InventoryLog,
 )
+from apps.server.domain.gateways import NO_MODIFIERS, ItemModifiers
 from apps.server.infrastructure.lineage.item_catalog import item_is_tradeable
 
 
@@ -42,6 +43,7 @@ class DjangoInventoryRepository(IInventoryRepository):
             item_name=row.item_name,
             quantity=row.quantity,
             enchant=row.enchant,
+            modifiers=ItemModifiers.from_mapping({name: getattr(row, name) for name in ItemModifiers.__slots__}),
         )
 
     def get_or_create(self, user_id: UUID, character_name: str, account_name: str) -> InventoryEntity:
@@ -68,9 +70,14 @@ class DjangoInventoryRepository(IInventoryRepository):
     def list_items(self, inventory_id: UUID) -> list[InventoryItemEntity]:
         return [self._item(row) for row in InventoryItem.objects.select_related("inventory").filter(inventory__id=inventory_id)]
 
-    def add_item(self, inventory_id: UUID, item_id: int, item_name: str, quantity: int, enchant: int) -> InventoryItemEntity:
+    def add_item(
+        self, inventory_id: UUID, item_id: int, item_name: str, quantity: int, enchant: int,
+        modifiers: ItemModifiers = NO_MODIFIERS,
+    ) -> InventoryItemEntity:
         inventory = Inventory.objects.get(id=inventory_id)
-        row = InventoryItem.objects.filter(inventory=inventory, item_id=item_id, enchant=enchant).first()
+        row = InventoryItem.objects.filter(
+            inventory=inventory, item_id=item_id, enchant=enchant, **modifiers.as_dict()
+        ).first()
         if row:
             # Incremento no banco: duas entregas simultâneas na mesma pilha não se sobrescrevem.
             InventoryItem.objects.filter(pk=row.pk).update(
@@ -86,13 +93,17 @@ class DjangoInventoryRepository(IInventoryRepository):
                 quantity=quantity,
                 enchant=enchant,
                 character_name=inventory.character_name,
+                **modifiers.as_dict(),
             )
             row.inventory = inventory
         return self._item(row)
 
-    def remove_item(self, inventory_id: UUID, item_id: int, quantity: int, enchant: int) -> InventoryItemEntity:
+    def remove_item(
+        self, inventory_id: UUID, item_id: int, quantity: int, enchant: int,
+        modifiers: ItemModifiers = NO_MODIFIERS,
+    ) -> InventoryItemEntity:
         row = InventoryItem.objects.select_related("inventory").filter(
-            inventory__id=inventory_id, item_id=item_id, enchant=enchant
+            inventory__id=inventory_id, item_id=item_id, enchant=enchant, **modifiers.as_dict()
         ).first()
         if row is None or quantity < 1 or row.quantity < quantity:
             raise InsufficientItemQuantityError()
@@ -112,6 +123,7 @@ class DjangoInventoryRepository(IInventoryRepository):
             item_name=snapshot.item_name,
             quantity=quantity,
             enchant=snapshot.enchant,
+            modifiers=snapshot.modifiers,
         )
 
     def is_blocked(self, item_id: int) -> bool:

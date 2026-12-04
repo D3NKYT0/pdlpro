@@ -5802,6 +5802,15 @@ msgstr "Payment reversals"
 msgid "A bag foi alterada durante a transferência."
 msgstr "The bag changed during the transfer."
 
+msgid "Este servidor não está pronto para entregar itens com augment ou atributos."
+msgstr "This server is not ready to deliver items with augments or attributes."
+
+msgid "Informe as duas opções de augment ou deixe ambas vazias."
+msgstr "Enter both augment options or leave both empty."
+
+msgid "Use um elemento em armas ou até três elementos não opostos em armaduras."
+msgstr "Use one element on weapons or up to three non-opposing elements on armor."
+
 msgid "O inventário mudou. Tente novamente."
 msgstr "The inventory changed. Please try again."
 

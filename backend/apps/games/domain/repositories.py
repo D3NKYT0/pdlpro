@@ -165,6 +165,7 @@ class IBagRepository(ABC):
         item_name: str,
         enchant: int = 0,
         quantity: int = 1,
+        modifiers: dict | None = None,
     ) -> Any:
         raise NotImplementedError
 

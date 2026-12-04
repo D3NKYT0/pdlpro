@@ -14,12 +14,15 @@ import { useTranslation } from 'react-i18next'
 import { Package, Plus, ShoppingBag, WandSparkles } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { apiErrorMessage } from '../../lib/errors'
-import { commerceApi, staffApi, type ShopPackage } from '../../services/api'
+import { commerceApi, lineageApi, staffApi, type ApiItemDelivery, type ShopPackage } from '../../services/api'
 import { AdminHeader, AdminSaveBar } from './AdminChrome'
 import { ItemIcon } from '../../components/ItemIcon'
 import { ItemIdField } from '../../components/ItemIdField'
 import { useItemCatalog } from '../../hooks/useItemCatalog'
 import { formatCoinQuantity } from '../../lib/formatters'
+import { useItemModifierLabels, ItemModifiersSummary } from '../../components/inventory/ItemModifiersSummary'
+import { ShopDeliveryFields } from '../../components/shop/ShopDeliveryFields'
+import { ShopImageField } from '../../components/shop/ShopImageField'
 
 const SHOP_TABS = ['items', 'packages'] as const
 
@@ -30,11 +33,17 @@ export function AdminShopPage() {
   const shop = useQuery({ queryKey: ['staff-shop'], queryFn: staffApi.shop })
   const packs = useQuery({ queryKey: ['staff-packages'], queryFn: commerceApi.staffPackages })
   const [tab, setTab] = useSearchParamTab(SHOP_TABS, 'items')
+  const services = useQuery({
+    queryKey: ['service-prices'], queryFn: lineageApi.servicePrices, enabled: tab === 'items',
+  })
+  const modifierLabels = useItemModifierLabels()
   const [name, setName] = useState('')
   const [itemId, setItemId] = useState('')
   const [price, setPrice] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [active, setActive] = useState(true)
+  const [delivery, setDelivery] = useState<ApiItemDelivery>({})
+  const [image, setImage] = useState<File | null>()
   const [editing, setEditing] = useState<string | null>(null)
   const [packDraft, setPackDraft] = useState<Partial<ShopPackage> | null>(null)
   const [contents, setContents] = useState<{ item: string; quantity: number }[]>([])
@@ -57,12 +66,15 @@ export function AdminShopPage() {
     setPrice('')
     setQuantity('1')
     setActive(true)
+    setDelivery({})
+    setImage(undefined)
     setEditing(null)
   }
 
   function resetPackage() {
     setPackDraft(null)
     setContents([])
+    setImage(undefined)
   }
 
   async function onSubmitItem(event: FormEvent) {
@@ -75,6 +87,9 @@ export function AdminShopPage() {
         price,
         quantity: Number(quantity),
         active,
+        ...(delivery.enchant !== undefined ? { enchant: delivery.enchant } : {}),
+        ...(delivery.modifiers !== undefined ? { modifiers: delivery.modifiers } : {}),
+        ...(image !== undefined ? { image } : {}),
       })
       toast.success(editing ? t('shop.toast.updated') : t('shop.toast.created'))
       resetItem()
@@ -94,6 +109,7 @@ export function AdminShopPage() {
           total_price: packDraft.total_price,
           active: packDraft.active ?? true,
           items: lines,
+          ...(image !== undefined ? { image } : {}),
         },
         packDraft.id,
       )
@@ -124,6 +140,7 @@ export function AdminShopPage() {
   function openPackage(row?: ShopPackage) {
     setPackDraft(row ?? { name: '', total_price: '', active: true, contents: [] })
     setContents(row ? row.contents.map((entry) => ({ item: entry.item, quantity: entry.quantity })) : [{ item: '', quantity: 1 }])
+    setImage(undefined)
   }
 
   return (
@@ -184,15 +201,24 @@ export function AdminShopPage() {
                 required
                 onChange={(id, item) => {
                   setItemId(id)
-                  if (item) setName(item.name)
+                  setName(item?.name ?? '')
                 }}
               />
             </div>
             <div className="account-form-fields">
               <Field>{t('shop.price')}<input value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
               <Field>{t('shop.quantity')}<input value={quantity} onChange={(e) => setQuantity(e.target.value)} required /></Field>
-              <Toggle label={t('shop.active')} checked={active} onChange={(event) => setActive(event.target.checked)} />
+              <Toggle label={t('shop.sellIndividually')} checked={active} onChange={(event) => setActive(event.target.checked)} />
             </div>
+            <ErrorNotice error={services.error} onRetry={() => void services.refetch()} />
+            <ShopImageField url={items.find((item) => item.id === editing)?.image_url} image={image} onChange={setImage} />
+            <ShopDeliveryFields
+              itemId={itemId}
+              name={catalog.getById(itemId)?.name ?? name}
+              fields={services.data?.catalog?.delivery_modifier_fields}
+              value={delivery}
+              onChange={setDelivery}
+            />
             <div className="account-form-fields">
               <AdminSaveBar saving={saving} label={editing ? t('shop.update') : t('shop.create')} />
               {editing ? (
@@ -215,7 +241,7 @@ export function AdminShopPage() {
                     <th>{t('shop.columns.id')}</th>
                     <th>{t('shop.columns.price')}</th>
                     <th>{t('shop.columns.quantity')}</th>
-                    <th>{t('shop.columns.active')}</th>
+                    <th>{t('shop.individualSale')}</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -225,13 +251,16 @@ export function AdminShopPage() {
                       <td>
                         <span className="item-cell">
                           <ItemIcon itemId={item.item_id} name={item.name} size={28} />
-                          {item.name}
+                          <span className="shop-delivery-label">
+                            {item.name}
+                            <ItemModifiersSummary {...item} />
+                          </span>
                         </span>
                       </td>
                       <td>{item.item_id}</td>
                       <td>{formatCoinQuantity(item.price)}</td>
                       <td>{item.quantity}</td>
-                      <td>{item.active ? t('shop.active') : t('shop.inactive')}</td>
+                      <td>{item.active ? t('shop.active') : t('shop.packageOnly')}</td>
                       <td>
                         <Button
                           className="ghost"
@@ -243,6 +272,8 @@ export function AdminShopPage() {
                             setPrice(item.price)
                             setQuantity(String(item.quantity))
                             setActive(item.active)
+                            setDelivery({ enchant: item.enchant, modifiers: item.modifiers })
+                            setImage(undefined)
                           }}
                         >
                           {t('shop.edit')}
@@ -295,6 +326,7 @@ export function AdminShopPage() {
                   />
                 </Field>
               </div>
+              <ShopImageField url={packDraft.image_url} image={image} onChange={setImage} />
               <h3>{t('shop.packageContents')}</h3>
               {contents.map((row, index) => (
                 <div className="account-form-fields" key={index}>
@@ -310,7 +342,9 @@ export function AdminShopPage() {
                       <option value="">{t('shop.selectItem')}</option>
                       {items.map((item) => (
                         <option key={item.id} value={item.id}>
-                          {t('shop.itemOption', { name: item.name, quantity: item.quantity })}
+                          {[t('shop.itemOption', { name: item.name, quantity: item.quantity }),
+                            ...(item.active ? [] : [t('shop.packageOnly')]),
+                            ...modifierLabels(item).map(({ label }) => label)].join(' · ')}
                         </option>
                       ))}
                     </select>
@@ -381,6 +415,7 @@ export function AdminShopPage() {
                           {pack.contents.map((entry, index) => (
                             <small className="muted" key={`${pack.id}-${index}`}>
                               {t('shop.packageLine', { quantity: entry.grant_quantity, name: entry.name })}
+                              <ItemModifiersSummary {...entry} />
                             </small>
                           ))}
                         </div>

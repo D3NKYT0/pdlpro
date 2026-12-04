@@ -7,6 +7,7 @@ from uuid import UUID
 from django.contrib.auth import get_user_model
 
 from apps.programs.models import Commission, Supporter
+from apps.server.domain.item_delivery import delivery_fields
 from apps.shop.domain.repositories import (
     ICartRepository,
     IShopItemAdminRepository,
@@ -76,6 +77,7 @@ class DjangoShopRepository(IShopRepository):
                 "name": row.item.name,
                 "quantity": row.quantity,
                 "grant_quantity": row.quantity * row.item.quantity,
+                **delivery_fields(row.item.enchant, row.item.modifiers),
             }
             for row in pack.package_items.select_related("item")
         ]
@@ -85,6 +87,7 @@ class DjangoShopRepository(IShopRepository):
             "total_price": pack.total_price,
             "active": pack.active,
             "contents": contents,
+            **({"image_url": pack.image.url} if pack.image else {}),
         }
 
     def dump_promo(self, promo: PromotionCode) -> dict:
@@ -110,10 +113,10 @@ class DjangoShopRepository(IShopRepository):
         return ShopPackage.objects.filter(id=package_id, active=True).first()
 
     def create_package(
-        self, *, name: str, total_price, active: bool, items: list[dict]
+        self, *, name: str, total_price, active: bool, items: list[dict], image=None
     ) -> ShopPackage:
         pack = ShopPackage.objects.create(
-            name=name, total_price=total_price, active=active
+            name=name, total_price=total_price, active=active, image=image,
         )
         for entry in items:
             ShopPackageItem.objects.create(
@@ -273,6 +276,7 @@ class DjangoCartRepository(ICartRepository):
                     "active": item.active,
                     "item_id": item.item_id,
                     "item_quantity": item.quantity,
+                    **delivery_fields(item.enchant, item.modifiers),
                 }
             )
         for row in (
@@ -295,9 +299,9 @@ class DjangoCartRepository(ICartRepository):
                         {
                             "item_id": e.item.item_id,
                             "item_name": e.item.name,
-                            "item_active": e.item.active,
                             "item_quantity": e.item.quantity,
                             "entry_quantity": e.quantity,
+                            **delivery_fields(e.item.enchant, e.item.modifiers),
                         }
                         for e in entries
                     ],

@@ -1,4 +1,4 @@
-import type { ApiGameSkill } from './domain/lineage.service'
+import type { ApiGameSkill, ApiItemModifiers } from './domain/lineage.service'
 
 export interface ApiUser {
   id: string
@@ -89,12 +89,18 @@ export interface ApiWallet {
   transfer_enabled?: boolean
 }
 
-export interface ApiShopItem {
+export interface ApiItemDelivery {
+  enchant?: number
+  modifiers?: Partial<ApiItemModifiers>
+}
+
+export interface ApiShopItem extends ApiItemDelivery {
   id: string
   name: string
   item_id: number
   price: string
   quantity: number
+  image_url?: string | null
 }
 
 export interface ApiCartItem {
@@ -338,7 +344,7 @@ export interface ApiDailyBonus {
   active?: boolean
 }
 
-export interface ApiBagItem {
+export interface ApiBagItem extends ApiItemDelivery {
   item_id: number
   item_name: string
   quantity: number

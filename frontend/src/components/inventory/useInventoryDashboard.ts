@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import toast from 'react-hot-toast'
 import { apiErrorMessage } from '../../lib/errors'
-import { gamesApi, inventoryApi, lineageApi } from '../../services/api'
+import { gamesApi, inventoryApi, lineageApi, type ApiGameItem, type ApiItemModifiers } from '../../services/api'
+import { modifiersPayload } from '../../lib/itemModifiers'
 import { useActiveAccount } from '../../contexts/ActiveAccountContext'
 import i18n from '../../i18n'
 import { INTL_LOCALES, isAppLanguage } from '../../i18n/locale'
@@ -39,6 +40,8 @@ export function useInventoryDashboard() {
   const [itemId, setItemId] = useState('57')
   const [quantity, setQuantity] = useState('1')
   const [enchant, setEnchant] = useState('0')
+  // Augment e atributos do exemplar escolhido na lista; editar o item à mão volta ao item simples.
+  const [withdrawModifiers, setWithdrawModifiers] = useState<ApiItemModifiers | undefined>()
   const [gameItemSearch, setGameItemSearch] = useState('')
   const [gameItemsPage, setGameItemsPage] = useState(1)
   const [gameItemsPageSize, setGameItemsPageSize] = useState(8)
@@ -126,6 +129,7 @@ export function useInventoryDashboard() {
         item_id: Number(itemId),
         quantity: Number(quantity),
         enchant: Number(enchant),
+        ...modifiersPayload(withdrawModifiers),
       })
       toast.success(t('inventory.toast.withdrawn'))
       await queryClient.invalidateQueries({ queryKey: ['inventory', login] })
@@ -151,6 +155,7 @@ export function useInventoryDashboard() {
         item_id: depositItemId,
         quantity: depositQuantity,
         enchant,
+        ...modifiersPayload(panelItemAction.modifiers),
       })
       toast.success(t('inventory.toast.deposited', { quantity: depositQuantity, character: panelItemAction.originCharacter }))
       setPanelItemAction(null)
@@ -190,6 +195,7 @@ export function useInventoryDashboard() {
         item_id: panelItemAction.itemId,
         quantity: tradeQuantity,
         enchant: panelItemAction.enchant,
+        ...modifiersPayload(panelItemAction.modifiers),
       })
       toast.success(t('inventory.toast.traded', { quantity: tradeQuantity, character: destination.character_name }))
       setPanelItemAction(null)
@@ -233,6 +239,13 @@ export function useInventoryDashboard() {
     }
   }
 
+  function selectGameItem(item: ApiGameItem) {
+    setItemId(String(item.item_id))
+    setEnchant(String(item.enchant))
+    setQuantity('1')
+    setWithdrawModifiers(item.modifiers)
+  }
+
   function openPanelItemAction(action: PanelItemAction) {
     setPanelItemAction(action)
     setPanelActionQuantity('1')
@@ -252,11 +265,19 @@ export function useInventoryDashboard() {
     charId,
     setCharId,
     itemId,
-    setItemId,
+    setItemId: (value: string) => {
+      setItemId(value)
+      setWithdrawModifiers(undefined)
+    },
     quantity,
     setQuantity,
     enchant,
-    setEnchant,
+    setEnchant: (value: string) => {
+      setEnchant(value)
+      setWithdrawModifiers(undefined)
+    },
+    withdrawModifiers,
+    selectGameItem,
     gameItemSearch,
     setGameItemSearch,
     gameItemsPage,

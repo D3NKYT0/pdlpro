@@ -229,6 +229,7 @@ class DjangoBagRepository(IBagRepository):
         item_name: str,
         enchant: int = 0,
         quantity: int = 1,
+        modifiers: dict | None = None,
     ) -> BagItem:
         with transaction.atomic():
             bag = self._lock_bag(user)
@@ -236,6 +237,7 @@ class DjangoBagRepository(IBagRepository):
                 bag=bag,
                 item_id=item_id,
                 enchant=enchant,
+                modifiers=modifiers or {},
                 defaults={"item_name": item_name, "quantity": quantity},
             )
             if not created:
@@ -246,7 +248,7 @@ class DjangoBagRepository(IBagRepository):
     def owned_quantity(self, user, *, item_id: int, enchant: int) -> int:
         return (
             BagItem.objects.filter(
-                bag__user=user, item_id=item_id, enchant=enchant
+                bag__user=user, item_id=item_id, enchant=enchant, modifiers={}
             ).aggregate(total=Sum("quantity"))["total"]
             or 0
         )
@@ -257,7 +259,7 @@ class DjangoBagRepository(IBagRepository):
             return None
         return (
             BagItem.objects.select_for_update()
-            .filter(bag=bag, item_id=item_id, enchant=enchant)
+            .filter(bag=bag, item_id=item_id, enchant=enchant, modifiers={})
             .first()
         )
 

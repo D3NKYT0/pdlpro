@@ -163,6 +163,19 @@
     }
   },
   "inventory": {
+    "modifiers": {
+      "augmented": "Augmented",
+      "augment": "Augment {{first}}/{{second}}",
+      "element": "{{element}} {{value}}",
+      "elements": {
+        "fire": "Fire",
+        "water": "Water",
+        "wind": "Wind",
+        "earth": "Earth",
+        "holy": "Holy",
+        "dark": "Dark"
+      }
+    },
     "hero": {
       "eyebrow": "Adventurer's warehouse",
       "title": "Inventory",
@@ -336,13 +349,15 @@
       "eyebrow": "Showcase",
       "itemsTitle": "Available items",
       "packagesTitle": "Special packages",
-      "units": "{{quantity}} units",
+      "units_one": "{{quantity}} unit",
+      "units_other": "{{quantity}} units",
       "add": "Add",
       "addPackage": "Add package",
       "packLine": "{{quantity}} × {{name}}",
       "empty": "No product available in this category."
     },
     "cart": {
+      "discounts": "Coupon and bonus",
       "title": "Your cart",
       "decrease": "Decrease {{name}}",
       "increase": "Increase {{name}}",

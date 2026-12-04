@@ -284,6 +284,7 @@ class GetBagUseCase(UseCase[UUID, list[dict]]):
                 "item_name": item.item_name,
                 "quantity": item.quantity,
                 "enchant": item.enchant,
+                **({"modifiers": item.modifiers} if item.modifiers else {}),
             }
             for item in self._bags.list_items(bag)
         ]

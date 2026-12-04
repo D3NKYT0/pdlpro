@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
@@ -43,10 +43,9 @@ it('destaca o ícone do item ao lado do texto, fora da arte', async () => {
   mount()
   const heading = await screen.findByRole('heading', { name: 'Adena' })
   const product = heading.closest('.shop-product')
-  const body = product?.querySelector('.shop-product-body')
   expect(product?.querySelector('.shop-product-art img')).toBeNull()
   expect(product?.querySelector('.shop-product-icon img')).not.toBeNull()
-  expect(body?.querySelector(':scope > .btn')).not.toBeNull()
+  expect(product?.querySelector('.shop-product-footer > .btn')).not.toBeNull()
   expect(product?.querySelector('.shop-product-info .btn')).toBeNull()
 })
 it('adiciona o produto pelo UUID e atualiza carrinho', async () => {
@@ -57,6 +56,31 @@ it('adiciona o produto pelo UUID e atualiza carrinho', async () => {
   await user.click(await screen.findByRole('button', { name: 'Adicionar' }))
   expect(shopApi.addToCart).toHaveBeenCalledWith('item')
   await waitFor(() => expect(vi.mocked(commerceApi.quote).mock.calls.length).toBeGreaterThan(1))
+})
+it('mostra os atributos da oferta no catálogo, no pacote e no carrinho', async () => {
+  const delivery = { enchant: 12, modifiers: { augment_option_1: 6285, augment_option_2: 16285, element_fire: 300 } }
+  vi.mocked(shopApi.catalog).mockResolvedValue([{
+    id: 'item', item_id: 175, name: 'Sword', price: '10', quantity: 1, image_url: '/media/shop/sword.png', ...delivery,
+  }])
+  vi.mocked(commerceApi.packages).mockResolvedValue([{
+    id: 'pack', name: 'Starter', total_price: '20', active: true,
+    image_url: '/media/shop/kit.png',
+    contents: [{ item: 'item', item_id: 175, name: 'Sword', quantity: 1, grant_quantity: 1, ...delivery }],
+  }])
+  vi.mocked(commerceApi.quote).mockResolvedValue({
+    ...quote, items: [{ ...quote.items[0], grants: [{ item_id: 175, item_name: 'Sword', quantity: 1, ...delivery }] }],
+  })
+  const user = mount()
+  const catalog = (await screen.findByRole('heading', { name: 'Sword' })).closest('article')!
+  expect(within(catalog).getByText('Augmentado')).toBeTruthy()
+  expect(within(catalog).getByTitle('Augment 6285/16285')).toBeTruthy()
+  expect(catalog.querySelector('img.shop-product-art')?.getAttribute('src')).toBe('/media/shop/sword.png')
+  expect(within(catalog).getByText('1 unidade')).toBeTruthy()
+  expect(within(screen.getByRole('complementary')).getByText(/Fogo.*300/)).toBeTruthy()
+  await user.click(screen.getByRole('tab', { name: 'Pacotes' }))
+  const pack = (await screen.findByRole('heading', { name: 'Starter' })).closest('article')!
+  expect(within(pack).getByText('Augmentado')).toBeTruthy()
+  expect(pack.querySelector('img.shop-product-art')?.getAttribute('src')).toBe('/media/shop/kit.png')
 })
 it.each([['Diminuir Sword', 'remove'], ['Remover Sword', 'remove'], ['Aumentar Sword', 'update']])('controla quantidade: %s', async (label, action) => {
   const user = mount()
@@ -80,6 +104,7 @@ it('usa ilustração esmaltada no pacote e no carrinho', async () => {
 })
 it('aplica cupom e seleciona uso de bônus', async () => {
   const user = mount()
+  await user.click(screen.getByText('Cupom e bônus'))
   await user.type(screen.getByLabelText('Cupom de desconto'), 'SAVE')
   await user.click(screen.getByRole('button', { name: 'Aplicar cupom' }))
   expect(commerceApi.options).toHaveBeenCalledWith({ promo_code: 'SAVE' })
@@ -135,7 +160,7 @@ it('mostra o recibo da compra e abre o detalhe no clique', async () => {
       quantity: 1,
       unit_price: '10',
       line_total: '10',
-      grants: [{ item_id: 57, item_name: 'Adena', quantity: 1000 }],
+      grants: [{ item_id: 57, item_name: 'Adena', quantity: 1000, enchant: 12, modifiers: { element_fire: 300 } }],
     }],
   }])
   const user = mount()
@@ -151,6 +176,7 @@ it('mostra o recibo da compra e abre o detalhe no clique', async () => {
   const dialog = await screen.findByRole('dialog', { name: 'Detalhe da compra' })
   expect(dialog.textContent).toContain('Subtotal')
   expect(dialog.textContent).toContain('1000 × Adena')
+  expect(within(dialog).getByText(/Fogo.*300/)).toBeTruthy()
   expect(dialog.textContent).toContain('SAVE')
   expect(dialog.textContent).toContain('Entregue na bag')
   await user.keyboard('{Escape}')

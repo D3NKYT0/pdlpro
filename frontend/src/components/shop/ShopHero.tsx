@@ -17,10 +17,8 @@ export function ShopHero({
   const { t } = useTranslation('panel')
 
   return (
-    <Card className="shop-hero">
-      <span className="shop-hero-motes" aria-hidden="true" />
+    <Card as="header" className="shop-hero">
       <div className="shop-hero-copy">
-        <span className="panel-eyebrow">{t('shop.eyebrow')}</span>
         <div className="shop-hero-title">
           <span className="shop-title-icon" aria-hidden="true">
             <ShoppingBag />
@@ -28,29 +26,29 @@ export function ShopHero({
           <h1>{t('shop.title')}</h1>
         </div>
         <p>{t('shop.description')}</p>
-        <div className="shop-hero-actions">
-          <ButtonLink to="/panel/wallet">
-            <WalletCards aria-hidden="true" /> {t('shop.openWallet')}
-          </ButtonLink>
-        </div>
       </div>
-      <ul className="shop-hero-facts" aria-label={t('shop.heroFactsAria')}>
-        <li>
-          <Coins aria-hidden="true" />
-          <span>{t('shop.heroBalance')}</span>
-          <strong>{money(balance || '0.00')}</strong>
-        </li>
-        <li>
-          <ShoppingBag aria-hidden="true" />
-          <span>{t('shop.heroCart')}</span>
-          <strong>{t('shop.heroCartCount', { count: cartCount })}</strong>
-        </li>
-        <li>
-          <Sparkles aria-hidden="true" />
-          <span>{t('shop.heroBonus')}</span>
-          <strong>{money(bonus || '0.00')}</strong>
-        </li>
-      </ul>
+      <div className="shop-hero-wallet">
+        <ul className="shop-hero-facts" aria-label={t('shop.heroFactsAria')}>
+          <li>
+            <Coins aria-hidden="true" />
+            <span>{t('shop.heroBalance')}</span>
+            <strong>{money(balance || '0.00')}</strong>
+          </li>
+          <li>
+            <ShoppingBag aria-hidden="true" />
+            <span>{t('shop.heroCart')}</span>
+            <strong>{t('shop.heroCartCount', { count: cartCount })}</strong>
+          </li>
+          <li>
+            <Sparkles aria-hidden="true" />
+            <span>{t('shop.heroBonus')}</span>
+            <strong>{money(bonus || '0.00')}</strong>
+          </li>
+        </ul>
+        <ButtonLink to="/panel/wallet" variant="ghost" size="sm">
+          <WalletCards aria-hidden="true" /> {t('shop.openWallet')}
+        </ButtonLink>
+      </div>
     </Card>
   )
 }

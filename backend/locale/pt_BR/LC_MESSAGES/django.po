@@ -5071,6 +5071,15 @@ msgstr ""
 msgid "A bag foi alterada durante a transferência."
 msgstr ""
 
+msgid "Este servidor não está pronto para entregar itens com augment ou atributos."
+msgstr ""
+
+msgid "Informe as duas opções de augment ou deixe ambas vazias."
+msgstr ""
+
+msgid "Use um elemento em armas ou até três elementos não opostos em armaduras."
+msgstr ""
+
 msgid "O inventário mudou. Tente novamente."
 msgstr ""
 

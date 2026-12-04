@@ -66,6 +66,7 @@ export interface ApiServicePrices {
   catalog?: {
     towns: ApiServiceTown[]
     chronicle?: 'interlude' | 'high_five'
+    delivery_modifier_fields?: (keyof ApiItemModifiers)[]
     character_creation_available?: boolean
     appearance: {
       hair_style_max_male: number
@@ -82,6 +83,17 @@ export function serviceAvailable(prices: ApiServicePrices | undefined, code: str
   return code in prices
 }
 
+export interface ApiItemModifiers {
+  augment_option_1: number
+  augment_option_2: number
+  element_fire: number
+  element_water: number
+  element_wind: number
+  element_earth: number
+  element_holy: number
+  element_dark: number
+}
+
 export interface ApiInventoryRow {
   inventory_id: string
   character_name: string
@@ -94,6 +106,7 @@ export interface ApiInventoryRow {
     item_name: string
     quantity: number
     enchant: number
+    modifiers?: ApiItemModifiers
   }>
 }
 
@@ -104,6 +117,7 @@ export interface ApiGameItem {
   enchant: number
   tradeable: boolean
   location?: string | null
+  modifiers?: ApiItemModifiers
 }
 
 export type SkillOperate = 'active' | 'passive' | 'toggle'
@@ -255,7 +269,14 @@ export const inventoryApi = {
     request<ApiCharacterEquipmentItem[]>(
       `/customer/inventory/characters/${charId}/equipment/${login ? `?login=${encodeURIComponent(login)}` : ''}`,
     ),
-  withdraw: (payload: { login?: string; char_id: number; item_id: number; quantity: number; enchant: number }) =>
+  withdraw: (payload: {
+    login?: string
+    char_id: number
+    item_id: number
+    quantity: number
+    enchant: number
+    modifiers?: ApiItemModifiers
+  }) =>
     request('/customer/inventory/withdraw/', { method: 'POST', body: JSON.stringify(payload) }),
   deposit: (payload: {
     login?: string
@@ -263,6 +284,7 @@ export const inventoryApi = {
     item_id: number
     quantity: number
     enchant: number
+    modifiers?: ApiItemModifiers
   }) => request('/customer/inventory/deposit/', { method: 'POST', body: JSON.stringify(payload) }),
   trade: (payload: {
     origin_inventory_id: string
@@ -270,5 +292,6 @@ export const inventoryApi = {
     item_id: number
     quantity: number
     enchant: number
+    modifiers?: ApiItemModifiers
   }) => request('/customer/inventory/trade/', { method: 'POST', body: JSON.stringify(payload) }),
 }

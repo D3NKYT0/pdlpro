@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.games.application.bag import add_to_bag
 from apps.games.domain.repositories import IBagRepository
+from apps.server.domain.item_delivery import delivery_fields
 from apps.shop.domain.repositories import (
     ICartRepository,
     IShopRepository,
@@ -43,18 +44,14 @@ def cart_lines(cart, *, carts: ICartRepository):
                             "item_id": row["item_id"],
                             "item_name": row["name"],
                             "quantity": row["item_quantity"] * row["quantity"],
+                            **delivery_fields(row.get("enchant", 0), row.get("modifiers")),
                         }
                     ],
                 }
             )
             continue
         entries = row["entries"]
-        if (
-            not row["active"]
-            or row["unit_price"] < 0
-            or not entries
-            or any(not e["item_active"] for e in entries)
-        ):
+        if not row["active"] or row["unit_price"] < 0 or not entries:
             raise ValidationDomainError(f"O pacote {row['name']} não está disponível.")
         lines.append(
             {
@@ -70,6 +67,7 @@ def cart_lines(cart, *, carts: ICartRepository):
                         "item_id": e["item_id"],
                         "item_name": e["item_name"],
                         "quantity": e["item_quantity"] * e["entry_quantity"] * row["quantity"],
+                        **delivery_fields(e.get("enchant", 0), e.get("modifiers")),
                     }
                     for e in entries
                 ],

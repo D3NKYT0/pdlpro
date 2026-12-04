@@ -25,6 +25,7 @@ export type {
   ApiGameItem,
   ApiGameSkill,
   ApiInventoryRow,
+  ApiItemModifiers,
   SkillGroup,
   SkillKind,
   SkillOperate,

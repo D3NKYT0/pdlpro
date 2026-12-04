@@ -39,7 +39,7 @@ class DjangoShopAutoconfigService(IShopAutoconfigService):
         return self._catalog.display_name(item_id, fallback=f"Item {item_id}")
 
     def _ensure_item(self, sku: ShopSku) -> tuple[ShopItem, bool]:
-        row = ShopItem.objects.filter(item_id=sku.item_id, quantity=sku.quantity).first()
+        row = ShopItem.objects.filter(item_id=sku.item_id, quantity=sku.quantity, enchant=0, modifiers={}).first()
         if row is not None:
             return row, False
         row = ShopItem.objects.create(

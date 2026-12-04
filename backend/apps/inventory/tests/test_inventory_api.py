@@ -211,3 +211,65 @@ def test_online_deposit_obeys_policy_and_preserves_panel_items_on_rejection(api,
     response = api.post("/api/v1/customer/inventory/withdraw/", {"char_id": char.char_id, "item_id": 57, "quantity": 1}, format="json")
     assert response.status_code == 400
     assert InventoryItem.objects.get().quantity == (6 if enabled else 10)
+
+
+@pytest.mark.django_db
+def test_augment_and_elements_survive_withdraw_trade_and_deposit(api, player):
+    from apps.inventory.infrastructure.models import InventoryItem
+    from apps.server.domain.gateways import ItemModifiers
+    from common.di.bootstrap import DependencyInjection
+
+    api.force_authenticate(user=player)
+    api.post("/api/v1/customer/server/accounts/register/", {"password": "l2pass123"}, format="json")
+    gateway = DependencyInjection.root().resolve(ILineageGateway)
+    augmented = {"augment_option_1": 6285, "augment_option_2": 16285, "element_fire": 300}
+    modifiers = ItemModifiers(**augmented)
+    origin = gateway.seed_character("hero", "Origin", items=[
+        GameItem(6579, "Arma", 1, 16), GameItem(6579, "Arma", 1, 16, modifiers=modifiers),
+    ])
+    gateway.seed_character("hero", "Destination")
+
+    listed = api.get(f"/api/v1/customer/inventory/characters/{origin.char_id}/items/")
+    assert sorted(row["modifiers"]["augment_option_1"] for row in listed.data) == [0, 6285]
+    # A pilha com atributos só sai quando o pedido os informa; sem eles, sai a arma simples.
+    for payload in ({}, {"modifiers": augmented}):
+        response = api.post("/api/v1/customer/inventory/withdraw/", {
+            "char_id": origin.char_id, "item_id": 6579, "quantity": 1, "enchant": 16, **payload,
+        }, format="json")
+        assert response.status_code == 200, response.data
+    stacks = {row["character_name"]: row for row in api.get("/api/v1/customer/inventory/").data}
+    origin_items = stacks["Origin"]["items"]
+    assert sorted((item["quantity"], item["modifiers"]["element_fire"]) for item in origin_items) == [(1, 0), (1, 300)]
+    assert InventoryItem.objects.count() == 2
+
+    traded = api.post("/api/v1/customer/inventory/trade/", {
+        "origin_inventory_id": stacks["Origin"]["inventory_id"],
+        "destination_inventory_id": stacks["Destination"]["inventory_id"],
+        "item_id": 6579, "quantity": 1, "enchant": 16, "modifiers": augmented,
+    }, format="json")
+    assert traded.status_code == 200, traded.data
+    moved = InventoryItem.objects.get(inventory__character_name="Destination")
+    assert (moved.augment_option_1, moved.augment_option_2, moved.element_fire) == (6285, 16285, 300)
+
+    # Um pedido com atributos que o painel não tem não encontra pilha e não entrega nada.
+    forged = api.post("/api/v1/customer/inventory/deposit/", {
+        "inventory_id": stacks["Destination"]["inventory_id"], "item_id": 6579, "quantity": 1, "enchant": 16,
+        "modifiers": {**augmented, "element_fire": 150},
+    }, format="json")
+    assert forged.status_code >= 400
+    deposited = api.post("/api/v1/customer/inventory/deposit/", {
+        "inventory_id": stacks["Destination"]["inventory_id"], "item_id": 6579, "quantity": 1, "enchant": 16,
+        "modifiers": augmented,
+    }, format="json")
+    assert deposited.status_code == 200, deposited.data
+    destination = next(char for char in gateway.list_characters("hero") if char.name == "Destination")
+    assert [item.modifiers for item in gateway.list_character_items(destination.char_id)] == [modifiers]
+
+
+@pytest.mark.django_db
+def test_modifier_values_are_validated(api, player):
+    api.force_authenticate(user=player)
+    response = api.post("/api/v1/customer/inventory/withdraw/", {
+        "char_id": 1, "item_id": 6579, "quantity": 1, "modifiers": {"element_fire": -1},
+    }, format="json")
+    assert response.status_code == 400

@@ -11,12 +11,17 @@ class ShopItem(BaseModel):
     BaseModel: use ``id`` (UUID) nas APIs; ``pk``/``seq_id`` são internos. Use os serviços de
     aplicação para operações de negócio, mantendo neste modelo as regras de persistência e os
     relacionamentos.
+
+    A compra registra o encantamento e os modificadores da oferta no recibo e na bag.
+    O campo ``active`` controla a venda avulsa. A disponibilidade dos pacotes é independente.
     """
 
     name = models.CharField(max_length=100)
     item_id = models.PositiveIntegerField()
     price = models.DecimalField(max_digits=10, decimal_places=2)
     quantity = models.PositiveIntegerField(default=1)
+    enchant = models.PositiveIntegerField(default=0)
+    modifiers = models.JSONField(default=dict, blank=True)
     active = models.BooleanField(default=True)
     image = models.ImageField(upload_to="shop/", null=True, blank=True)
 
@@ -37,6 +42,7 @@ class ShopPackage(BaseModel):
     name = models.CharField(max_length=100)
     total_price = models.DecimalField(max_digits=10, decimal_places=2)
     active = models.BooleanField(default=True)
+    image = models.ImageField(upload_to="shop/", null=True, blank=True)
 
     class Meta:
         verbose_name=_("Pacote")

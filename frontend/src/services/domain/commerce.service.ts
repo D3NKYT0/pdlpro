@@ -1,17 +1,20 @@
 import { request } from "../infra/http";
+import type { ApiItemDelivery } from "../types";
 import { sendJson as send } from "./jsonRequest";
+import { shopOfferBody, type ShopOfferImageInput } from "./shopOfferBody";
 export type ShopPackage = {
   id: string;
   name: string;
   total_price: string;
   active: boolean;
-  contents: {
+  image_url?: string | null;
+  contents: (ApiItemDelivery & {
     item: string;
     item_id: number;
     name: string;
     quantity: number;
     grant_quantity: number;
-  }[];
+  })[];
 };
 export type Promo = {
   id: string;
@@ -32,7 +35,7 @@ export type CartLine = {
   quantity: number;
   unit_price: string;
   line_total: string;
-  grants: { item_id: number; item_name: string; quantity: number }[];
+  grants: (ApiItemDelivery & { item_id: number; item_name: string; quantity: number })[];
 };
 export type Quote = {
   items: CartLine[];
@@ -99,12 +102,13 @@ export const commerceApi = {
     }),
   staffPackages: () => request<ShopPackage[]>("/staff/commerce/packages/"),
   staffPromos: () => request<Promo[]>("/staff/commerce/promos/"),
-  save: (section: string, data: unknown, id?: string) =>
-    send(
-      `/staff/commerce/${section}/${id ? `${id}/` : ""}`,
-      data,
-      id ? "PATCH" : "POST",
-    ),
+  save: (section: string, data: unknown, id?: string) => {
+    const path = `/staff/commerce/${section}/${id ? `${id}/` : ""}`;
+    const method = id ? "PATCH" : "POST";
+    return section === "packages" && data && typeof data === "object"
+      ? request(path, { method, body: shopOfferBody(data as ShopOfferImageInput) })
+      : send(path, data, method);
+  },
   remove: (section: 'packages' | 'promos', id: string) =>
     request<{ deleted: boolean }>(`/staff/commerce/${section}/${id}/`, { method: 'DELETE' }),
   exchangeState: () => request<ExchangeState>("/shared/wallet/game-exchange/"),

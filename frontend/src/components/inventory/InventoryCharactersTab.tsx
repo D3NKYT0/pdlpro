@@ -16,6 +16,7 @@ import { ItemIdField } from '../ItemIdField'
 import { CharacterAvatar } from '../character/CharacterAvatar'
 import { InventoryGameItems } from './InventoryGameItems'
 import { PanelItemActionPanel } from './PanelItemActionPanel'
+import { ItemModifiersSummary } from './ItemModifiersSummary'
 import type { useInventoryDashboard } from './useInventoryDashboard'
 
 type InventoryDashboard = ReturnType<typeof useInventoryDashboard>
@@ -65,6 +66,8 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
     openPanelItemAction,
     onTrade,
     onDeposit,
+    selectGameItem,
+    withdrawModifiers,
   } = inventory
   const selectedCharacter = (characters.data ?? []).find((char) => char.char_id === charId)
 
@@ -149,6 +152,7 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
               {t('inventory.characters.enchant')}
               <input inputMode="numeric" value={enchant} onChange={(e) => setEnchant(e.target.value)} required />
             </Field>
+            <ItemModifiersSummary modifiers={withdrawModifiers} />
             <MicroResource code="inventory-withdraw"><Button type="submit">
               <ArrowDownToLine aria-hidden="true" />
               {t('inventory.characters.withdraw')}
@@ -172,11 +176,7 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
             pageCount={gameItemsPageCount}
             visiblePages={visibleGameItemPages}
             onPageChange={setGameItemsPage}
-            onSelectItem={(selectedItemId, selectedEnchant) => {
-              setItemId(String(selectedItemId))
-              setEnchant(String(selectedEnchant))
-              setQuantity('1')
-            }}
+            onSelectItem={selectGameItem}
           />
         ) : null}
       </Card>
@@ -210,6 +210,7 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
                 <span>
                   <strong>{item.item_name || t('inventory.itemFallback', { id: item.item_id })}</strong>
                   <small>{t('inventory.characters.itemMeta', { enchant: item.enchant, quantity: item.quantity })}</small>
+                  <ItemModifiersSummary modifiers={item.modifiers} />
                 </span>
                 <div className="inventory-panel-item-actions">
                   <MicroResource code="inventory-trade"><Button
@@ -226,6 +227,7 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
                       itemName: item.item_name || t('inventory.itemFallback', { id: item.item_id }),
                       availableQuantity: item.quantity,
                       enchant: item.enchant,
+                      modifiers: item.modifiers,
                     })}
                   >
                     <ArrowRightLeft aria-hidden="true" />
@@ -245,6 +247,7 @@ export function InventoryCharactersTab({ inventory }: { inventory: InventoryDash
                       itemName: item.item_name || t('inventory.itemFallback', { id: item.item_id }),
                       availableQuantity: item.quantity,
                       enchant: item.enchant,
+                      modifiers: item.modifiers,
                     })}
                   >
                     <Send aria-hidden="true" />

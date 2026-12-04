@@ -1,12 +1,46 @@
 import { Plus } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ItemIcon } from '../ItemIcon'
 import { PackageBoxIcon } from '../icons'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Empty, Loading } from '../programs/ProgramUI'
+import { ItemModifiersSummary } from '../inventory/ItemModifiersSummary'
 import type { ApiShopItem, ShopPackage } from '../../services/api'
 import type { ShopTab } from './useShopPage'
+
+function ShopProduct({ name, image, icon, children, price, action, disabled, onAdd }: {
+  name: string
+  image?: string | null
+  icon: ReactNode
+  children: ReactNode
+  price: string
+  action: string
+  disabled: boolean
+  onAdd: () => void
+}) {
+  return (
+    <article className="shop-product">
+      {image && <img className="shop-product-art" key={image} src={image} alt="" loading="lazy"
+        onError={(event) => { event.currentTarget.hidden = true }} />}
+      <div className="shop-product-body">
+        <span className="shop-product-icon">{icon}</span>
+        <div className="shop-product-info">
+          <h3>{name}</h3>
+          {children}
+        </div>
+      </div>
+      <div className="shop-product-footer">
+        <strong>{price}</strong>
+        <Button type="button" size="sm" disabled={disabled} onClick={onAdd}>
+          <Plus size={16} aria-hidden="true" />
+          {action}
+        </Button>
+      </div>
+    </article>
+  )
+}
 
 export function ShopCatalog({
   tab,
@@ -34,59 +68,37 @@ export function ShopCatalog({
   return (
     <Card className="shop-catalog">
       <div className="shop-section-heading">
-        <div>
-          <span className="panel-eyebrow">{t('shop.catalog.eyebrow')}</span>
-          <h2>{tab === 'items' ? t('shop.catalog.itemsTitle') : t('shop.catalog.packagesTitle')}</h2>
-        </div>
+        <h2>{tab === 'items' ? t('shop.catalog.itemsTitle') : t('shop.catalog.packagesTitle')}</h2>
         <b>{rows?.length ?? 0}</b>
       </div>
       {pending ? <Loading /> : null}
       <div className="shop-product-grid">
         {tab === 'items'
           ? items?.map((item) => (
-              <article className="shop-product" data-art="item" key={item.id}>
-                <span className="shop-product-art" aria-hidden="true" />
-                <div className="shop-product-body">
-                  <span className="shop-product-icon">
-                    <ItemIcon itemId={item.item_id} name={item.name} size={56} />
-                  </span>
-                  <div className="shop-product-info">
-                    <h3>{item.name}</h3>
-                    <p>{t('shop.catalog.units', { quantity: item.quantity })}</p>
-                    <strong>{t('shop.coins', { value: money(item.price) })}</strong>
-                  </div>
-                  <Button type="button" disabled={busy} onClick={() => onAddItem(item.id)}>
-                    <Plus size={17} aria-hidden="true" />
-                    {t('shop.catalog.add')}
-                  </Button>
-                </div>
-              </article>
+              <ShopProduct key={item.id} name={item.name} image={item.image_url}
+                icon={<ItemIcon itemId={item.item_id} name={item.name} size={52} />}
+                price={t('shop.coins', { value: money(item.price) })}
+                action={t('shop.catalog.add')} disabled={busy} onAdd={() => onAddItem(item.id)}>
+                <p>{t('shop.catalog.units', { count: item.quantity, quantity: item.quantity })}</p>
+                <ItemModifiersSummary {...item} />
+              </ShopProduct>
             ))
           : packages?.map((pack) => (
-              <article className="shop-product shop-package" data-art="package" key={pack.id}>
-                <span className="shop-product-art" aria-hidden="true" />
-                <div className="shop-product-body">
-                  <span className="shop-product-icon">
-                    <PackageBoxIcon />
-                  </span>
-                  <div className="shop-product-info">
-                    <h3>{pack.name}</h3>
-                    <div className="shop-package-contents">
-                      {pack.contents.map((line, index) => (
-                        <span key={index}>
-                          <ItemIcon itemId={line.item_id} size={22} />
-                          {t('shop.catalog.packLine', { quantity: line.grant_quantity, name: line.name })}
-                        </span>
-                      ))}
-                    </div>
-                    <strong>{t('shop.coins', { value: money(pack.total_price) })}</strong>
-                  </div>
-                  <Button type="button" disabled={busy || !pack.contents.length} onClick={() => onAddPackage(pack.id)}>
-                    <Plus size={17} aria-hidden="true" />
-                    {t('shop.catalog.addPackage')}
-                  </Button>
+              <ShopProduct key={pack.id} name={pack.name} image={pack.image_url}
+                icon={<PackageBoxIcon />} price={t('shop.coins', { value: money(pack.total_price) })}
+                action={t('shop.catalog.addPackage')} disabled={busy || !pack.contents.length} onAdd={() => onAddPackage(pack.id)}>
+                <div className="shop-package-contents">
+                  {pack.contents.map((line, index) => (
+                    <span className="shop-delivery-line" key={index}>
+                      <ItemIcon itemId={line.item_id} size={22} />
+                      <span className="shop-delivery-label">
+                        {t('shop.catalog.packLine', { quantity: line.grant_quantity, name: line.name })}
+                        <ItemModifiersSummary {...line} />
+                      </span>
+                    </span>
+                  ))}
                 </div>
-              </article>
+              </ShopProduct>
             ))}
       </div>
       {empty ? <Empty>{t('shop.catalog.empty')}</Empty> : null}

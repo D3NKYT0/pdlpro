@@ -187,10 +187,11 @@ def test_withdrawal_uses_exact_stack_and_unequipped_locations(name):
         assert "item_id = :stack_id" in sql
 
 
-def test_delayed_delivery_uses_auto_id_and_numeric_owner(schema):
-    params = {"owner_id": 101, "item_id": 57, "qty": 1000, "enchant": 0}
-    schema.execute(CATALOG["deposit_item"], params)
-    schema.execute(CATALOG["deposit_item"], params)
+@pytest.mark.parametrize("catalog", [CATALOG, LineageQueryCatalog.load("lucerav2")])
+def test_interlude_delayed_delivery_preserves_enchant_and_both_augment_options(schema, catalog):
+    params = {"owner_id": 101, "item_id": 57, "qty": 1000, "enchant": 0, "augment_option_1": 0, "augment_option_2": 0}
+    schema.execute(catalog["deposit_item"], params)
+    schema.execute(catalog["deposit_item"], dict(params, enchant=12, augment_option_1=6285, augment_option_2=16285))
     rows = schema.execute("SELECT * FROM items_delayed ORDER BY payment_id").fetchall()
     assert [row["payment_id"] for row in rows] == [1, 2]
     assert rows[0]["owner_id"] == 101
@@ -199,6 +200,7 @@ def test_delayed_delivery_uses_auto_id_and_numeric_owner(schema):
     assert rows[0]["attribute"] == -1
     assert rows[0]["attribute_level"] == -1
     assert rows[0]["payment_status"] == 0
+    assert (rows[1]["enchant_level"], rows[1]["variationId1"], rows[1]["variationId2"]) == (12, 6285, 16285)
 
 
 def test_register_records_creation_time(schema):

@@ -163,6 +163,19 @@
     }
   },
   "inventory": {
+    "modifiers": {
+      "augmented": "Augmentado",
+      "augment": "Augment {{first}}/{{second}}",
+      "element": "{{element}} {{value}}",
+      "elements": {
+        "fire": "Fogo",
+        "water": "Água",
+        "wind": "Vento",
+        "earth": "Terra",
+        "holy": "Sagrado",
+        "dark": "Trevas"
+      }
+    },
     "hero": {
       "eyebrow": "Armazém do aventureiro",
       "title": "Inventário",
@@ -336,13 +349,15 @@
       "eyebrow": "Vitrine",
       "itemsTitle": "Itens disponíveis",
       "packagesTitle": "Pacotes especiais",
-      "units": "{{quantity}} unidades",
+      "units_one": "{{quantity}} unidade",
+      "units_other": "{{quantity}} unidades",
       "add": "Adicionar",
       "addPackage": "Adicionar pacote",
       "packLine": "{{quantity}} × {{name}}",
       "empty": "Nenhum produto disponível nesta categoria."
     },
     "cart": {
+      "discounts": "Cupom e bônus",
       "title": "Seu carrinho",
       "decrease": "Diminuir {{name}}",
       "increase": "Aumentar {{name}}",

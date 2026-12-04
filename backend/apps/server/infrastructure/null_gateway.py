@@ -16,6 +16,7 @@ from apps.server.domain.exceptions import (
     NicknameTakenError,
 )
 from apps.server.domain.gateways import (
+    NO_MODIFIERS,
     GameAccount,
     GameCharacter,
     GameItem,
@@ -230,7 +231,9 @@ class NullLineageGateway(ILineageGateway):
     def list_character_skills(self, char_id: int) -> list[GameSkill]:
         return list(self._skills.get(char_id, []))
 
-    def withdraw_item(self, char_id: int, item_id: int, quantity: int, enchant: int, login: str) -> GameItem:
+    def withdraw_item(
+        self, char_id: int, item_id: int, quantity: int, enchant: int, login: str, modifiers=None,
+    ) -> GameItem:
         from common.architecture.exceptions import ValidationDomainError
 
         char = self.get_character(login, char_id)
@@ -240,6 +243,7 @@ class NullLineageGateway(ILineageGateway):
         matches = [
             index for index, item in enumerate(items)
             if item.slot is None and item.item_id == item_id and item.enchant == enchant
+            and item.modifiers == (modifiers or NO_MODIFIERS)
         ]
         if sum(items[index].quantity for index in matches) < quantity:
             raise ValidationDomainError("Quantidade insuficiente no personagem.")
@@ -248,12 +252,15 @@ class NullLineageGateway(ILineageGateway):
         for index in matches:
             item = items[index]
             take = min(remaining, item.quantity)
-            items[index] = GameItem(item.item_id, item.name, item.quantity - take, item.enchant, location=item.location)
+            items[index] = GameItem(
+                item.item_id, item.name, item.quantity - take, item.enchant, location=item.location,
+                modifiers=item.modifiers,
+            )
             remaining -= take
             if remaining == 0:
                 break
         self._items[char_id] = [item for item in items if item.slot is not None or item.quantity > 0]
-        return GameItem(item_id, name, quantity, enchant)
+        return GameItem(item_id, name, quantity, enchant, modifiers=modifiers or NO_MODIFIERS)
 
     def allows_online_delivery(self) -> bool:
         """Simula em memória a opção administrativa de entrega online, sem acesso ao jogo."""
@@ -261,24 +268,27 @@ class NullLineageGateway(ILineageGateway):
 
     def deposit_item(
         self, char_name: str, item_id: int, quantity: int, enchant: int, delivery_id: str = "",
+        modifiers=None,
     ) -> None:
         char = self._find_char_by_name(char_name)
         if char.online and not self.allows_online_delivery():
             from apps.server.domain.exceptions import CharacterOfflineRequiredError
 
             raise CharacterOfflineRequiredError()
+        modifiers = modifiers or NO_MODIFIERS
         items = self._items.setdefault(char.char_id, [])
         for index, item in enumerate(items):
-            if item.item_id == item_id and item.enchant == enchant and item.slot is None:
+            if item.item_id == item_id and item.enchant == enchant and item.slot is None and item.modifiers == modifiers:
                 items[index] = GameItem(
                     item.item_id,
                     item.name,
                     item.quantity + quantity,
                     item.enchant,
                     location=item.location or "INVENTORY",
+                    modifiers=modifiers,
                 )
                 return
-        items.append(GameItem(item_id, f"Item {item_id}", quantity, enchant, location="INVENTORY"))
+        items.append(GameItem(item_id, f"Item {item_id}", quantity, enchant, location="INVENTORY", modifiers=modifiers))
 
     def nickname_exists(self, name: str) -> bool:
         lowered = name.lower()
@@ -477,7 +487,7 @@ class NullLineageGateway(ILineageGateway):
         if item.location:
             return item
         location = "PAPERDOLL" if item.slot is not None else "INVENTORY"
-        return GameItem(item.item_id, item.name, item.quantity, item.enchant, item.slot, location)
+        return GameItem(item.item_id, item.name, item.quantity, item.enchant, item.slot, location, item.modifiers)
 
     def _require_account(self, login: str) -> dict:
         row = self._accounts.get(login.lower())

@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from apps.games.application.staff_autoconfig import BootstrapStaffGamesUseCase
 from apps.server.presentation.item_metadata import ItemCatalogAPIView
 from apps.shop.application.staff_autoconfig import BootstrapStaffShopUseCase
+from apps.shop.presentation.images import offer_payload
+from apps.shop.presentation.serializers import ShopItemWriteSerializer
 from apps.staff.application.use_cases import (
     DeleteStaffBonusTierUseCase,
     DeleteStaffChargeCurrencyUseCase,
@@ -306,6 +308,13 @@ class StaffShopItemsView(ItemCatalogAPIView):
     permission_classes = [IsAuthenticated, HasCapability]
     required_capabilities = {'GET': 'commerce.view', 'POST': 'commerce.manage', 'DELETE': 'commerce.manage', 'PUT': 'commerce.manage'}
 
+    def _save(self, request):
+        payload = offer_payload(request).copy()
+        serializer = ShopItemWriteSerializer(data=payload)
+        serializer.is_valid(raise_exception=True)
+        payload.update(serializer.validated_data)
+        return Response(self.resolve(UpsertStaffShopItemUseCase).execute(payload))
+
     @extend_schema(
         tags=["Staff"],
         summary=gettext_lazy("Listar itens da loja"),
@@ -320,7 +329,7 @@ class StaffShopItemsView(ItemCatalogAPIView):
         description=gettext_lazy("Cria ou atualiza um item da loja com o payload administrativo informado."),
     )
     def post(self, request):
-        return Response(self.resolve(UpsertStaffShopItemUseCase).execute(request.data or {}))
+        return self._save(request)
 
     @extend_schema(
         tags=["Staff"],
@@ -328,7 +337,7 @@ class StaffShopItemsView(ItemCatalogAPIView):
         description=gettext_lazy("Atualiza um item da loja com o payload administrativo informado."),
     )
     def put(self, request):
-        return Response(self.resolve(UpsertStaffShopItemUseCase).execute(request.data or {}))
+        return self._save(request)
 
     @extend_schema(tags=["Staff"], summary=gettext_lazy("Excluir cadastro"))
     def delete(self, request):
