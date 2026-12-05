@@ -56,6 +56,9 @@ export function RewardList({ rewards }: { rewards: Reward[] }) {
             <small>
               × {reward.quantity}
               {reward.enchant ? ` · +${reward.enchant}` : ''}
+              {reward.chance !== undefined && reward.chance < 100 ? (
+                <em className="program-reward-chance">{t('programs.rewardChance', { percent: reward.chance })}</em>
+              ) : null}
             </small>
           </span>
         </span>

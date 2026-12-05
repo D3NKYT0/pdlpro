@@ -3,19 +3,24 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Reward } from '../../services/api'
 
+/** Editor de recompensas dos jogos. ``withChance`` adiciona a chance (1–100) por linha, usada no vote. */
 export function RewardsEditor({
   value,
   onChange,
+  withChance = false,
+  title,
 }: {
   value: Reward[]
   onChange: (rows: Reward[]) => void
+  withChance?: boolean
+  title?: string
 }) {
   const { t } = useTranslation('admin')
   const update = (index: number, patch: Partial<Reward>) =>
     onChange(value.map((r, i) => (i === index ? { ...r, ...patch } : r)))
   return (
     <div className="program-page">
-      <h3>{t('gameContent.rewardsEditor.title')}</h3>
+      <h3>{title ?? t('gameContent.rewardsEditor.title')}</h3>
       {value.map((r, index) => (
         <div className="program-item" key={index}>
           <div className="program-fields">
@@ -42,6 +47,19 @@ export function RewardsEditor({
                 onChange={(e) => update(index, { quantity: e.target.value })}
               />
             </label>
+            {withChance && (
+              <label>
+                {t('gameContent.rewardsEditor.chance')}
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  required
+                  value={r.chance ?? 100}
+                  onChange={(e) => update(index, { chance: Number(e.target.value) })}
+                />
+              </label>
+            )}
             {r.kind === 'item' && (
               <>
                 <label>
@@ -103,6 +121,7 @@ export function RewardsEditor({
                 name: 'Adena',
                 quantity: 1,
                 enchant: 0,
+                ...(withChance ? { chance: 100 } : {}),
               },
             ])
           }

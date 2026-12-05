@@ -32,6 +32,7 @@ import {
   Unlink,
   WalletCards,
   UserRoundPlus,
+  Vote,
   type LucideIcon,
 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -96,7 +97,10 @@ const categories: Category[] = [
   {
     key: 'games',
     tone: 'games',
-    entries: [{ to: '/panel/admin/games', key: 'gameModules', icon: Gamepad2 }],
+    entries: [
+      { to: '/panel/admin/games', key: 'gameModules', icon: Gamepad2 },
+      { to: '/panel/admin/vote', key: 'vote', icon: Vote },
+    ],
   },
   {
     key: 'content',

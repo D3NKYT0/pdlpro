@@ -25,7 +25,7 @@ const routeCapabilities: Record<string, string> = {
   'charge-currencies': 'finance.manage', 'coin-packages': 'finance.manage', wallet: 'finance.manage',
   shop: 'commerce.manage', banners: 'content.manage', news: 'content.manage', calendar: 'content.manage',
   faq: 'content.manage', wiki: 'content.manage', downloads: 'content.manage',
-  notifications: 'notifications.manage', games: 'games.manage', support: 'support.manage',
+  notifications: 'notifications.manage', games: 'games.manage', vote: 'games.manage', support: 'support.manage',
   audit: 'audit.view', metrics: 'metrics.view', financial: 'financial_reports.view',
 }
 

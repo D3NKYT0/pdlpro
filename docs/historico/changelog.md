@@ -2,11 +2,18 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 4 de dezembro de 2026
+> **Atualizado:** 5 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+### Adicionado
+
+- Sistema de votos (vote reward) em `/panel/vote`: o jogador vota nos topsites, e o painel confere o voto na API do topsite antes de entregar a recompensa na bag ou direto no personagem. A página mostra o contador de cada topsite, o combo por votar em todos, o ranking mensal e o histórico. Há trava por conta e por IP, com limite de tentativas.
+- Configurador em `/panel/admin/vote` com catálogo de topsites (L2JBrasil pelo `player_id` oficial, L2Topzone, Hopzone, iTopZ, L2Votes, L2Top.co, HotServers, L2RankZone, TopGameServer, L2Network, 4TeamBR e personalizado). Inclui recompensas com chance, chave de API cifrada, URLs e padrão de sucesso editáveis, teste da API e auditoria dos resgates. Guia em [Sistema de votos](../funcionalidades/votos.md).
 
 ## [2.9.3] - 2026-12-04
 

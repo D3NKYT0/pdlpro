@@ -25,6 +25,8 @@ export type Reward = {
   item_id?: number
   name?: string
   enchant?: number
+  /** Chance (1–100) de recompensas sorteadas, como no vote; ausente = garantida. */
+  chance?: number
 }
 
 export type RewardHistory = {

@@ -75,6 +75,8 @@ import { ResourceGate } from '../../components/programs/ResourceGate'
 import { SupportersPage } from '../../pages/SupportersPage'
 import { RoadmapPage, RoadmapDetailPage } from '../../pages/RoadmapPage'
 import { RewardsPage } from '../../pages/RewardsPage'
+import { VotePage } from '../../pages/VotePage'
+import { AdminVotePage } from '../../pages/admin/AdminVotePage'
 import { GameExchangePage } from '../../pages/GameExchangePage'
 import { AdminResourcesPage, AdminRoadmapPage, AdminSupportersPage } from '../../pages/admin/AdminProgramsPage'
 import { AdminCommercePage } from '../../pages/admin/AdminCommercePage'
@@ -138,6 +140,7 @@ export function AppRoutes() {
             {extensionRouteElements('panel')}
             <Route path="/panel/supporters" element={<ResourceGate code="supporters"><SupportersPage /></ResourceGate>} />
             <Route path="/panel/rewards" element={<ResourceGate code="games"><RewardsPage /></ResourceGate>} />
+            <Route path="/panel/vote" element={<ResourceGate code="vote"><VotePage /></ResourceGate>} />
             <Route path="/panel/wallet/game" element={<ResourceGate code="wallet-game-exchange"><GameExchangePage /></ResourceGate>} />
             <Route path="/panel/wallet/orders" element={<ResourceGate code="wallet-history"><WalletOrdersPage /></ResourceGate>} />
             <Route path="/panel/wallet/statement" element={<ResourceGate code="wallet-history"><WalletTransactionsPage /></ResourceGate>} />
@@ -188,6 +191,7 @@ export function AppRoutes() {
               <Route path="/panel/admin/downloads" element={<AdminDownloadsPage />} />
               <Route path="/panel/admin/notifications" element={<AdminNotificationsPage />} />
               <Route path="/panel/admin/games" element={<AdminGamesPage />} />
+              <Route path="/panel/admin/vote" element={<AdminVotePage />} />
               <Route path="/panel/admin/support" element={<AdminSupportPage />} />
               <Route path="/panel/admin/themes" element={<AdminThemesPage />} />
               <Route path="/panel/admin/audit" element={<AdminAuditLogPage />} />

@@ -1,4 +1,107 @@
 {
+  "vote": {
+    "kicker": "Participación",
+    "title": "Sistema de votos",
+    "description": "Configura los topsites, las recompensas de cada voto y sigue los reclamos.",
+    "tabsLabel": "Secciones del sistema de votos",
+    "tabs": {
+      "topsites": "Topsites",
+      "settings": "Ajustes generales",
+      "claims": "Reclamos"
+    },
+    "stats": {
+      "today": "Votos hoy",
+      "month": "Votos del mes",
+      "total": "Votos totales",
+      "active": "Topsites activos"
+    },
+    "identity": {
+      "ip": "verifica el voto por la IP del jugador",
+      "player_id": "verifica el voto por un identificador del jugador en el enlace"
+    },
+    "fields": {
+      "api_key": "clave de API",
+      "server_id": "ID del servidor",
+      "username": "usuario en el topsite",
+      "check_url": "URL de verificación",
+      "vote_url": "enlace de voto"
+    },
+    "settings": {
+      "title": "Ajustes generales",
+      "description": "Valen para todos los topsites.",
+      "enabled": "Sistema de votos activo",
+      "ipLock": "Un reclamo por IP en cada topsite (anti multicuenta)",
+      "ranking": "Mostrar ranking mensual",
+      "combo": "Bono de combo al votar en todos",
+      "delivery": "Entrega de los ítems",
+      "deliveryBag": "Bolsa del panel",
+      "deliveryCharacter": "Directo al personaje (items_delayed)",
+      "deliveryBagHint": "Los ítems van a la bolsa del panel; el jugador los envía al personaje cuando quiera.",
+      "deliveryCharacterHint": "El jugador elige el personaje y los ítems entran al juego por la cola de entrega. Fichas y saldo siguen en la billetera.",
+      "timeout": "Tiempo límite de la consulta (s)",
+      "rankingSize": "Jugadores en el ranking",
+      "comboWindow": "Ventana del combo (h)",
+      "comboRewards": "Recompensas del combo",
+      "saved": "Ajustes de votos guardados."
+    },
+    "topsites": {
+      "title": "Topsites",
+      "description": "Cada topsite tiene su intervalo y sus recompensas. Usa la prueba para verificar la clave y el formato de la API antes de activarlo.",
+      "add": "Agregar topsite",
+      "createTitle": "Nuevo topsite",
+      "editTitle": "Editar {{name}}",
+      "provider": "Topsite",
+      "customProvider": "Personalizado (otra API)",
+      "name": "Nombre mostrado",
+      "cooldown": "Intervalo entre votos (h)",
+      "position": "Orden",
+      "apiKey": "Clave de API",
+      "apiKeyKeep": "Déjalo vacío para mantener la clave actual",
+      "apiKeySet": "Configurada",
+      "clearApiKey": "Borrar la clave guardada",
+      "serverId": "ID del servidor",
+      "username": "Usuario en el topsite",
+      "banner": "Banner (URL de la imagen)",
+      "providerHint": "Este topsite {{identity}}. Sitio:",
+      "advanced": "Avanzado: URLs y patrón de éxito",
+      "placeholders": "Déjalo vacío para usar el valor del topsite. Marcadores aceptados: {api_key}, {server_id}, {username}, {ip}, {player_id}, {hours}.",
+      "voteUrl": "Enlace de voto",
+      "checkUrl": "URL de verificación (API)",
+      "successPattern": "Patrón de éxito",
+      "successHint": "Opcional. Usa json:ruta=valor (ej.: json:result.isVoted=true) o una expresión regular buscada en la respuesta.",
+      "enabled": "Topsite activo",
+      "rewards": "Recompensas por voto",
+      "noRewards": "Sin recompensas configuradas.",
+      "missing": "Falta configurar: {{fields}}.",
+      "empty": "No hay topsites registrados. Agrega el primero para abrir la votación.",
+      "saved": "Topsite guardado."
+    },
+    "test": {
+      "ip": "IP para probar",
+      "ipPlaceholder": "Vacío = tu IP",
+      "run": "Probar API",
+      "running": "Consultando…",
+      "voted": "Voto confirmado",
+      "notVoted": "Sin voto registrado",
+      "unknown": "Respuesta no reconocida",
+      "error": "No fue posible probar el topsite."
+    },
+    "claims": {
+      "title": "Últimos reclamos",
+      "search": "Buscar",
+      "placeholder": "Usuario, topsite, personaje o IP",
+      "submit": "Buscar",
+      "empty": "No se encontraron reclamos.",
+      "when": "Cuándo",
+      "user": "Usuario",
+      "topsite": "Topsite",
+      "ip": "IP",
+      "destination": "Entrega",
+      "rewards": "Recompensas",
+      "combo": "Bono de combo",
+      "bag": "Bolsa del panel"
+    }
+  },
   "deletion": {"confirm": "¿Eliminar “{{name}}” definitivamente? Esta acción no se puede deshacer.", "label": "Eliminar {{name}}", "success": "Registro eliminado.", "error": "No se pudo eliminar el registro."},
   "unstuck": {
     "title": "Destino de desatasco",
@@ -28,6 +131,10 @@
       "extensions": "Extensiones"
     },
     "entries": {
+      "vote": {
+        "title": "Sistema de votos",
+        "description": "Topsites, recompensas, combo, ranking y auditoría de votos"
+      },
       "supporters": {
         "title": "Patrocinadores y comisiones",
         "description": "Candidaturas, porcentajes y aprobación de comisiones"
@@ -1974,6 +2081,7 @@
     "rowDay": "Día {{day}}",
     "rowRecord": "Registro",
     "rewardsEditor": {
+      "chance": "Probabilidad (%)",
       "title": "Recompensas",
       "type": "Tipo",
       "quantity": "Cantidad",

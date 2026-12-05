@@ -85,6 +85,7 @@
 | [Economia do jogador](funcionalidades/economia-jogador.md) | Carteira, loja, marketplace, leilão |
 | [Exclusão administrativa](funcionalidades/exclusao-administrativa.md) | Cadastros, confirmação e preservação de vínculos |
 | [Programas e recompensas](funcionalidades/programas-e-recompensas.md) | Passe, pesca, caixas, apoiadores |
+| [Sistema de votos](funcionalidades/votos.md) | Vote reward, topsites e configurador |
 | [Temas](funcionalidades/temas.md) | ZIP, Valorem, default |
 | [Templates públicos](funcionalidades/templates-publicos.md) | Layouts da landing |
 | [Coming Soon](funcionalidades/coming-soon.md) | Countdown e acesso staff |

@@ -36,6 +36,7 @@ import {
   UserRoundCog,
   WalletCards,
   type LucideIcon,
+  Vote,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { programsApi, type Resource } from '../../../services/api'
@@ -58,6 +59,7 @@ const CATEGORY_BY_CODE: Record<string, (typeof CATEGORY_ORDER)[number] | 'other'
   'daily-bonus': 'games',
   fishing: 'games',
   hunt: 'games',
+  vote: 'games',
   profile: 'account',
   accounts: 'account',
   progress: 'account',
@@ -102,6 +104,7 @@ const RESOURCE_ICONS: Record<string, LucideIcon> = {
   'daily-bonus': Gift,
   fishing: Fish,
   hunt: Crosshair,
+  vote: Vote,
   profile: CircleUserRound,
   accounts: UserRoundCog,
   progress: Trophy,
