@@ -81,6 +81,7 @@ MICRO_RESOURCE_RULES = (
         "auto-claim",
     ),
     ResourceRule("daily-bonus-claim", r"customer/games/daily-bonus/", ("POST",), ""),
+    ResourceRule("vote-claim", r"customer/vote/[^/]+/claim/", ("POST",), ""),
     ResourceRule("fishing-cast", r"customer/games/fishing/", ("POST",), ""),
     ResourceRule("fishing-buy-bait", r"customer/games/fishing/details/", ("POST",), ""),
     ResourceRule("hunt-claim", r"customer/games/hunt/", ("POST",), ""),

@@ -119,6 +119,12 @@ JAZZMIN_ICONS_PDL = {
     "games.huntsnapshot": "fas fa-camera",
     "games.huntclaim": "fas fa-flag-checkered",
 
+    # Vote reward (topsites).
+    "vote": "fas fa-vote-yea",
+    "vote.votesettings": "fas fa-sliders-h",
+    "vote.topsite": "fas fa-trophy",
+    "vote.voteclaim": "fas fa-check-double",
+
     # Notifications.
     "server.indexconfig": "fas fa-home",
     "support.ticket": "fas fa-ticket-alt",

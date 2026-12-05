@@ -170,3 +170,20 @@ export type { ItemCatalogResponse, L2CatalogItem } from './domain/catalog.servic
 export { extensionApi, listExtensionApiIds } from '../extensions/http'
 export { staffGameContentApi } from './domain/staffGameContent.service'
 export type { ConfigRow } from './domain/staffGameContent.service'
+export { voteApi, staffVoteApi } from './domain/vote.service'
+export type {
+  StaffTopsite,
+  StaffTopsiteInput,
+  StaffVoteClaim,
+  StaffVoteConfig,
+  TopsiteDiagnosis,
+  VoteCharacter,
+  VoteClaimResult,
+  VoteHistoryRow,
+  VotePanel,
+  VoteProvider,
+  VoteRankingRow,
+  VoteReward,
+  VoteSettings,
+  VoteSite,
+} from './domain/vote.service'

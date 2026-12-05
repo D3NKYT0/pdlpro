@@ -142,6 +142,13 @@ pdl_swagger_tags: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "Votos",
+        "description": _(
+            "Painel de votos do jogador: topsites, recargas, combo, ranking, "
+            "histórico e resgate da recompensa após a conferência na API do topsite."
+        ),
+    },
+    {
         "name": "Marketplace",
         "description": _(
             "Listagens públicas e do jogador, compra e cancelamento no marketplace."
@@ -235,6 +242,13 @@ pdl_swagger_tags: list[dict[str, Any]] = [
         "name": "Staff - Itens customizados",
         "description": _(
             "CRUD administrativo do catálogo de itens customizados (metadados e ícones)."
+        ),
+    },
+    {
+        "name": "Staff - Votos",
+        "description": _(
+            "Configurador do vote reward: ajustes gerais, topsites, chaves de API, "
+            "recompensas com chance, teste da API do topsite e auditoria dos resgates."
         ),
     },
     {
