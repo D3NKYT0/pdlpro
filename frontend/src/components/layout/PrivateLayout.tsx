@@ -24,6 +24,7 @@ import {
   WalletCards,
   X,
   Puzzle,
+  Vote,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -64,6 +65,7 @@ const links: PanelNavLink[] = [
   { to: "/panel/auctions", labelKey: "nav.auctions", icon: Gavel, resources: ["auction"] },
   { to: "/panel/games", labelKey: "nav.games", icon: Gamepad2, resources: ["games"] },
   { to: "/panel/rewards", labelKey: "nav.rewards", icon: Gift, resources: ["games"] },
+  { to: "/panel/vote", labelKey: "nav.vote", icon: Vote, resources: ["vote"] },
   { to: "/panel/supporters", labelKey: "nav.supporters", icon: Handshake, resources: ["supporters"] },
 ];
 

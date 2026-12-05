@@ -5849,3 +5849,319 @@ msgstr "Transfers between players are disabled."
 
 msgid "Trazer moedas do jogo está desativado."
 msgstr "Bringing coins from the game is disabled."
+
+#: apps/vote
+msgid "Topsite não encontrado."
+msgstr "Topsite not found."
+
+#: apps/vote
+msgid "O sistema de votos está desativado no momento."
+msgstr "The vote system is currently disabled."
+
+#: apps/vote
+msgid "Você já resgatou o voto deste topsite. Aguarde o próximo intervalo."
+msgstr "You already claimed this topsite's vote. Wait for the next interval."
+
+#: apps/vote
+msgid "Este IP já resgatou o voto deste topsite em outra conta. Aguarde o próximo intervalo."
+msgstr "This IP already claimed this topsite's vote on another account. Wait for the next interval."
+
+#: apps/vote
+msgid "O topsite ainda não confirmou o seu voto. Vote, aguarde alguns segundos e tente novamente."
+msgstr "The topsite has not confirmed your vote yet. Vote, wait a few seconds and try again."
+
+#: apps/vote
+msgid "Não foi possível consultar o topsite agora. Tente novamente em instantes."
+msgstr "Could not reach the topsite right now. Try again shortly."
+
+#: apps/vote
+msgid "Configuração de vote inválida."
+msgstr "Invalid vote configuration."
+
+#: apps/vote
+msgid "Informe até 30 recompensas."
+msgstr "Provide up to 30 rewards."
+
+#: apps/vote
+msgid "Informe ao menos uma recompensa."
+msgstr "Provide at least one reward."
+
+#: apps/vote
+msgid "Tipo de recompensa inválido."
+msgstr "Invalid reward type."
+
+#: apps/vote
+msgid "Informe de 1 a 30 recompensas."
+msgstr "Provide 1 to 30 rewards."
+
+#: apps/vote
+msgid "Quantidade, ID ou encantamento da recompensa inválido."
+msgstr "Invalid reward quantity, ID or enchant."
+
+#: apps/vote
+msgid "A chance deve ficar entre 1 e 100."
+msgstr "The chance must be between 1 and 100."
+
+#: apps/vote
+msgid "Informe a URL de conferência do topsite."
+msgstr "Provide the topsite check URL."
+
+#: apps/vote
+msgid "A URL de conferência deve começar com http:// ou https://."
+msgstr "The check URL must start with http:// or https://."
+
+#: apps/vote
+msgid "O link de voto deve começar com http:// ou https://."
+msgstr "The vote link must start with http:// or https://."
+
+#: apps/vote
+msgid "O banner deve ser um endereço http://, https:// ou um caminho iniciado por /."
+msgstr "The banner must be an http://, https:// address or a path starting with /."
+
+#: apps/vote
+msgid "URL muito longa (máximo de 500 caracteres)."
+msgstr "URL too long (maximum 500 characters)."
+
+#: apps/vote
+msgid "Ordem inválida."
+msgstr "Invalid order."
+
+#: apps/vote
+msgid "O intervalo deve ficar entre 1 e 168 horas."
+msgstr "The interval must be between 1 and 168 hours."
+
+#: apps/vote
+msgid "Valor muito longo para o topsite."
+msgstr "Value too long for the topsite."
+
+#: apps/vote
+msgid "Provedor de topsite desconhecido."
+msgstr "Unknown topsite provider."
+
+#: apps/vote
+msgid "Informe o nome do topsite (até 80 caracteres)."
+msgstr "Provide the topsite name (up to 80 characters)."
+
+#: apps/vote
+msgid "Escolha o personagem que vai receber a recompensa."
+msgstr "Choose the character that will receive the reward."
+
+#: apps/vote
+msgid "Modo de entrega inválido."
+msgstr "Invalid delivery mode."
+
+#: apps/vote
+msgid "O tempo limite deve ficar entre 2 e 30 segundos."
+msgstr "The timeout must be between 2 and 30 seconds."
+
+#: apps/vote
+msgid "A janela do combo deve ficar entre 1 e 168 horas."
+msgstr "The combo window must be between 1 and 168 hours."
+
+#: apps/vote
+msgid "O ranking deve mostrar de 3 a 50 jogadores."
+msgstr "The ranking must show 3 to 50 players."
+
+#: apps/vote
+msgid "Votos"
+msgstr "Votes"
+
+#: apps/vote
+msgid "Entrega"
+msgstr "Delivery"
+
+#: apps/vote
+msgid "Bag do painel"
+msgstr "Panel bag"
+
+#: apps/vote
+msgid "Personagem no jogo"
+msgstr "In-game character"
+
+#: apps/vote
+msgid "Um resgate por IP"
+msgstr "One claim per IP"
+
+#: apps/vote
+msgid "Tempo limite da consulta (s)"
+msgstr "Check timeout (s)"
+
+#: apps/vote
+msgid "Combo ativo"
+msgstr "Combo enabled"
+
+#: apps/vote
+msgid "Janela do combo (h)"
+msgstr "Combo window (h)"
+
+#: apps/vote
+msgid "Recompensas do combo"
+msgstr "Combo rewards"
+
+#: apps/vote
+msgid "Ranking mensal"
+msgstr "Monthly ranking"
+
+#: apps/vote
+msgid "Tamanho do ranking"
+msgstr "Ranking size"
+
+#: apps/vote
+msgid "Configuração de votos"
+msgstr "Vote settings"
+
+#: apps/vote
+msgid "Provedor"
+msgstr "Provider"
+
+#: apps/vote
+msgid "Intervalo (h)"
+msgstr "Interval (h)"
+
+#: apps/vote
+msgid "Banner"
+msgstr "Banner"
+
+#: apps/vote
+msgid "Link de voto"
+msgstr "Vote link"
+
+#: apps/vote
+msgid "URL de conferência"
+msgstr "Check URL"
+
+#: apps/vote
+msgid "Padrão de sucesso"
+msgstr "Success pattern"
+
+#: apps/vote
+msgid "Chave de API (selada)"
+msgstr "API key (sealed)"
+
+#: apps/vote
+msgid "ID do servidor"
+msgstr "Server ID"
+
+#: apps/vote
+msgid "Usuário no topsite"
+msgstr "Topsite username"
+
+#: apps/vote
+msgid "Recompensas"
+msgstr "Rewards"
+
+#: apps/vote
+msgid "Topsite"
+msgstr "Topsite"
+
+#: apps/vote
+msgid "Topsites"
+msgstr "Topsites"
+
+#: apps/vote
+msgid "Voto"
+msgstr "Vote"
+
+#: apps/vote
+msgid "Combo"
+msgstr "Combo"
+
+#: apps/vote
+msgid "IP"
+msgstr "IP"
+
+#: apps/vote
+msgid "Entregue em"
+msgstr "Delivered to"
+
+#: apps/vote
+msgid "Resgate de voto"
+msgstr "Vote claim"
+
+#: apps/vote
+msgid "Resgates de voto"
+msgstr "Vote claims"
+
+#: apps/vote
+msgid "Página de votos nos topsites com recompensas."
+msgstr "Topsite vote page with rewards."
+
+#: apps/vote
+msgid "Resgatar votos"
+msgstr "Claim votes"
+
+#: apps/vote
+msgid "Conferir o voto no topsite e receber a recompensa."
+msgstr "Check the topsite vote and receive the reward."
+
+#: apps/vote
+msgid "Painel de votos"
+msgstr "Vote panel"
+
+#: apps/vote
+msgid "Lista os topsites ativos com intervalo, recompensas, combo, ranking e histórico do jogador."
+msgstr "Lists active topsites with interval, rewards, combo, ranking and the player's history."
+
+#: apps/vote
+msgid "Resgatar voto"
+msgstr "Claim vote"
+
+#: apps/vote
+msgid "Confere o voto no topsite pelo IP ou identificador do jogador e entrega a recompensa."
+msgstr "Checks the topsite vote by IP or player identifier and delivers the reward."
+
+#: apps/vote
+msgid "Ajustes globais, topsites configurados, catálogo de provedores e contagem de votos."
+msgstr "Global settings, configured topsites, provider catalog and vote counts."
+
+#: apps/vote
+msgid "Salvar ajustes de votos"
+msgstr "Save vote settings"
+
+#: apps/vote
+msgid "Grava entrega, trava por IP, tempo limite, combo e ranking do sistema de votos."
+msgstr "Saves delivery, IP lock, timeout, combo and ranking of the vote system."
+
+#: apps/vote
+msgid "Criar topsite"
+msgstr "Create topsite"
+
+#: apps/vote
+msgid "Cadastra um topsite com provedor, credenciais, intervalo e recompensas."
+msgstr "Registers a topsite with provider, credentials, interval and rewards."
+
+#: apps/vote
+msgid "Editar topsite"
+msgstr "Edit topsite"
+
+#: apps/vote
+msgid "Atualiza os campos informados; chave de API vazia mantém a atual."
+msgstr "Updates the given fields; an empty API key keeps the current one."
+
+#: apps/vote
+msgid "Remover topsite"
+msgstr "Remove topsite"
+
+#: apps/vote
+msgid "Remove o topsite e preserva o histórico de resgates."
+msgstr "Removes the topsite and keeps the claim history."
+
+#: apps/vote
+msgid "Testar topsite"
+msgstr "Test topsite"
+
+#: apps/vote
+msgid "Consulta a API do topsite com um IP e mostra a leitura, sem conceder recompensas."
+msgstr "Queries the topsite API with an IP and shows the reading, without granting rewards."
+
+#: apps/vote
+msgid "Lista os últimos resgates com usuário, topsite, IP e recompensas."
+msgstr "Lists the latest claims with user, topsite, IP and rewards."
+
+#: apps/vote
+msgid "Painel de votos do jogador: topsites, recargas, combo, ranking, histórico e resgate da recompensa após a conferência na API do topsite."
+msgstr "Player vote panel: topsites, cooldowns, combo, ranking, history and reward claim after the topsite API confirms the vote."
+
+#: apps/vote
+msgid "Configurador do vote reward: ajustes gerais, topsites, chaves de API, recompensas com chance, teste da API do topsite e auditoria dos resgates."
+msgstr "Vote reward configurator: general settings, topsites, API keys, rewards with chance, topsite API test and claim audit."

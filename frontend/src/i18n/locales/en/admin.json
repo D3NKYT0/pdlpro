@@ -1,4 +1,107 @@
 {
+  "vote": {
+    "kicker": "Engagement",
+    "title": "Vote system",
+    "description": "Configure the topsites and the rewards for each vote, and follow the claims.",
+    "tabsLabel": "Vote system sections",
+    "tabs": {
+      "topsites": "Topsites",
+      "settings": "General settings",
+      "claims": "Claims"
+    },
+    "stats": {
+      "today": "Votes today",
+      "month": "Votes this month",
+      "total": "Total votes",
+      "active": "Active topsites"
+    },
+    "identity": {
+      "ip": "checks the vote by the player's IP",
+      "player_id": "checks the vote by a player identifier in the link"
+    },
+    "fields": {
+      "api_key": "API key",
+      "server_id": "server ID",
+      "username": "topsite username",
+      "check_url": "check URL",
+      "vote_url": "vote link"
+    },
+    "settings": {
+      "title": "General settings",
+      "description": "Apply to every topsite.",
+      "enabled": "Vote system enabled",
+      "ipLock": "One claim per IP on each topsite (anti multi-account)",
+      "ranking": "Show monthly ranking",
+      "combo": "Combo bonus for voting on all",
+      "delivery": "Item delivery",
+      "deliveryBag": "Panel bag",
+      "deliveryCharacter": "Straight to the character (items_delayed)",
+      "deliveryBagHint": "Items go to the panel bag; the player sends them to a character whenever they want.",
+      "deliveryCharacterHint": "The player picks the character and items enter the game through the delivery queue. Tokens and balance stay in the wallet.",
+      "timeout": "Check timeout (s)",
+      "rankingSize": "Players in the ranking",
+      "comboWindow": "Combo window (h)",
+      "comboRewards": "Combo rewards",
+      "saved": "Vote settings saved."
+    },
+    "topsites": {
+      "title": "Topsites",
+      "description": "Each topsite has its own interval and rewards. Use the test to check the key and the API format before enabling it.",
+      "add": "Add topsite",
+      "createTitle": "New topsite",
+      "editTitle": "Edit {{name}}",
+      "provider": "Topsite",
+      "customProvider": "Custom (other API)",
+      "name": "Display name",
+      "cooldown": "Interval between votes (h)",
+      "position": "Order",
+      "apiKey": "API key",
+      "apiKeyKeep": "Leave empty to keep the current key",
+      "apiKeySet": "Configured",
+      "clearApiKey": "Erase the saved key",
+      "serverId": "Server ID",
+      "username": "Topsite username",
+      "banner": "Banner (image URL)",
+      "providerHint": "This topsite {{identity}}. Website:",
+      "advanced": "Advanced: URLs and success pattern",
+      "placeholders": "Leave empty to use the topsite default. Accepted placeholders: {api_key}, {server_id}, {username}, {ip}, {player_id}, {hours}.",
+      "voteUrl": "Vote link",
+      "checkUrl": "Check URL (API)",
+      "successPattern": "Success pattern",
+      "successHint": "Optional. Use json:path=value (e.g. json:result.isVoted=true) or a regular expression searched in the response.",
+      "enabled": "Topsite enabled",
+      "rewards": "Rewards per vote",
+      "noRewards": "No rewards configured.",
+      "missing": "Still missing: {{fields}}.",
+      "empty": "No topsite registered. Add the first one to open voting.",
+      "saved": "Topsite saved."
+    },
+    "test": {
+      "ip": "IP to test",
+      "ipPlaceholder": "Empty = your IP",
+      "run": "Test API",
+      "running": "Querying…",
+      "voted": "Vote confirmed",
+      "notVoted": "No vote recorded",
+      "unknown": "Unrecognized response",
+      "error": "Could not test the topsite."
+    },
+    "claims": {
+      "title": "Latest claims",
+      "search": "Search",
+      "placeholder": "User, topsite, character or IP",
+      "submit": "Search",
+      "empty": "No claims found.",
+      "when": "When",
+      "user": "User",
+      "topsite": "Topsite",
+      "ip": "IP",
+      "destination": "Delivery",
+      "rewards": "Rewards",
+      "combo": "Combo bonus",
+      "bag": "Panel bag"
+    }
+  },
   "deletion": {"confirm": "Permanently delete “{{name}}”? This action cannot be undone.", "label": "Delete {{name}}", "success": "Record deleted.", "error": "Could not delete the record."},
   "unstuck": {
     "title": "Unstuck destination",
@@ -28,6 +131,10 @@
       "extensions": "Extensions"
     },
     "entries": {
+      "vote": {
+        "title": "Vote system",
+        "description": "Topsites, rewards, combo, ranking and vote auditing"
+      },
       "supporters": {
         "title": "Supporters and commissions",
         "description": "Applications, percentages and commission approval"
@@ -1974,6 +2081,7 @@
     "rowDay": "Day {{day}}",
     "rowRecord": "Record",
     "rewardsEditor": {
+      "chance": "Chance (%)",
       "title": "Rewards",
       "type": "Type",
       "quantity": "Quantity",

@@ -30,4 +30,5 @@ def get_throttle_rates(env: Any = None) -> dict[str, str]:
         "link_email": _get("THROTTLE_LINK_EMAIL", "5/hour"),
         "lgpd_export": _get("THROTTLE_LGPD_EXPORT", "5/hour"),
         "lgpd_delete": _get("THROTTLE_LGPD_DELETE", "10/hour"),
+        "vote_claim": _get("THROTTLE_VOTE_CLAIM", "12/min"),
     }

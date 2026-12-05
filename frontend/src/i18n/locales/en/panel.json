@@ -1,4 +1,70 @@
 {
+  "vote": {
+    "eyebrow": "Support the server",
+    "title": "Vote and earn",
+    "description": "Vote on topsites, help the server grow and claim rewards every interval.",
+    "stats": {
+      "month": "Votes this month",
+      "total": "Total votes",
+      "available": "Available now"
+    },
+    "disabled": "Voting is paused right now. Come back soon!",
+    "empty": "No topsite available right now.",
+    "steps": {
+      "label": "How it works",
+      "one": "Vote",
+      "oneText": "Open the topsite and confirm your vote.",
+      "two": "Claim",
+      "twoText": "Come back here and click Claim reward.",
+      "three": "Receive",
+      "threeBag": "Items go to your panel bag.",
+      "threeCharacter": "Items go straight to the chosen character."
+    },
+    "delivery": {
+      "label": "Receiving character",
+      "option": "{{name}} · level {{level}} ({{login}})",
+      "none": "Link a game account with a character to receive rewards.",
+      "offline": "Tip: stay offline in game when claiming, if the server requires it."
+    },
+    "site": {
+      "ready": "Available",
+      "cooling": "Recharging",
+      "every": "Every {{hours}}h",
+      "noRewards": "This topsite has no rewards yet.",
+      "vote": "Vote now",
+      "voteAgain": "Open again",
+      "claim": "Claim reward",
+      "checking": "Checking…",
+      "nextIn": "Next vote in",
+      "recharge": "Vote recharge on {{name}}",
+      "hint": "Voted? Wait a few seconds and click Claim reward."
+    },
+    "combo": {
+      "eyebrow": "Combo bonus",
+      "title": "Vote on every topsite",
+      "description": "Vote on every topsite within {{hours}}h and earn an extra bonus.",
+      "claimed": "Combo claimed"
+    },
+    "ranking": {
+      "eyebrow": "Monthly ranking",
+      "title": "Top voters of the month",
+      "votes_one": "{{count}} vote",
+      "votes_other": "{{count}} votes",
+      "empty": "Nobody voted this month yet. Be the first!"
+    },
+    "history": {
+      "eyebrow": "Your claims",
+      "title": "Vote history",
+      "combo": "Combo bonus",
+      "toBag": "in the panel bag",
+      "toCharacter": "delivered to {{name}}",
+      "noLuck": "No prizes rolled this time.",
+      "empty": "Your claimed votes will appear here."
+    },
+    "claimToast": "Vote on {{site}} confirmed! You received: {{rewards}}.",
+    "claimNoLuck": "Vote on {{site}} confirmed! The roll brought no prizes this time.",
+    "comboToast": "Combo complete! Bonus: {{rewards}}."
+  },
   "brand": "Panel",
   "wallet": {
     "hero": {
@@ -700,6 +766,7 @@
     }
   },
   "nav": {
+    "vote": "Vote",
     "dashboard": "Dashboard",
     "profile": "My profile",
     "security": "Account & security",
@@ -2117,6 +2184,7 @@
     }
   },
   "programs": {
+    "rewardChance": " · {{percent}}% chance",
     "status": {
       "pending": "Under review",
       "approved": "Approved",

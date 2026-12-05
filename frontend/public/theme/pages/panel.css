@@ -21013,3 +21013,424 @@ html.pdl-panel .admin-resource-card.is-wide .admin-resource-option:has(> .admin-
   html.pdl-panel .admin-resource-card.is-wide > .admin-game-switch { grid-column: 1 / -1; }
   html.pdl-panel .admin-resource-card.is-wide .admin-resource-children { grid-template-columns: 1fr; }
 }
+
+/* ===================================================================== *
+ * Vote reward — /panel/vote e /panel/admin/vote                          *
+ * Reaproveita rewards-hero, battle-pass-card, pass-chip e progress-bar;  *
+ * aqui ficam só a grade de topsites, a recarga e os blocos próprios.     *
+ * ===================================================================== */
+html.pdl-panel .vote-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+html.pdl-panel .vote-hero-stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(88px, auto));
+  gap: 8px;
+  margin: 0;
+}
+
+html.pdl-panel .vote-hero-stats > div,
+html.pdl-panel .vote-admin-totals > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--panel-gold-bright) 20%, transparent);
+  background: rgba(6, 6, 5, 0.6);
+  text-align: center;
+}
+
+html.pdl-panel .vote-hero-stats dt,
+html.pdl-panel .vote-admin-totals dt {
+  color: var(--panel-muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+html.pdl-panel .vote-hero-stats dd,
+html.pdl-panel .vote-admin-totals dd {
+  margin: 0;
+  color: var(--panel-gold-bright);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+html.pdl-panel .vote-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: vote-step;
+}
+
+html.pdl-panel .vote-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--panel-gold) 14%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--panel-gold) 6%, transparent), transparent 60%),
+    rgba(5, 5, 4, 0.42);
+  counter-increment: vote-step;
+}
+
+html.pdl-panel .vote-steps li::after {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  color: color-mix(in srgb, var(--panel-gold-bright) 28%, transparent);
+  content: counter(vote-step);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+html.pdl-panel .vote-steps svg {
+  grid-row: 1 / 3;
+  width: 22px;
+  height: 22px;
+  color: var(--panel-gold-bright);
+  stroke-width: 1.4;
+}
+
+html.pdl-panel .vote-steps span {
+  color: var(--panel-muted);
+  font-size: 12px;
+}
+
+html.pdl-panel .vote-delivery {
+  display: grid;
+  gap: 8px;
+  max-width: 560px;
+}
+
+html.pdl-panel .vote-site-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+
+html.pdl-panel .vote-site {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 12px;
+  min-width: 0;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+html.pdl-panel .vote-site.is-ready {
+  border-color: color-mix(in srgb, var(--panel-gold-bright) 32%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--panel-gold) 6%, transparent), 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+html.pdl-panel .vote-site.is-ready:hover,
+html.pdl-panel .vote-site.is-ready:focus-within {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--panel-gold-bright) 52%, transparent);
+}
+
+html.pdl-panel .vote-site.is-cooling {
+  opacity: 0.86;
+}
+
+html.pdl-panel .vote-site-banner {
+  position: relative;
+  display: grid;
+  height: 96px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--panel-gold) 12%, transparent);
+  background:
+    radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--panel-gold) 16%, transparent), transparent 62%),
+    rgba(4, 4, 3, 0.6);
+}
+
+html.pdl-panel .vote-site-banner img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+html.pdl-panel .vote-site.is-cooling .vote-site-banner img {
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+html.pdl-panel .vote-site-monogram {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--panel-gold-bright) 34%, transparent);
+  color: var(--panel-gold-bright);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--panel-gold) 5%, transparent);
+}
+
+html.pdl-panel .vote-site-state {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+html.pdl-panel .vote-site-state.is-ready {
+  border-color: color-mix(in srgb, var(--panel-success) 48%, transparent);
+  color: var(--panel-success);
+}
+
+html.pdl-panel .vote-site-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+html.pdl-panel .vote-site-heading h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+html.pdl-panel .vote-site-heading .muted,
+html.pdl-panel .vote-site-empty,
+html.pdl-panel .vote-site-hint {
+  margin: 0;
+  font-size: 12px;
+}
+
+html.pdl-panel .vote-site-hint {
+  color: var(--panel-gold-bright);
+}
+
+html.pdl-panel .vote-site-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+html.pdl-panel .vote-site-timer {
+  display: grid;
+  gap: 6px;
+}
+
+html.pdl-panel .vote-site-timer strong {
+  color: var(--panel-gold-bright);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+html.pdl-panel .vote-site-timer .progress-bar {
+  height: 8px;
+}
+
+html.pdl-panel .program-reward-chance {
+  color: var(--panel-gold-bright);
+  font-style: normal;
+}
+
+html.pdl-panel .vote-combo {
+  display: grid;
+  gap: 12px;
+}
+
+html.pdl-panel .vote-combo-done {
+  justify-self: start;
+  color: var(--panel-success);
+}
+
+html.pdl-panel .vote-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+html.pdl-panel .vote-ranking-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html.pdl-panel .vote-ranking-list li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--panel-gold) 10%, transparent);
+  background: rgba(5, 5, 4, 0.34);
+}
+
+html.pdl-panel .vote-ranking-list li strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.pdl-panel .vote-ranking-list li > span:last-child {
+  color: var(--panel-muted);
+  font-size: 12px;
+}
+
+html.pdl-panel .vote-ranking-position {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--panel-muted);
+  font-weight: 700;
+}
+
+html.pdl-panel .vote-ranking-position svg {
+  width: 14px;
+  height: 14px;
+}
+
+html.pdl-panel .vote-ranking-list li.is-top {
+  border-color: color-mix(in srgb, var(--panel-gold-bright) 26%, transparent);
+}
+
+html.pdl-panel .vote-ranking-list li.is-top-1 .vote-ranking-position { color: var(--panel-box-legendary); }
+html.pdl-panel .vote-ranking-list li.is-top-2 .vote-ranking-position { color: var(--panel-text); }
+html.pdl-panel .vote-ranking-list li.is-top-3 .vote-ranking-position { color: var(--panel-box-epic); }
+
+/* Configurador da equipe */
+html.pdl-panel .vote-admin-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+html.pdl-panel .vote-advanced {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in srgb, var(--panel-gold) 20%, transparent);
+}
+
+html.pdl-panel .vote-advanced summary {
+  color: var(--panel-gold-bright);
+  cursor: pointer;
+}
+
+html.pdl-panel .vote-missing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--panel-box-legendary);
+  font-size: 13px;
+}
+
+html.pdl-panel .vote-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+html.pdl-panel .vote-test label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+
+html.pdl-panel .vote-diagnosis {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--panel-gold) 16%, transparent);
+  background: rgba(4, 4, 3, 0.5);
+}
+
+html.pdl-panel .vote-diagnosis strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+html.pdl-panel .vote-diagnosis.is-true strong { color: var(--panel-success); }
+html.pdl-panel .vote-diagnosis.is-false strong { color: var(--panel-danger); }
+html.pdl-panel .vote-diagnosis.is-null strong { color: var(--panel-box-legendary); }
+
+html.pdl-panel .vote-diagnosis code,
+html.pdl-panel .vote-diagnosis pre {
+  margin: 0;
+  overflow-x: auto;
+  color: var(--panel-muted);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+html.pdl-panel .vote-claims-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+html.pdl-panel .vote-claims-table {
+  overflow-x: auto;
+}
+
+html.pdl-panel .vote-claims-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+html.pdl-panel .vote-claims-table th,
+html.pdl-panel .vote-claims-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--panel-gold) 10%, transparent);
+  text-align: left;
+  vertical-align: top;
+}
+
+html.pdl-panel .vote-claims-table th {
+  color: var(--panel-muted);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 860px) {
+  html.pdl-panel .vote-hero.rewards-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  html.pdl-panel .vote-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  html.pdl-panel .vote-hero-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  html.pdl-panel .vote-hero-stats dd {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.pdl-panel .vote-site,
+  html.pdl-panel .vote-site:hover {
+    transform: none;
+    transition: none;
+  }
+}

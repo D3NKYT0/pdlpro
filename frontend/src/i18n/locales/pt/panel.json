@@ -1,4 +1,70 @@
 {
+  "vote": {
+    "eyebrow": "Apoie o servidor",
+    "title": "Vote e ganhe",
+    "description": "Vote nos topsites, ajude o servidor a crescer e resgate recompensas a cada intervalo.",
+    "stats": {
+      "month": "Votos no mês",
+      "total": "Votos no total",
+      "available": "Disponíveis agora"
+    },
+    "disabled": "A votação está pausada no momento. Volte em breve!",
+    "empty": "Nenhum topsite disponível no momento.",
+    "steps": {
+      "label": "Como funciona",
+      "one": "Vote",
+      "oneText": "Abra o topsite e confirme o seu voto.",
+      "two": "Resgate",
+      "twoText": "Volte aqui e clique em Resgatar recompensa.",
+      "three": "Receba",
+      "threeBag": "Os itens vão para a sua bag do painel.",
+      "threeCharacter": "Os itens vão direto para o personagem escolhido."
+    },
+    "delivery": {
+      "label": "Personagem que recebe",
+      "option": "{{name}} · nível {{level}} ({{login}})",
+      "none": "Vincule uma conta de jogo com personagem para receber as recompensas.",
+      "offline": "Dica: fique offline no jogo ao resgatar, se o servidor exigir."
+    },
+    "site": {
+      "ready": "Disponível",
+      "cooling": "Recarregando",
+      "every": "A cada {{hours}}h",
+      "noRewards": "Este topsite ainda não tem recompensas.",
+      "vote": "Votar agora",
+      "voteAgain": "Abrir de novo",
+      "claim": "Resgatar recompensa",
+      "checking": "Conferindo…",
+      "nextIn": "Próximo voto em",
+      "recharge": "Recarga do voto em {{name}}",
+      "hint": "Votou? Aguarde alguns segundos e clique em Resgatar recompensa."
+    },
+    "combo": {
+      "eyebrow": "Bônus de combo",
+      "title": "Vote em todos os topsites",
+      "description": "Vote em todos os topsites dentro de {{hours}}h e ganhe um bônus extra.",
+      "claimed": "Combo resgatado"
+    },
+    "ranking": {
+      "eyebrow": "Ranking mensal",
+      "title": "Maiores votantes do mês",
+      "votes_one": "{{count}} voto",
+      "votes_other": "{{count}} votos",
+      "empty": "Ninguém votou neste mês ainda. Seja o primeiro!"
+    },
+    "history": {
+      "eyebrow": "Seus resgates",
+      "title": "Histórico de votos",
+      "combo": "Bônus de combo",
+      "toBag": "na bag do painel",
+      "toCharacter": "entregue a {{name}}",
+      "noLuck": "Sem prêmios sorteados desta vez.",
+      "empty": "Seus votos resgatados aparecerão aqui."
+    },
+    "claimToast": "Voto em {{site}} confirmado! Você recebeu: {{rewards}}.",
+    "claimNoLuck": "Voto em {{site}} confirmado! Desta vez o sorteio não trouxe prêmios.",
+    "comboToast": "Combo completo! Bônus: {{rewards}}."
+  },
   "brand": "Painel",
   "wallet": {
     "hero": {
@@ -700,6 +766,7 @@
     }
   },
   "nav": {
+    "vote": "Votar",
     "dashboard": "Painel",
     "profile": "Meu perfil",
     "security": "Conta e segurança",
@@ -2117,6 +2184,7 @@
     }
   },
   "programs": {
+    "rewardChance": " · {{percent}}% de chance",
     "status": {
       "pending": "Em análise",
       "approved": "Aprovado",

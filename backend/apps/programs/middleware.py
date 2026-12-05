@@ -26,6 +26,7 @@ RESOURCE_PATHS = {
     "games": ("customer/games/",),
     "battle-pass": ("customer/games/battle-pass/",),
     "daily-bonus": ("customer/games/daily-bonus/",),
+    "vote": ("customer/vote/",),
     "fishing": ("customer/games/fishing/",),
     "accounts": (
         "customer/server/accounts/",
