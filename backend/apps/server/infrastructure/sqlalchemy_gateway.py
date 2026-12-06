@@ -53,6 +53,8 @@ UNSTUCK = (83400, 147940, -3404)
 ADENA_ID = 57
 # Um item não empilhável ocupa uma linha e um ID por unidade; o teto protege o intervalo reservado.
 MAX_UNSTACKED_UNITS = 80
+# Tables every exchange touches; each dialect adds its delivery queue in exchange_table_engines.
+EXCHANGE_CORE_TABLES = frozenset({"characters", "items", "pdl_exchange_receipts"})
 
 
 class SqlAlchemyLineageGateway(ILineageGateway):
@@ -161,9 +163,15 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             raise CharacterServiceUnavailableError()
         rows = self._fetch("exchange_table_engines")
         engines = {row["table_name"].lower(): (row["engine"] or "").upper() for row in rows}
-        required = {"characters", "items", "items_delayed", "pdl_exchange_receipts"}
-        if any(engines.get(name) != "INNODB" for name in required):
-            raise RuntimeError("A integração requer recibos instalados e tabelas InnoDB.")
+        # The dialect lists its delivery queue (items_delayed, webshop_deliveries...) next to
+        # the core tables; a table it reports without an engine does not exist.
+        required = EXCHANGE_CORE_TABLES | engines.keys()
+        pending = sorted(name for name in required if engines.get(name) != "INNODB")
+        if pending:
+            raise RuntimeError(
+                "A integração requer recibos instalados e tabelas InnoDB. Verifique: "
+                + ", ".join(f"{name} ({engines.get(name) or 'ausente'})" for name in pending)
+            )
         # Catch an outdated receipt schema before a wallet reservation is created.
         self._fetch("exchange_get_receipt", {"receipt": "__readiness_check__"})
 
