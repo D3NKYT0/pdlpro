@@ -28,6 +28,7 @@ def schema():
     connection.create_function("GET_LOCK", 2, lambda *_: 1)
     connection.create_function("RELEASE_LOCK", 1, lambda *_: 1)
     connection.create_function("DATABASE", 0, lambda: "game")
+    connection.create_function("CURRENT_USER", 0, lambda: "panel@%")
     connection.executescript("""
         ATTACH DATABASE ':memory:' AS information_schema;
         CREATE TABLE information_schema.TABLES (TABLE_NAME TEXT, ENGINE TEXT, TABLE_SCHEMA TEXT);
@@ -115,7 +116,7 @@ def test_complete_feature_catalog():
     assert CATALOG.has("list_character_skills")
     assert CATALOG.has("insert_character")
     assert CATALOG.has("insert_character_subclass")
-    assert len(CATALOG._statements) == 76
+    assert len(CATALOG._statements) == 77
     assert CATALOG.has("change_appearance")
     assert CATALOG.has("list_private_stores")
 

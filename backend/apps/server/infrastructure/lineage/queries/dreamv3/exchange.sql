@@ -3,6 +3,11 @@
 -- name: exchange_table_engines
 SELECT T.table_name, I.ENGINE AS engine FROM (SELECT 'characters' AS table_name UNION ALL SELECT 'items' UNION ALL SELECT 'items_delayed' UNION ALL SELECT 'pdl_exchange_receipts') T LEFT JOIN information_schema.TABLES I ON I.TABLE_SCHEMA=DATABASE() AND I.TABLE_NAME=T.table_name
 
+-- The receipt table may be created by root beforehand: MariaDB checks CREATE before IF NOT EXISTS.
+-- name: exchange_receipts_present
+SELECT DATABASE() AS db, CURRENT_USER() AS account,
+       EXISTS(SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pdl_exchange_receipts') AS present
+
 -- name: exchange_create_receipts
 CREATE TABLE IF NOT EXISTS pdl_exchange_receipts (receipt VARCHAR(36) PRIMARY KEY, completed TINYINT NOT NULL DEFAULT 0, error VARCHAR(300) NOT NULL DEFAULT '') ENGINE=InnoDB
 

@@ -116,3 +116,100 @@ def test_prepare_lineage_database_command(empty_accounts_gateway, settings):
     assert "todas as colunas necessárias" in out2.getvalue()
 
 
+
+
+class _MariaDbError(Exception):
+    """Imita a exceção do PyMySQL: ``args[0]`` é o código do servidor."""
+
+
+def _deny_alter(gateway, code=1142):
+    """Faz o banco recusar todo ALTER como o MariaDB faz com um usuário sem o privilégio."""
+    from sqlalchemy import event
+    from sqlalchemy.exc import OperationalError
+
+    @event.listens_for(gateway._engine, "before_cursor_execute")
+    def deny(conn, cursor, statement, parameters, context, executemany):
+        if statement.lstrip().upper().startswith("ALTER"):
+            raise OperationalError(statement, parameters, _MariaDbError(code, "ALTER command denied"))
+
+
+def _run_prepare(gateway, *args):
+    out = StringIO()
+    with patch("common.di.bootstrap.DependencyInjection.root") as mock_root:
+        mock_root.return_value.resolve.return_value = gateway
+        call_command("prepare_lineage_database", *args, stdout=out)
+    return out.getvalue()
+
+
+def test_strict_ensure_columns_reports_the_alter_to_run_as_root(empty_accounts_gateway):
+    from apps.server.domain.exceptions import AccountColumnsPermissionError
+
+    gateway = empty_accounts_gateway
+    _deny_alter(gateway)
+    with pytest.raises(AccountColumnsPermissionError) as caught:
+        gateway.ensure_columns(strict=True)
+    assert caught.value.details["alter_sql"] == [
+        "ALTER TABLE accounts ADD COLUMN email VARCHAR(100) NOT NULL DEFAULT '';",
+        "ALTER TABLE accounts ADD COLUMN created_time INT NULL DEFAULT NULL;",
+        "ALTER TABLE accounts ADD COLUMN linked_uuid VARCHAR(36) NULL DEFAULT NULL;",
+    ]
+    assert not gateway._checked_columns
+
+
+def test_denied_alter_stays_a_warning_on_player_paths(empty_accounts_gateway):
+    gateway = empty_accounts_gateway
+    _deny_alter(gateway)
+    assert gateway.ensure_columns() == []
+    assert not gateway._checked_columns
+
+
+def test_existing_columns_need_no_alter_privilege(empty_accounts_gateway):
+    gateway = empty_accounts_gateway
+    gateway.ensure_columns()
+    gateway._checked_columns = False
+    _deny_alter(gateway)
+    assert gateway.ensure_columns(strict=True) == []
+
+
+def test_only_the_missing_columns_are_listed(empty_accounts_gateway):
+    from apps.server.domain.exceptions import AccountColumnsPermissionError
+
+    gateway = empty_accounts_gateway
+    with gateway._engine.begin() as conn:
+        conn.execute(text("ALTER TABLE accounts ADD COLUMN email VARCHAR(100) NOT NULL DEFAULT ''"))
+        conn.execute(text("ALTER TABLE accounts ADD COLUMN linked_uuid VARCHAR(36)"))
+    _deny_alter(gateway)
+    with pytest.raises(AccountColumnsPermissionError) as caught:
+        gateway.ensure_columns(strict=True)
+    assert caught.value.details["alter_sql"] == ["ALTER TABLE accounts ADD COLUMN created_time INT NULL DEFAULT NULL;"]
+
+
+def test_other_alter_failures_are_not_reported_as_permission(empty_accounts_gateway):
+    from sqlalchemy.exc import OperationalError
+
+    gateway = empty_accounts_gateway
+    _deny_alter(gateway, code=2013)
+    with pytest.raises(OperationalError):
+        gateway.ensure_columns(strict=True)
+
+
+def test_prepare_lineage_database_prints_the_alter_when_denied(empty_accounts_gateway, settings):
+    from django.core.management.base import CommandError
+
+    settings.LINEAGE_DB_ENABLED = True
+    _deny_alter(empty_accounts_gateway)
+    with pytest.raises(CommandError) as caught:
+        _run_prepare(empty_accounts_gateway)
+    message = str(caught.value)
+    assert "ALTER TABLE accounts ADD COLUMN linked_uuid VARCHAR(36) NULL DEFAULT NULL;" in message
+    assert "root" in message
+
+
+def test_prepare_lineage_database_no_longer_claims_success_without_accounts(settings):
+    from django.core.management.base import CommandError
+
+    settings.LINEAGE_DB_ENABLED = True
+    gateway = SqlAlchemyLineageGateway(LineageQueryCatalog.load("lucerav2"))
+    gateway._engine = create_engine("sqlite://")
+    with pytest.raises(CommandError, match="tabela accounts"):
+        _run_prepare(gateway)

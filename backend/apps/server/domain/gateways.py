@@ -293,6 +293,14 @@ class ILineageGateway(ABC):
         """Read-only check of durable receipts and transactional game tables."""
         raise NotImplementedError("Transferência de moedas indisponível neste servidor.")
 
+    def prepare_exchange_receipts(self) -> bool:
+        """Cria ``pdl_exchange_receipts`` se faltar; devolve ``False`` quando ela já existe.
+
+        Não tenta o CREATE numa tabela existente (o MariaDB checa o privilégio antes do
+        ``IF NOT EXISTS``). Sem o privilégio, lança ``ExchangeReceiptsPermissionError``.
+        """
+        raise NotImplementedError("Transferência de moedas indisponível neste servidor.")
+
     def exchange_coins(self, receipt: str, login: str, char_id: int, item_id: int, quantity: int, direction: str) -> None:
         """Apply once, atomically with a durable receipt in the game database."""
         raise NotImplementedError("Transferência de moedas indisponível neste servidor.")
@@ -306,8 +314,11 @@ class ILineageGateway(ABC):
         """
         raise NotImplementedError("Transferência de moedas indisponível neste servidor.")
 
-    def ensure_columns(self) -> list[str]:
-        """Garante a existência de colunas exigidas pelo PDL na tabela accounts do jogo."""
+    def ensure_columns(self, *, strict: bool = False) -> list[str]:
+        """Garante a existência de colunas exigidas pelo PDL na tabela accounts do jogo.
+
+        ``strict`` faz as falhas subirem (comandos de preparo); sem ele, viram aviso no log.
+        """
         return []
 
     @abstractmethod

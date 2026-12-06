@@ -319,7 +319,7 @@ class DjangoIntegrationProbe(IIntegrationProbe):
                     from common.di.bootstrap import DependencyInjection
 
                     gateway = DependencyInjection.root().resolve(ILineageGateway)
-                    added = gateway.ensure_columns()
+                    added = gateway.ensure_columns(strict=True)
                     details["columns_ensured"] = True
                     details["columns_added"] = added
                 except Exception as col_exc:  # noqa: BLE001

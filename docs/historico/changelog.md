@@ -8,6 +8,13 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- `prepare_game_exchange` falhava com `1142 CREATE command denied` mesmo com `pdl_exchange_receipts` já criada pelo root, porque o MariaDB confere o privilégio `CREATE` antes do `IF NOT EXISTS`. Agora o comando confere a tabela antes e só tenta criá-la quando falta. Se o `CREATE` for negado, mostra o `CREATE TABLE` e o `GRANT` com a conta exata do painel para rodar como root. `prepare_lineage_database --with-exchange` segue a mesma regra.
+- `prepare_lineage_database` dizia que as colunas de `accounts` estavam prontas quando o `ALTER` era negado. Agora para e lista os `ALTER TABLE accounts ADD COLUMN` que faltam, e o teste de integração do Lineage no admin deixa de marcar as colunas como prontas nesse caso.
+
 ## [2.10.3] - 2026-12-06
 
 ### Corrigido

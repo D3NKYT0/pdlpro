@@ -186,39 +186,118 @@ def test_readiness_keeps_the_core_tables_when_an_overlay_omits_them():
         gateway.assert_exchange_ready()
 
 
-class _PreparingGateway:
-    def __init__(self, error=None):
-        self.error, self.executed = error, []
+class _MariaDbError(Exception):
+    """Imita a exceção do PyMySQL: ``args[0]`` é o código do servidor."""
 
-    def ensure_columns(self):
-        return []
 
-    def _execute(self, name, params=None):
-        self.executed.append(name)
+def _denied(code=1142):
+    from sqlalchemy.exc import OperationalError
+
+    return OperationalError("CREATE TABLE pdl_exchange_receipts", {}, _MariaDbError(code, "CREATE command denied"))
+
+
+def _preparing_gateway(dialect="eternity", *, present=0, create_error=None, ready_error=None):
+    """Gateway real com a fronteira SQL simulada: registra os comandos e responde a prontidão."""
+    gateway = SqlAlchemyLineageGateway(LineageQueryCatalog.load(dialect))
+    gateway.executed = []
+    gateway.ensure_columns = lambda **_: []
+
+    def fetch(name, params=None):
+        assert name == "exchange_receipts_present"
+        return [{"db": "eternity", "account": "l2web@200.141.18.46", "present": present}]
+
+    def execute(name, params=None):
+        gateway.executed.append(name)
+        if create_error is not None:
+            raise create_error
         return 0
 
-    def assert_exchange_ready(self):
-        if self.error:
-            raise self.error
+    def ready():
+        if ready_error is not None:
+            raise ready_error
+
+    gateway._fetch, gateway._execute, gateway.assert_exchange_ready = fetch, execute, ready
+    return gateway
 
 
-def _run_prepare(monkeypatch, settings, gateway):
+@pytest.mark.parametrize("dialect", [dialect for dialect, _ in DIALECTS_AND_QUEUES])
+def test_existing_receipts_table_is_reused_without_create(dialect):
+    gateway = _preparing_gateway(dialect, present=1, create_error=_denied())
+    assert gateway.prepare_exchange_receipts() is False
+    assert gateway.executed == []
+
+
+def test_missing_receipts_table_is_created():
+    gateway = _preparing_gateway(present=0)
+    assert gateway.prepare_exchange_receipts() is True
+    assert gateway.executed == ["exchange_create_receipts"]
+
+
+@pytest.mark.parametrize("code", [1142, 1044])
+def test_denied_create_explains_the_sql_for_root(code):
+    from apps.server.domain.exceptions import ExchangeReceiptsPermissionError
+
+    gateway = _preparing_gateway(create_error=_denied(code))
+    with pytest.raises(ExchangeReceiptsPermissionError) as caught:
+        gateway.prepare_exchange_receipts()
+    assert caught.value.details["create_sql"].startswith("CREATE TABLE IF NOT EXISTS pdl_exchange_receipts")
+    assert caught.value.details["grant_sql"] == (
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON `eternity`.pdl_exchange_receipts TO 'l2web'@'200.141.18.46';"
+    )
+
+
+def test_other_database_errors_are_not_reported_as_permission():
+    gateway = _preparing_gateway(create_error=_denied(2013))
+    with pytest.raises(Exception) as caught:
+        gateway.prepare_exchange_receipts()
+    assert type(caught.value).__name__ == "OperationalError"
+
+
+def test_overlay_without_presence_query_falls_back_to_create(settings):
+    from apps.server.domain.exceptions import ExchangeReceiptsPermissionError
+
+    settings.LINEAGE_DB_NAME, settings.LINEAGE_DB_USER = "l2jdb", "panel"
+    gateway = _preparing_gateway(create_error=_denied())
+    gateway._sql._statements = {k: v for k, v in gateway._sql._statements.items() if k != "exchange_receipts_present"}
+    with pytest.raises(ExchangeReceiptsPermissionError) as caught:
+        gateway.prepare_exchange_receipts()
+    assert caught.value.details["grant_sql"].endswith("ON `l2jdb`.pdl_exchange_receipts TO 'panel'@'%';")
+
+
+def _run(monkeypatch, settings, gateway, command="prepare_game_exchange", *args):
     from common.di.bootstrap import DependencyInjection
 
     settings.LINEAGE_DB_ENABLED = True
     monkeypatch.setattr(DependencyInjection, "root", classmethod(lambda cls: type("C", (), {"resolve": lambda self, _: gateway})()))
-    call_command("prepare_game_exchange")
+    call_command(command, *args)
 
 
 def test_prepare_game_exchange_reports_the_tables_to_convert(monkeypatch, settings):
-    gateway = _PreparingGateway(RuntimeError("Verifique: characters (MYISAM), items (MYISAM)"))
+    gateway = _preparing_gateway(ready_error=RuntimeError("Verifique: characters (MYISAM), items (MYISAM)"))
     with pytest.raises(CommandError, match=r"characters \(MYISAM\), items \(MYISAM\)"):
-        _run_prepare(monkeypatch, settings, gateway)
+        _run(monkeypatch, settings, gateway)
     assert gateway.executed == ["exchange_create_receipts"]
 
 
 def test_prepare_game_exchange_creates_the_receipts(monkeypatch, settings, capsys):
-    gateway = _PreparingGateway()
-    _run_prepare(monkeypatch, settings, gateway)
+    gateway = _preparing_gateway()
+    _run(monkeypatch, settings, gateway)
     assert gateway.executed == ["exchange_create_receipts"]
-    assert "pdl_exchange_receipts preparada" in capsys.readouterr().out
+    assert "pdl_exchange_receipts criada" in capsys.readouterr().out
+
+
+def test_prepare_game_exchange_accepts_a_table_created_by_root(monkeypatch, settings, capsys):
+    gateway = _preparing_gateway(present=1, create_error=_denied())
+    _run(monkeypatch, settings, gateway)
+    assert gateway.executed == []
+    assert "já existia" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("command,args", [("prepare_game_exchange", ()), ("prepare_lineage_database", ("--with-exchange",))])
+def test_denied_create_prints_the_sql_to_run_as_root(monkeypatch, settings, command, args):
+    gateway = _preparing_gateway(create_error=_denied())
+    with pytest.raises(CommandError) as caught:
+        _run(monkeypatch, settings, gateway, command, *args)
+    message = str(caught.value)
+    assert "CREATE TABLE IF NOT EXISTS pdl_exchange_receipts" in message
+    assert "GRANT SELECT, INSERT, UPDATE, DELETE ON `eternity`.pdl_exchange_receipts TO 'l2web'@'200.141.18.46';" in message
