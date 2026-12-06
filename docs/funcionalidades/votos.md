@@ -64,8 +64,27 @@ recompensas, com busca por usuário, topsite, personagem ou IP.
 | L2RankZone | IP | chave de API |
 | L2 TopGameServer | IP | chave de API |
 | L2Network | IP | usuário no topsite |
-| Top 4TeamBR | IP | usuário no topsite |
+| Top 4TeamBR | IP | usuário no topsite, chave de API (enviada como `Authorization: Bearer`) |
 | Personalizado | IP ou `player_id` | URLs e padrão próprios |
+
+Situação conferida em dezembro de 2026, abrindo cada site:
+
+| Topsite | Link de voto | API de conferência |
+| --- | --- | --- |
+| Top L2JBrasil | ok | ok |
+| L2Topzone | ok (o site exige login para votar) | bloqueada pelo Cloudflare no teste; mantida |
+| Hopzone.net | corrigido para `/site/vote/<ID>/1` | ok |
+| Hopzone.eu | site fora do ar (erro 526) | responde 403 |
+| iTopZ | lista de servidores redireciona para fora do site | não conferida |
+| L2Votes | corrigido para `www.l2votes.com/vote/<ID>` | ok |
+| L2Top.co | ok | ok |
+| HotServers | corrigido para `/l2-servers/server-<ID>/vote` | rota não respondeu com chave inválida; formato do guia oficial |
+| L2RankZone | corrigido para `/lineage2-servers/server/<ID>/vote` | ok |
+| L2 TopGameServer | bloqueado pelo Cloudflare no teste | não conferida |
+| L2Network | ok | ok |
+| Top 4TeamBR | ok | trocada para `api.php` com chave (a antiga devolvia a página de voto) |
+
+Use **Testar API** depois de configurar: ele mostra a resposta real do topsite.
 
 A L2JBrasil usa o fluxo oficial do sistema de votos da ICPNetwork: o link de voto
 leva um `player_id` exclusivo do jogador (HMAC do usuário com o topsite) e a

@@ -132,7 +132,8 @@ def check_vote(
     if not url.lower().startswith(("http://", "https://")):
         raise InvalidVoteConfigError("A URL de conferência deve começar com http:// ou https://.")
     try:
-        response = checker.fetch(url, timeout=timeout)
+        headers = {"Authorization": provider.auth_header.replace("{api_key}", site.api_key)} if provider.auth_header else None
+        response = checker.fetch(url, timeout=timeout, headers=headers)
     except (ConnectionError, TimeoutError, OSError) as exc:
         return VoteCheckResult(None, f"network: {type(exc).__name__}"), 0, url, ""
     if response.status >= 500 or response.status == 0:

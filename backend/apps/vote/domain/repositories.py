@@ -95,8 +95,9 @@ class IVoteCheckGateway(ABC):
     """Consulta HTTP GET às APIs dos topsites.
 
     Implementações limitam o tamanho do corpo e respeitam ``timeout``; erros de rede viram
-    ``ConnectionError`` para a aplicação traduzir em indisponibilidade.
+    ``ConnectionError`` para a aplicação traduzir em indisponibilidade. ``headers`` traz
+    cabeçalhos extras exigidos pelo topsite (ex.: ``Authorization`` do 4TOP).
     """
 
     @abstractmethod
-    def fetch(self, url: str, *, timeout: int) -> HttpResult: ...
+    def fetch(self, url: str, *, timeout: int, headers: dict[str, str] | None = None) -> HttpResult: ...

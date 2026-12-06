@@ -66,6 +66,9 @@ class TopsiteProvider:
     identity: str = "ip"
     parser: Callable[[str, int], VoteCheckResult] | None = field(default=None, compare=False)
     server_id_cleaner: Callable[[str], str] | None = field(default=None, compare=False)
+    # Cabeçalho Authorization da conferência (modelo com marcadores), para APIs que não
+    # aceitam a chave na URL, como o 4TOP (``Bearer {api_key}``).
+    auth_header: str = ""
 
     def clean_server_id(self, value: str) -> str:
         """Normaliza o ID colado pela equipe (ex.: ``107905/1`` ou o link inteiro do Hopzone)."""
@@ -99,17 +102,23 @@ def _api_error(payload) -> str:
 
     Sem isto o ``status: "error"`` seria lido como "não votou" e o jogador veria a mensagem
     de voto não confirmado quando o problema é a chave de API ou o servidor do topsite.
-    Respostas que trazem uma chave explícita de voto (``voted``, ``isVoted``...) não contam.
+    Um texto em ``error``/``errorMsg``/``response_error`` sempre vence (o HotServers manda
+    ``has_voted: false`` junto do erro). ``status: "error"`` só conta sem chave explícita de
+    voto (``voted``, ``isVoted``...).
     """
 
     if not isinstance(payload, dict):
         return ""
     lowered = {str(key).lower(): value for key, value in payload.items()}
+    for key in ("error", "errormsg", "response_error"):
+        value = lowered.get(key)
+        if value in (None, False, 0) or isinstance(value, (dict, list)):
+            continue
+        text = str(value).strip()
+        if text and text.lower() not in {"false", "0", "none", "null", "ok"}:
+            return text
     if any(key in lowered for key in _EXPLICIT_VOTE_KEYS):
         return ""
-    error = lowered.get("error") or lowered.get("errormsg")
-    if error and not isinstance(error, (dict, list)):
-        return str(error)
     if str(lowered.get("status", "")).strip().lower() == "error":
         return str(lowered.get("message") or "error")
     return ""
@@ -307,9 +316,9 @@ PROVIDERS: dict[str, TopsiteProvider] = {
         TopsiteProvider(
             code="l2votes",
             name="L2Votes",
-            homepage="https://l2votes.com/",
-            vote_url="https://l2votes.com/votes.php?sid={server_id}",
-            check_url="https://l2votes.com/api.php?apiKey={api_key}&ip={ip}",
+            homepage="https://www.l2votes.com/",
+            vote_url="https://www.l2votes.com/vote/{server_id}",
+            check_url="https://www.l2votes.com/api.php?apiKey={api_key}&ip={ip}",
             requires=("api_key",),
         ),
         TopsiteProvider(
@@ -324,7 +333,7 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             code="hotservers",
             name="HotServers",
             homepage="https://hotservers.org/",
-            vote_url="https://hotservers.org/vote/{server_id}",
+            vote_url="https://hotservers.org/l2-servers/server-{server_id}/vote",
             check_url="https://hotservers.org/api/servers/{server_id}/voteCheck?api_token={api_key}&ip_address={ip}",
             requires=("api_key", "server_id"),
         ),
@@ -332,7 +341,7 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             code="l2rankzone",
             name="L2RankZone",
             homepage="https://l2rankzone.com/",
-            vote_url="https://l2rankzone.com/vote/{server_id}",
+            vote_url="https://l2rankzone.com/lineage2-servers/server/{server_id}/vote",
             check_url="https://l2rankzone.com/api/vote-reward?apiKey={api_key}&ip={ip}",
             requires=("api_key",),
         ),
@@ -357,8 +366,9 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             name="Top 4TeamBR",
             homepage="https://top.4teambr.com/",
             vote_url="https://top.4teambr.com/index.php?a=in&u={username}",
-            check_url="https://top.4teambr.com/index.php?a=in&u={username}&ipc={ip}",
-            requires=("username",),
+            check_url="https://top.4teambr.com/api.php?name={username}&ip={ip}",
+            requires=("username", "api_key"),
+            auth_header="Bearer {api_key}",
         ),
         TopsiteProvider(
             code="custom",

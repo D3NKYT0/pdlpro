@@ -43,11 +43,13 @@ class Topsite_:
 
     def __init__(self):
         self.calls = []
+        self.auth = []
         self.body = '{"isVoted": true}'
         self.error = None
 
     def __call__(self, request, timeout=None):
         self.calls.append((request.full_url, timeout, request.get_header("User-agent")))
+        self.auth.append(request.get_header("Authorization"))
         if self.error:
             raise self.error
         return FakeResponse(self.body)
@@ -242,6 +244,31 @@ def test_hopzone_default_links_confirm_vote_by_ip(player, topsite):
 def test_topsite_api_error_is_reported_as_unavailable_not_as_missing_vote(player, topsite):
     site = make_site(name="Hopzone.net", provider="hopzone_net", vote_url="", server_id="107905")
     topsite.body = json.dumps({"status": "error", "error": "Invalid token"})
+    response = claim(client_for(player), site)
+    assert response.data["error_code"] == "VOTE_CHECK_UNAVAILABLE", response.data
+
+
+@pytest.mark.django_db
+def test_4top_sends_api_key_as_bearer_header_not_in_url(player, topsite):
+    site = make_site(name="4TOP", provider="top4teambr", vote_url="", username="l2nightmare", _api_key="tok-4top")
+    topsite.body = json.dumps({"voted": 1, "vote_date": "2026-12-05 10:00:00", "votes": 12})
+    response = claim(client_for(player, ip="198.51.100.30"), site)
+    assert response.status_code == 200, response.data
+    assert topsite.calls[0][0] == "https://top.4teambr.com/api.php?name=l2nightmare&ip=198.51.100.30"
+    assert topsite.auth == ["Bearer tok-4top"]
+
+
+@pytest.mark.django_db
+def test_ip_providers_send_no_authorization_header(player, topsite):
+    site = make_site()
+    assert claim(client_for(player), site).status_code == 200
+    assert topsite.auth == [None]
+
+
+@pytest.mark.django_db
+def test_hotservers_error_with_has_voted_false_is_unavailable(player, topsite):
+    site = make_site(name="HotServers", provider="hotservers", vote_url="", server_id="456")
+    topsite.body = json.dumps({"has_voted": False, "vote_time": 0, "response_code": 401, "response_error": "Invalid token"})
     response = claim(client_for(player), site)
     assert response.data["error_code"] == "VOTE_CHECK_UNAVAILABLE", response.data
 

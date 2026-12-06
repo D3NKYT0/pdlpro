@@ -13,6 +13,9 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 ### Corrigido
 
 - O link de voto padrão do Hopzone.net aponta para o endereço atual (`/site/vote/<ID>/1`); o antigo dava 404. O ID aceita `107905`, `107905/1` ou o link inteiro.
+- Links de voto padrão atualizados também no L2Votes (`/vote/<ID>`), HotServers (`/l2-servers/server-<ID>/vote`) e L2RankZone (`/lineage2-servers/server/<ID>/vote`), que davam 404.
+- Top 4TeamBR passa a conferir pela API atual (`api.php`, chave em `Authorization: Bearer`); a URL antiga devolvia a página de voto e nunca confirmava.
+- Erro em `response_error` (HotServers) também conta como conferência indisponível.
 - O configurador de votos recusa URL de conferência sem `{ip}` ou `{player_id}`, como o endpoint de total `/lineage2/votes` do Hopzone, que nunca confirmaria o voto de um jogador.
 - Quando a API do topsite responde com erro (chave inválida, por exemplo), o jogador vê "conferência indisponível" em vez de "voto não confirmado".
 - Depois de um update, o navegador e o CDN deixam de servir o CSS antigo do painel. As folhas embutidas em `/theme/` levam um carimbo do build, e telas novas como a de votos não aparecem mais sem estilo.
