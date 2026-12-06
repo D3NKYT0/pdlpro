@@ -127,6 +127,14 @@ instala o Nginx da distro, emite Let's Encrypt com `certbot certonly --webroot`
 (sem reescrever o site) e encaminha o domínio para `127.0.0.1:8080` — HTTP,
 HTTPS e WebSocket.
 
+Qualquer acesso que não use o domínio (o IP puro da máquina, em IPv4 ou IPv6,
+ou outro nome apontado para ela) tem a conexão fechada pelo Nginx: em HTTP com
+`444` e em HTTPS com o handshake recusado (`ssl_reject_handshake`), sem expor o
+certificado. Assim as varreduras de bots não chegam ao painel e não aparecem no
+log do backend como `DisallowedHost`. O site exige Nginx 1.25.1 ou mais novo
+(`http2 on`). Por segurança, o backend também descarta o log de
+`django.security.DisallowedHost`, caso algo passe pelo proxy.
+
 Sem `--yes` o script pergunta domínio, porta, `www` e SSL. `--domain` e
 `--port` vêm do `.env` se você omitir. Ajuda: `./setup.sh help nginx`.
 
@@ -234,6 +242,16 @@ cd /opt/pdlpro
 ./setup.sh backup
 curl -fsSL https://github.com/D3NKYT0/pdlpro/releases/latest/download/install.sh -o install.sh
 bash install.sh --dir /opt/pdlpro --domain seudominio.com --yes
+```
+
+O update não regrava o site do Nginx da máquina. Quando uma versão muda o
+template (`scripts/nginx/pdlpro.conf.template`), aplique-o rodando de novo o
+mesmo comando da instalação, com as mesmas opções (`--www`, se usou). O
+certificado existente é mantido (`certbot --keep-until-expiring`):
+
+```bash
+cd /opt/pdlpro
+./setup.sh nginx --yes --ssl --email voce@seudominio.com
 ```
 
 Não misture um clone Git (imagens `pdl_*:local`) com um diretório instalado
