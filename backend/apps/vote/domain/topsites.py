@@ -298,22 +298,6 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             server_id_cleaner=_hopzone_net_server_id,
         ),
         TopsiteProvider(
-            code="hopzone_eu",
-            name="Hopzone.eu",
-            homepage="https://hopzone.eu/",
-            vote_url="https://hopzone.eu/vote/{server_id}",
-            check_url="https://api.hopzone.eu/v1/?api_key={api_key}&ip={ip}&type=json",
-            requires=("api_key",),
-        ),
-        TopsiteProvider(
-            code="itopz",
-            name="iTopZ",
-            homepage="https://itopz.com/",
-            vote_url="https://itopz.com/vote/{server_id}",
-            check_url="https://itopz.com/check/{api_key}/{server_id}/{ip}",
-            requires=("api_key", "server_id"),
-        ),
-        TopsiteProvider(
             code="l2votes",
             name="L2Votes",
             homepage="https://www.l2votes.com/",
@@ -343,14 +327,6 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             homepage="https://l2rankzone.com/",
             vote_url="https://l2rankzone.com/lineage2-servers/server/{server_id}/vote",
             check_url="https://l2rankzone.com/api/vote-reward?apiKey={api_key}&ip={ip}",
-            requires=("api_key",),
-        ),
-        TopsiteProvider(
-            code="l2topgameserver",
-            name="L2 TopGameServer",
-            homepage="https://l2.topgameserver.net/",
-            vote_url="https://l2.topgameserver.net/lineage/vote/{server_id}",
-            check_url="https://l2.topgameserver.net/lineage/VoteApi/API_KEY={api_key}/getData/{ip}",
             requires=("api_key",),
         ),
         TopsiteProvider(

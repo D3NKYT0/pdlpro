@@ -384,11 +384,18 @@ def test_monthly_ranking_counts_votes(player, topsite):
     other = User.objects.create_user(username="rival", email="rival@pdl.dev", password="Secret123", display_name="Rival")
     for user, ip in ((player, "203.0.113.1"), (other, "203.0.113.2")):
         assert claim(client_for(user, ip), site).status_code == 200
-    second = make_site(name="Second", provider="itopz", server_id="1")
+    second = make_site(name="Second", provider="l2top_co", server_id="1")
     assert claim(client_for(other, "203.0.113.2"), second).status_code == 200
     ranking = client_for(player).get("/api/v1/customer/vote/").data["ranking"]
     assert ranking[0] == {"position": 1, "name": "Rival", "votes": 2}
     assert ranking[1]["name"] == "voter"
+
+
+@pytest.mark.django_db
+def test_retired_topsite_cannot_be_created(staff):
+    response = client_for(staff).post(TOPSITES, {"name": "X", "provider": "itopz", "server_id": "1"}, format="json")
+    assert response.status_code == 400
+    assert response.data["error_code"] == "INVALID_VOTE_CONFIG"
 
 
 @pytest.mark.django_db
@@ -518,3 +525,20 @@ def test_vote_errors_are_translated(player, topsite, language, expected):
     )
     assert response.status_code == 409
     assert response.data["message"] == expected
+
+
+@pytest.mark.django_db
+def test_migration_disables_sites_of_retired_topsites():
+    import importlib
+
+    from django.apps import apps as django_apps
+
+    retired = make_site(name="Old iTopZ", provider="l2top_co", server_id="1")
+    kept = make_site(name="Kept", provider="l2top_co", server_id="2")
+    Topsite.objects.filter(id=retired.id).update(provider="itopz")
+    module = importlib.import_module("apps.vote.migrations.0002_retire_dead_topsites")
+    module.retire(django_apps, None)
+    retired.refresh_from_db()
+    kept.refresh_from_db()
+    assert (retired.provider, retired.enabled) == ("custom", False)
+    assert (kept.provider, kept.enabled) == ("l2top_co", True)

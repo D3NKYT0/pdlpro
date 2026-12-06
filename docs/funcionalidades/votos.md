@@ -56,13 +56,10 @@ recompensas, com busca por usuário, topsite, personagem ou IP.
 | Top L2JBrasil | identificador do jogador no link (`player_id`) | usuário no topsite |
 | L2Topzone | IP | chave de API |
 | Hopzone.net | IP | chave de API |
-| Hopzone.eu | IP | chave de API |
-| iTopZ | IP | chave de API, ID do servidor |
 | L2Votes | IP | chave de API |
 | L2Top.co | IP | ID do servidor |
 | HotServers | IP | chave de API, ID do servidor |
 | L2RankZone | IP | chave de API |
-| L2 TopGameServer | IP | chave de API |
 | L2Network | IP | usuário no topsite |
 | Top 4TeamBR | IP | usuário no topsite, chave de API (enviada como `Authorization: Bearer`) |
 | Personalizado | IP ou `player_id` | URLs e padrão próprios |
@@ -74,15 +71,17 @@ Situação conferida em dezembro de 2026, abrindo cada site:
 | Top L2JBrasil | ok | ok |
 | L2Topzone | ok (o site exige login para votar) | bloqueada pelo Cloudflare no teste; mantida |
 | Hopzone.net | corrigido para `/site/vote/<ID>/1` | ok |
-| Hopzone.eu | site fora do ar (erro 526) | responde 403 |
-| iTopZ | lista de servidores redireciona para fora do site | não conferida |
 | L2Votes | corrigido para `www.l2votes.com/vote/<ID>` | ok |
 | L2Top.co | ok | ok |
 | HotServers | corrigido para `/l2-servers/server-<ID>/vote` | rota não respondeu com chave inválida; formato do guia oficial |
 | L2RankZone | corrigido para `/lineage2-servers/server/<ID>/vote` | ok |
-| L2 TopGameServer | bloqueado pelo Cloudflare no teste | não conferida |
 | L2Network | ok | ok |
 | Top 4TeamBR | ok | trocada para `api.php` com chave (a antiga devolvia a página de voto) |
+
+Hopzone.eu, iTopZ e L2 TopGameServer saíram do catálogo na 2.10.1: o primeiro está
+fora do ar, o segundo redireciona a lista de servidores para fora do site e o terceiro
+bloqueia o acesso pelo Cloudflare. Topsites já cadastrados com eles ficam inativos e
+passam para **Personalizado**. Para manter algum, informe as URLs em **Avançado**.
 
 Use **Testar API** depois de configurar: ele mostra a resposta real do topsite.
 

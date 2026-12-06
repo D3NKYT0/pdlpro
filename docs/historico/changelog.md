@@ -10,6 +10,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não publicado]
 
+### Removido
+
+- Hopzone.eu, iTopZ e L2 TopGameServer saíram do catálogo de votos: o primeiro está fora do ar, o segundo redireciona a lista para fora do site e o terceiro bloqueia o acesso. Topsites já cadastrados com eles ficam inativos e passam para Personalizado.
+
 ### Corrigido
 
 - O link de voto padrão do Hopzone.net aponta para o endereço atual (`/site/vote/<ID>/1`); o antigo dava 404. O ID aceita `107905`, `107905/1` ou o link inteiro.

@@ -97,7 +97,7 @@ def test_render_url_encodes_values_and_keeps_unknown_text():
 
 
 def test_missing_fields_lists_required_credentials():
-    assert missing_fields(PROVIDERS["itopz"], {"api_key": "x"}) == ["server_id"]
+    assert missing_fields(PROVIDERS["hotservers"], {"api_key": "x"}) == ["server_id"]
     assert missing_fields(PROVIDERS["l2jbrasil"], {"username": "pdl"}) == []
 
 
@@ -157,7 +157,7 @@ def test_hopzone_net_checks_the_individual_vote_endpoint():
 
 
 def test_other_providers_keep_server_id_untouched():
-    assert PROVIDERS["itopz"].clean_server_id(" abc/1 ") == "abc/1"
+    assert PROVIDERS["hotservers"].clean_server_id(" abc/1 ") == "abc/1"
 
 
 @pytest.mark.parametrize(
@@ -181,3 +181,8 @@ def test_4top_uses_authenticated_api():
     assert provider.check_url == "https://top.4teambr.com/api.php?name={username}&ip={ip}"
     assert provider.auth_header == "Bearer {api_key}"
     assert missing_fields(provider, {"username": "x"}) == ["api_key"]
+
+
+@pytest.mark.parametrize("code", ["hopzone_eu", "itopz", "l2topgameserver"])
+def test_dead_topsites_are_out_of_the_catalog(code):
+    assert code not in PROVIDERS
