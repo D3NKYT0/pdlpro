@@ -8,6 +8,13 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- No dialeto Eternity (L2JEternity), o câmbio de moedas entre a carteira e o jogo ficava indisponível ("Este serviço não está disponível neste servidor.") e `prepare_game_exchange` falhava com `Query 'exchange_create_receipts' não existe no dialeto 'eternity'`. O dialeto ganhou as consultas de câmbio: o envio entra na fila `webshop_deliveries` e o retorno consome as moedas sem encantamento do inventário e do armazém.
+- A verificação de prontidão do câmbio passa a usar a fila de entrega de cada dialeto e a listar as tabelas que faltam ou não estão em InnoDB. `prepare_game_exchange` mostra essa lista.
+
 ## [2.10.2] - 2026-12-06
 
 ### Corrigido
