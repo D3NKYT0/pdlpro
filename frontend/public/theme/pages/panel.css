@@ -21422,6 +21422,19 @@ html.pdl-panel .vote-claims-table th {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  html.pdl-panel .vote-hero-stats > div {
+    padding: 10px 6px;
+  }
+
+  /* Rótulos em duas linhas inteiras ("Disponíveis / agora"), nunca partidos no meio. */
+  html.pdl-panel .vote-hero-stats dt {
+    font-size: 9px;
+    letter-spacing: 0.03em;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+  }
+
   html.pdl-panel .vote-hero-stats dd {
     font-size: 20px;
   }

@@ -31,3 +31,15 @@ export function clockOffset(serverTime: string | null | undefined, clientNow = D
   const server = serverTime ? Date.parse(serverTime) : NaN
   return Number.isFinite(server) ? server - clientNow : 0
 }
+
+/**
+ * Sigla do topsite para o cartão sem banner: ignora os prefixos "Top " e "L2" e usa as
+ * maiúsculas/dígitos do nome ("L2RankZone" → "RZ", "HotServers" → "HS"), para que cartões
+ * diferentes não mostrem todos "L2".
+ */
+export function topsiteMonogram(name: string): string {
+  const core = name.trim().replace(/^top\s+/i, '').replace(/^l2[\s._-]*/i, '') || name.trim()
+  const capitals = core.match(/[A-Z0-9]/g) ?? []
+  if (capitals.length >= 2) return capitals.slice(0, 2).join('')
+  return core.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 2).toUpperCase() || '?'
+}

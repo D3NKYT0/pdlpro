@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CheckCircle2, ExternalLink, Hourglass, Vote } from 'lucide-react'
 import { Card } from '../ui/Card'
@@ -5,7 +6,7 @@ import { Button, ExternalButtonLink } from '../ui/Button'
 import { RewardList } from '../programs/ProgramUI'
 import { MicroResource } from '../programs/MicroResource'
 import type { VoteSite } from '../../services/api'
-import { cooldownProgress, formatCountdown, remainingMs } from '../../lib/vote'
+import { cooldownProgress, formatCountdown, remainingMs, topsiteMonogram } from '../../lib/vote'
 
 interface VoteSiteCardProps {
   site: VoteSite
@@ -23,13 +24,15 @@ export function VoteSiteCard({ site, now, opened, busy, claimDisabled = false, o
   const left = remainingMs(site.next_vote_at, now)
   const ready = left === 0
   const progress = cooldownProgress(site.next_vote_at, site.cooldown_hours, now)
+  // Banner quebrado ou bloqueado (hotlink do topsite) volta para a sigla em vez de um vazio.
+  const [bannerFailed, setBannerFailed] = useState(false)
   return (
     <Card as="article" className={`battle-pass-card vote-site ${ready ? 'is-ready' : 'is-cooling'}`} aria-label={site.name}>
       <div className="vote-site-banner">
-        {site.banner_url ? (
-          <img src={site.banner_url} alt="" loading="lazy" />
+        {site.banner_url && !bannerFailed ? (
+          <img src={site.banner_url} alt="" loading="lazy" onError={() => setBannerFailed(true)} />
         ) : (
-          <span className="vote-site-monogram" aria-hidden="true">{site.name.slice(0, 2).toUpperCase()}</span>
+          <span className="vote-site-monogram" aria-hidden="true">{topsiteMonogram(site.name)}</span>
         )}
         <span className={`pass-chip vote-site-state ${ready ? 'is-ready' : ''}`}>
           {ready ? <CheckCircle2 aria-hidden="true" /> : <Hourglass aria-hidden="true" />}
