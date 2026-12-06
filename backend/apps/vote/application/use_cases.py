@@ -79,7 +79,7 @@ def player_id_for(cipher: IFieldCipher, user_id: UUID, topsite_id: UUID) -> str:
 def _template_values(site: TopsiteConfig, player_id: str, ip: str | None) -> dict:
     return {
         "api_key": site.api_key,
-        "server_id": site.server_id,
+        "server_id": _provider(site).clean_server_id(site.server_id),
         "username": site.username,
         "ip": ip or "",
         "player_id": player_id,
@@ -132,7 +132,8 @@ def check_vote(
     if not url.lower().startswith(("http://", "https://")):
         raise InvalidVoteConfigError("A URL de conferência deve começar com http:// ou https://.")
     try:
-        response = checker.fetch(url, timeout=timeout)
+        headers = {"Authorization": provider.auth_header.replace("{api_key}", site.api_key)} if provider.auth_header else None
+        response = checker.fetch(url, timeout=timeout, headers=headers)
     except (ConnectionError, TimeoutError, OSError) as exc:
         return VoteCheckResult(None, f"network: {type(exc).__name__}"), 0, url, ""
     if response.status >= 500 or response.status == 0:
@@ -428,6 +429,9 @@ def _bounded_int(value, *, low: int, high: int, message: str) -> int:
     return number
 
 
+PLAYER_MARKERS = ("{ip}", "{player_id}")
+
+
 def clean_topsite(values: dict, *, partial: bool = False) -> dict:
     """Valida o payload da equipe e devolve só os campos aceitos.
 
@@ -476,6 +480,13 @@ def clean_topsite(values: dict, *, partial: bool = False) -> dict:
         cleaned["api_key"] = ""
     if "rewards" in values or not partial:
         cleaned["rewards"] = validate_vote_rewards(values.get("rewards") or [])
+    check_url = cleaned.get("check_url")
+    if check_url and not any(marker in check_url for marker in PLAYER_MARKERS):
+        # Sem {ip}/{player_id} a API responde pelo servidor inteiro (ex.: /votes do Hopzone)
+        # e nunca confirma o voto de um jogador.
+        raise InvalidVoteConfigError(
+            "A URL de conferência precisa identificar o jogador com {ip} ou {player_id}."
+        )
     if cleaned.get("provider") == "custom" and not partial and not cleaned.get("check_url"):
         raise InvalidVoteConfigError("Informe a URL de conferência do topsite.")
     return cleaned

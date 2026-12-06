@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** Carimbo do build (vazio nos testes); veja `withBuildStamp` em `theme/assets.ts`. */
+declare const __PDL_BUILD_STAMP__: string
+
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string
   readonly VITE_APP_TITLE?: string

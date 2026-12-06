@@ -53,6 +53,17 @@ def test_l2jbrasil_invalid_json_falls_back_to_generic_reader():
         ("0", False),
         ("FALSE", False),
         ('{"error": "invalid token"}', None),
+        ('{"status": "error", "error": "Invalid token"}', None),
+        ('{"status": "error"}', None),
+        ('{"has_voted": true, "vote_time": 1733400000, "response_code": 200, "response_error": "false"}', True),
+        ('{"has_voted": false, "vote_time": 0, "response_code": 200, "response_error": false}', False),
+        ('{"has_voted": false, "response_code": 401, "response_error": "Invalid token"}', None),
+        ('{"voted": 1, "vote_date": "2026-12-05 10:00:00", "votes": 3}', True),
+        ('{"voted": 0, "vote_date": null}', False),
+        ('{"error": "Invalid or missing API key"}', None),
+        ('{"message": "Invalid apiKey. Server not found."}', False),
+        ('{"voted": true, "voteTime": "2026-12-05 10:00:00", "hopzoneServerTime": "2026-12-05 10:01:00"}', True),
+        ('{"voted": false, "voteTime": null, "hopzoneServerTime": "2026-12-05 10:01:00"}', False),
         ("<html>blocked</html>", None),
         ("", None),
     ],
@@ -86,7 +97,7 @@ def test_render_url_encodes_values_and_keeps_unknown_text():
 
 
 def test_missing_fields_lists_required_credentials():
-    assert missing_fields(PROVIDERS["itopz"], {"api_key": "x"}) == ["server_id"]
+    assert missing_fields(PROVIDERS["hotservers"], {"api_key": "x"}) == ["server_id"]
     assert missing_fields(PROVIDERS["l2jbrasil"], {"username": "pdl"}) == []
 
 
@@ -127,3 +138,51 @@ def test_combo_needs_every_active_site():
     assert policy.combo_completed(["a", "b"], ["a", "b", "c"]) is True
     assert policy.combo_completed(["a", "b"], ["a"]) is False
     assert policy.combo_completed([], ["a"]) is False
+
+
+@pytest.mark.parametrize(
+    "server_id",
+    ["107905", "107905/1", " 107905/1 ", "https://l2.hopzone.net/site/vote/107905/1"],
+)
+def test_hopzone_net_vote_link_uses_current_site_path(server_id):
+    provider = PROVIDERS["hopzone_net"]
+    url = render_url(provider.vote_url, {"server_id": provider.clean_server_id(server_id)})
+    assert url == "https://l2.hopzone.net/site/vote/107905/1"
+
+
+def test_hopzone_net_checks_the_individual_vote_endpoint():
+    provider = PROVIDERS["hopzone_net"]
+    assert provider.check_url == "https://api.hopzone.net/lineage2/vote?token={api_key}&ip_address={ip}"
+    assert provider.parse('{"status": "error", "error": "Invalid token"}', 12).voted is None
+
+
+def test_other_providers_keep_server_id_untouched():
+    assert PROVIDERS["hotservers"].clean_server_id(" abc/1 ") == "abc/1"
+
+
+@pytest.mark.parametrize(
+    ("code", "server_id", "expected"),
+    [
+        # Formatos conferidos nos sites em 2026-12 (o antigo de cada um dava 404).
+        ("l2votes", "911", "https://www.l2votes.com/vote/911"),
+        ("hotservers", "456", "https://hotservers.org/l2-servers/server-456/vote"),
+        ("l2rankzone", "48", "https://l2rankzone.com/lineage2-servers/server/48/vote"),
+        ("l2topzone", "18610", "https://l2topzone.com/vote/id/18610"),
+        ("l2top_co", "12266", "https://l2top.co/vote/server/12266"),
+    ],
+)
+def test_vote_links_follow_current_topsite_paths(code, server_id, expected):
+    provider = PROVIDERS[code]
+    assert render_url(provider.vote_url, {"server_id": provider.clean_server_id(server_id)}) == expected
+
+
+def test_4top_uses_authenticated_api():
+    provider = PROVIDERS["top4teambr"]
+    assert provider.check_url == "https://top.4teambr.com/api.php?name={username}&ip={ip}"
+    assert provider.auth_header == "Bearer {api_key}"
+    assert missing_fields(provider, {"username": "x"}) == ["api_key"]
+
+
+@pytest.mark.parametrize("code", ["hopzone_eu", "itopz", "l2topgameserver"])
+def test_dead_topsites_are_out_of_the_catalog(code):
+    assert code not in PROVIDERS

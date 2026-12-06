@@ -65,6 +65,16 @@ class TopsiteProvider:
     requires: tuple[str, ...] = ()
     identity: str = "ip"
     parser: Callable[[str, int], VoteCheckResult] | None = field(default=None, compare=False)
+    server_id_cleaner: Callable[[str], str] | None = field(default=None, compare=False)
+    # Cabeçalho Authorization da conferência (modelo com marcadores), para APIs que não
+    # aceitam a chave na URL, como o 4TOP (``Bearer {api_key}``).
+    auth_header: str = ""
+
+    def clean_server_id(self, value: str) -> str:
+        """Normaliza o ID colado pela equipe (ex.: ``107905/1`` ou o link inteiro do Hopzone)."""
+
+        text = str(value or "").strip()
+        return self.server_id_cleaner(text) if self.server_id_cleaner and text else text
 
     def parse(self, body: str, hours: int, success_pattern: str = "") -> VoteCheckResult:
         """Interpreta o corpo da resposta usando o padrão da equipe ou o leitor do provedor."""
@@ -82,6 +92,43 @@ def _truthy(value) -> bool:
     if isinstance(value, (int, float)):
         return value > 0
     return str(value).strip().lower() in TRUTHY
+
+
+_EXPLICIT_VOTE_KEYS = frozenset(VOTE_KEYS) - {"status", "result"}
+
+
+def _api_error(payload) -> str:
+    """Erro declarado pela API (``{"status": "error", "error": "Invalid token"}``).
+
+    Sem isto o ``status: "error"`` seria lido como "não votou" e o jogador veria a mensagem
+    de voto não confirmado quando o problema é a chave de API ou o servidor do topsite.
+    Um texto em ``error``/``errorMsg``/``response_error`` sempre vence (o HotServers manda
+    ``has_voted: false`` junto do erro). ``status: "error"`` só conta sem chave explícita de
+    voto (``voted``, ``isVoted``...).
+    """
+
+    if not isinstance(payload, dict):
+        return ""
+    lowered = {str(key).lower(): value for key, value in payload.items()}
+    for key in ("error", "errormsg", "response_error"):
+        value = lowered.get(key)
+        if value in (None, False, 0) or isinstance(value, (dict, list)):
+            continue
+        text = str(value).strip()
+        if text and text.lower() not in {"false", "0", "none", "null", "ok"}:
+            return text
+    if any(key in lowered for key in _EXPLICIT_VOTE_KEYS):
+        return ""
+    if str(lowered.get("status", "")).strip().lower() == "error":
+        return str(lowered.get("message") or "error")
+    return ""
+
+
+def _hopzone_net_server_id(value: str) -> str:
+    """Aceita ``107905``, ``107905/1`` ou o link ``.../site/vote/107905/1`` e devolve ``107905``."""
+
+    match = re.search(r"vote/(\d+)", value) or re.search(r"\d+", value)
+    return match.group(1) if match and match.groups() else (match.group(0) if match else value)
 
 
 def _find_vote_flag(payload, depth: int = 0):
@@ -123,6 +170,9 @@ def parse_generic(body: str, hours: int = 12) -> VoteCheckResult:
         return VoteCheckResult(None, "unrecognized text")
     if isinstance(payload, (bool, int, float, str)):
         return VoteCheckResult(_truthy(payload), "scalar")
+    error = _api_error(payload)
+    if error:
+        return VoteCheckResult(None, error[:120])
     flag = _find_vote_flag(payload)
     if flag is None:
         error = isinstance(payload, dict) and (payload.get("error") or payload.get("errorMsg"))
@@ -240,32 +290,19 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             code="hopzone_net",
             name="Hopzone.net",
             homepage="https://l2.hopzone.net/",
-            vote_url="https://l2.hopzone.net/lineage2/vote/{server_id}",
+            # O Hopzone trocou /lineage2/vote/{id} (hoje 404) por /site/vote/{id}/1.
+            vote_url="https://l2.hopzone.net/site/vote/{server_id}/1",
+            # /lineage2/votes (plural) é o total do servidor; a conferência por jogador é /vote.
             check_url="https://api.hopzone.net/lineage2/vote?token={api_key}&ip_address={ip}",
             requires=("api_key",),
-        ),
-        TopsiteProvider(
-            code="hopzone_eu",
-            name="Hopzone.eu",
-            homepage="https://hopzone.eu/",
-            vote_url="https://hopzone.eu/vote/{server_id}",
-            check_url="https://api.hopzone.eu/v1/?api_key={api_key}&ip={ip}&type=json",
-            requires=("api_key",),
-        ),
-        TopsiteProvider(
-            code="itopz",
-            name="iTopZ",
-            homepage="https://itopz.com/",
-            vote_url="https://itopz.com/vote/{server_id}",
-            check_url="https://itopz.com/check/{api_key}/{server_id}/{ip}",
-            requires=("api_key", "server_id"),
+            server_id_cleaner=_hopzone_net_server_id,
         ),
         TopsiteProvider(
             code="l2votes",
             name="L2Votes",
-            homepage="https://l2votes.com/",
-            vote_url="https://l2votes.com/votes.php?sid={server_id}",
-            check_url="https://l2votes.com/api.php?apiKey={api_key}&ip={ip}",
+            homepage="https://www.l2votes.com/",
+            vote_url="https://www.l2votes.com/vote/{server_id}",
+            check_url="https://www.l2votes.com/api.php?apiKey={api_key}&ip={ip}",
             requires=("api_key",),
         ),
         TopsiteProvider(
@@ -280,7 +317,7 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             code="hotservers",
             name="HotServers",
             homepage="https://hotservers.org/",
-            vote_url="https://hotservers.org/vote/{server_id}",
+            vote_url="https://hotservers.org/l2-servers/server-{server_id}/vote",
             check_url="https://hotservers.org/api/servers/{server_id}/voteCheck?api_token={api_key}&ip_address={ip}",
             requires=("api_key", "server_id"),
         ),
@@ -288,16 +325,8 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             code="l2rankzone",
             name="L2RankZone",
             homepage="https://l2rankzone.com/",
-            vote_url="https://l2rankzone.com/vote/{server_id}",
+            vote_url="https://l2rankzone.com/lineage2-servers/server/{server_id}/vote",
             check_url="https://l2rankzone.com/api/vote-reward?apiKey={api_key}&ip={ip}",
-            requires=("api_key",),
-        ),
-        TopsiteProvider(
-            code="l2topgameserver",
-            name="L2 TopGameServer",
-            homepage="https://l2.topgameserver.net/",
-            vote_url="https://l2.topgameserver.net/lineage/vote/{server_id}",
-            check_url="https://l2.topgameserver.net/lineage/VoteApi/API_KEY={api_key}/getData/{ip}",
             requires=("api_key",),
         ),
         TopsiteProvider(
@@ -313,8 +342,9 @@ PROVIDERS: dict[str, TopsiteProvider] = {
             name="Top 4TeamBR",
             homepage="https://top.4teambr.com/",
             vote_url="https://top.4teambr.com/index.php?a=in&u={username}",
-            check_url="https://top.4teambr.com/index.php?a=in&u={username}&ipc={ip}",
-            requires=("username",),
+            check_url="https://top.4teambr.com/api.php?name={username}&ip={ip}",
+            requires=("username", "api_key"),
+            auth_header="Bearer {api_key}",
         ),
         TopsiteProvider(
             code="custom",

@@ -56,21 +56,45 @@ recompensas, com busca por usuário, topsite, personagem ou IP.
 | Top L2JBrasil | identificador do jogador no link (`player_id`) | usuário no topsite |
 | L2Topzone | IP | chave de API |
 | Hopzone.net | IP | chave de API |
-| Hopzone.eu | IP | chave de API |
-| iTopZ | IP | chave de API, ID do servidor |
 | L2Votes | IP | chave de API |
 | L2Top.co | IP | ID do servidor |
 | HotServers | IP | chave de API, ID do servidor |
 | L2RankZone | IP | chave de API |
-| L2 TopGameServer | IP | chave de API |
 | L2Network | IP | usuário no topsite |
-| Top 4TeamBR | IP | usuário no topsite |
+| Top 4TeamBR | IP | usuário no topsite, chave de API (enviada como `Authorization: Bearer`) |
 | Personalizado | IP ou `player_id` | URLs e padrão próprios |
+
+Situação conferida em dezembro de 2026, abrindo cada site:
+
+| Topsite | Link de voto | API de conferência |
+| --- | --- | --- |
+| Top L2JBrasil | ok | ok |
+| L2Topzone | ok (o site exige login para votar) | bloqueada pelo Cloudflare no teste; mantida |
+| Hopzone.net | corrigido para `/site/vote/<ID>/1` | ok |
+| L2Votes | corrigido para `www.l2votes.com/vote/<ID>` | ok |
+| L2Top.co | ok | ok |
+| HotServers | corrigido para `/l2-servers/server-<ID>/vote` | rota não respondeu com chave inválida; formato do guia oficial |
+| L2RankZone | corrigido para `/lineage2-servers/server/<ID>/vote` | ok |
+| L2Network | ok | ok |
+| Top 4TeamBR | ok | trocada para `api.php` com chave (a antiga devolvia a página de voto) |
+
+Hopzone.eu, iTopZ e L2 TopGameServer saíram do catálogo na 2.10.1: o primeiro está
+fora do ar, o segundo redireciona a lista de servidores para fora do site e o terceiro
+bloqueia o acesso pelo Cloudflare. Topsites já cadastrados com eles ficam inativos e
+passam para **Personalizado**. Para manter algum, informe as URLs em **Avançado**.
+
+Use **Testar API** depois de configurar: ele mostra a resposta real do topsite.
 
 A L2JBrasil usa o fluxo oficial do sistema de votos da ICPNetwork: o link de voto
 leva um `player_id` exclusivo do jogador (HMAC do usuário com o topsite) e a
 conferência usa `votesystem/?hours=…&player_id=…&username=…&type=json`. Os
 demais conferem pelo IP do jogador.
+
+No Hopzone.net, o link de voto é `https://l2.hopzone.net/site/vote/<ID>/1`. Em
+**ID do servidor** vale `107905`, `107905/1` ou o link inteiro da página de voto.
+A conferência usa `api.hopzone.net/lineage2/vote?token=…&ip_address=…`. O endpoint
+`/lineage2/votes` (no plural) devolve só o total do servidor e não serve para
+conferir um jogador.
 
 > **Atenção:** os formatos de URL e de resposta foram levantados de
 > implementações públicas da comunidade, não da documentação oficial de cada
@@ -83,6 +107,12 @@ demais conferem pelo IP do jogador.
 Em **Avançado**, os campos vazios usam o padrão do topsite. As URLs aceitam os
 marcadores `{api_key}`, `{server_id}`, `{username}`, `{ip}`, `{player_id}` e
 `{hours}`, sempre codificados para a URL.
+
+Uma URL de conferência personalizada precisa identificar o jogador com `{ip}` ou
+`{player_id}`. Sem isso o painel recusa salvar, porque a API responderia pelo
+servidor inteiro e o voto nunca seria confirmado. Quando a API devolve um erro
+(por exemplo `{"status": "error", "error": "Invalid token"}`), o jogador vê que a
+conferência está indisponível, não que o voto não foi encontrado.
 
 O padrão de sucesso aceita:
 

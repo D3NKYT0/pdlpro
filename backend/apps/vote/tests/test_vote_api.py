@@ -43,11 +43,13 @@ class Topsite_:
 
     def __init__(self):
         self.calls = []
+        self.auth = []
         self.body = '{"isVoted": true}'
         self.error = None
 
     def __call__(self, request, timeout=None):
         self.calls.append((request.full_url, timeout, request.get_header("User-agent")))
+        self.auth.append(request.get_header("Authorization"))
         if self.error:
             raise self.error
         return FakeResponse(self.body)
@@ -225,6 +227,53 @@ def test_l2jbrasil_uses_player_id_instead_of_ip(player, topsite):
 
 
 @pytest.mark.django_db
+def test_hopzone_default_links_confirm_vote_by_ip(player, topsite):
+    site = make_site(name="Hopzone.net", provider="hopzone_net", vote_url="", server_id="107905/1")
+    panel = client_for(player).get("/api/v1/customer/vote/").data
+    assert panel["sites"][0]["vote_url"] == "https://l2.hopzone.net/site/vote/107905/1"
+
+    topsite.body = json.dumps({"voted": True, "voteTime": "2026-12-05 10:00:00", "hopzoneServerTime": "2026-12-05 10:01:00"})
+    response = claim(client_for(player, ip="198.51.100.20"), site)
+    assert response.status_code == 200, response.data
+    assert topsite.calls[0][0] == (
+        "https://api.hopzone.net/lineage2/vote?token=secret-token&ip_address=198.51.100.20"
+    )
+
+
+@pytest.mark.django_db
+def test_topsite_api_error_is_reported_as_unavailable_not_as_missing_vote(player, topsite):
+    site = make_site(name="Hopzone.net", provider="hopzone_net", vote_url="", server_id="107905")
+    topsite.body = json.dumps({"status": "error", "error": "Invalid token"})
+    response = claim(client_for(player), site)
+    assert response.data["error_code"] == "VOTE_CHECK_UNAVAILABLE", response.data
+
+
+@pytest.mark.django_db
+def test_4top_sends_api_key_as_bearer_header_not_in_url(player, topsite):
+    site = make_site(name="4TOP", provider="top4teambr", vote_url="", username="l2nightmare", _api_key="tok-4top")
+    topsite.body = json.dumps({"voted": 1, "vote_date": "2026-12-05 10:00:00", "votes": 12})
+    response = claim(client_for(player, ip="198.51.100.30"), site)
+    assert response.status_code == 200, response.data
+    assert topsite.calls[0][0] == "https://top.4teambr.com/api.php?name=l2nightmare&ip=198.51.100.30"
+    assert topsite.auth == ["Bearer tok-4top"]
+
+
+@pytest.mark.django_db
+def test_ip_providers_send_no_authorization_header(player, topsite):
+    site = make_site()
+    assert claim(client_for(player), site).status_code == 200
+    assert topsite.auth == [None]
+
+
+@pytest.mark.django_db
+def test_hotservers_error_with_has_voted_false_is_unavailable(player, topsite):
+    site = make_site(name="HotServers", provider="hotservers", vote_url="", server_id="456")
+    topsite.body = json.dumps({"has_voted": False, "vote_time": 0, "response_code": 401, "response_error": "Invalid token"})
+    response = claim(client_for(player), site)
+    assert response.data["error_code"] == "VOTE_CHECK_UNAVAILABLE", response.data
+
+
+@pytest.mark.django_db
 def test_items_go_to_bag_and_chance_zero_rolls_are_skipped(player, topsite, monkeypatch):
     site = make_site(
         rewards=[
@@ -335,11 +384,18 @@ def test_monthly_ranking_counts_votes(player, topsite):
     other = User.objects.create_user(username="rival", email="rival@pdl.dev", password="Secret123", display_name="Rival")
     for user, ip in ((player, "203.0.113.1"), (other, "203.0.113.2")):
         assert claim(client_for(user, ip), site).status_code == 200
-    second = make_site(name="Second", provider="itopz", server_id="1")
+    second = make_site(name="Second", provider="l2top_co", server_id="1")
     assert claim(client_for(other, "203.0.113.2"), second).status_code == 200
     ranking = client_for(player).get("/api/v1/customer/vote/").data["ranking"]
     assert ranking[0] == {"position": 1, "name": "Rival", "votes": 2}
     assert ranking[1]["name"] == "voter"
+
+
+@pytest.mark.django_db
+def test_retired_topsite_cannot_be_created(staff):
+    response = client_for(staff).post(TOPSITES, {"name": "X", "provider": "itopz", "server_id": "1"}, format="json")
+    assert response.status_code == 400
+    assert response.data["error_code"] == "INVALID_VOTE_CONFIG"
 
 
 @pytest.mark.django_db
@@ -403,6 +459,9 @@ def test_staff_configures_topsite_without_exposing_api_key(staff, topsite):
         {"name": "X", "provider": "l2topzone", "cooldown_hours": 500},
         {"name": "X", "provider": "l2topzone", "vote_url": "javascript:alert(1)"},
         {"name": "X", "provider": "custom"},
+        # Endpoint de total do servidor: sem {ip}/{player_id} nunca confirma um jogador.
+        {"name": "X", "provider": "hopzone_net", "check_url": "https://api.hopzone.net/lineage2/votes?token=abc"},
+        {"name": "X", "provider": "custom", "check_url": "https://t.example/check?k={api_key}"},
         {"name": "X", "provider": "l2topzone", "rewards": [{"kind": "tokens", "quantity": 1, "chance": 0}]},
         {"name": "X", "provider": "l2topzone", "rewards": [{"kind": "item", "item_id": 0, "quantity": 1}]},
     ],
@@ -466,3 +525,20 @@ def test_vote_errors_are_translated(player, topsite, language, expected):
     )
     assert response.status_code == 409
     assert response.data["message"] == expected
+
+
+@pytest.mark.django_db
+def test_migration_disables_sites_of_retired_topsites():
+    import importlib
+
+    from django.apps import apps as django_apps
+
+    retired = make_site(name="Old iTopZ", provider="l2top_co", server_id="1")
+    kept = make_site(name="Kept", provider="l2top_co", server_id="2")
+    Topsite.objects.filter(id=retired.id).update(provider="itopz")
+    module = importlib.import_module("apps.vote.migrations.0002_retire_dead_topsites")
+    module.retire(django_apps, None)
+    retired.refresh_from_db()
+    kept.refresh_from_db()
+    assert (retired.provider, retired.enabled) == ("custom", False)
+    assert (kept.provider, kept.enabled) == ("l2top_co", True)

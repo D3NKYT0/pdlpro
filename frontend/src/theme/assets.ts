@@ -238,8 +238,20 @@ export function themeVideo(path: string) {
 }
 
 /** Folhas estruturais em `/theme/public` e `/theme/pages`; pacotes remapam via `assets`. */
+const BUILD_STAMP = typeof __PDL_BUILD_STAMP__ === 'string' ? __PDL_BUILD_STAMP__ : ''
+
+/**
+ * Acrescenta `?v=<build>` às folhas embutidas em `/theme/`. Elas vivem em `public/`, sem hash
+ * do Vite, e CDNs como o Cloudflare as guardam por horas: sem o carimbo, um update mostrava
+ * telas novas (ex.: votos) com o CSS antigo. Pacotes ZIP já usam URL com versão em `/media/`.
+ */
+export function withBuildStamp(href: string, stamp: string = BUILD_STAMP) {
+  if (!stamp || !href.startsWith('/theme/')) return href
+  return `${href}${href.includes('?') ? '&' : '?'}v=${encodeURIComponent(stamp)}`
+}
+
 export function themeStylesheet(logicalPath: string, builtinFallback: string) {
-  return runtimeAssets[logicalPath] || builtinFallback
+  return runtimeAssets[logicalPath] || withBuildStamp(builtinFallback)
 }
 
 function cssUrl(path: string) {
@@ -320,11 +332,11 @@ function publicThemeStyles(): string[] {
       'vendor/fonts-public.css',
       'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@200;300;400;600;700;900&family=Orbitron:wght@600&display=swap',
     ),
-    themeAsset('css/font/stylesheet.css'),
-    themeAsset('css/font.css'),
-    themeAsset('css/main.css'),
-    themeAsset('css/media.css'),
-    themeAsset('css/index.css'),
+    withBuildStamp(themeAsset('css/font/stylesheet.css')),
+    withBuildStamp(themeAsset('css/font.css')),
+    withBuildStamp(themeAsset('css/main.css')),
+    withBuildStamp(themeAsset('css/media.css')),
+    withBuildStamp(themeAsset('css/index.css')),
     themeStylesheet('css/public/layout.css', '/theme/public/css/layout.css'),
     themeStylesheet('css/public/index-carousel.css', '/theme/public/css/index-carousel.css'),
     themeStylesheet('css/public/news.css', '/theme/public/css/news.css'),
@@ -353,8 +365,8 @@ function panelThemeStyles(): string[] {
       'vendor/fonts-panel.css',
       'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:wght@200;300;400;600;700;900&display=swap',
     ),
-    themeAsset('css/font/stylesheet.css'),
-    themeAsset('css/font.css'),
+    withBuildStamp(themeAsset('css/font/stylesheet.css')),
+    withBuildStamp(themeAsset('css/font.css')),
     themeStylesheet('css/pages/panel.css', '/theme/pages/panel.css'),
     /* Banner/gate legais também no painel (mesmo contrato remapeável do público). */
     themeStylesheet('css/public/terms.css', '/theme/public/css/terms.css'),

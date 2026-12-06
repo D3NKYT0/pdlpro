@@ -114,6 +114,21 @@ it('mostra os topsites com link de voto, chance, recarga, combo e ranking', asyn
   expect(screen.getByText('5')).toBeVisible()
 })
 
+it('troca o banner que não carrega pela sigla do topsite', async () => {
+  vi.mocked(voteApi.panel).mockResolvedValue(panel())
+  mount()
+  const topzone = await screen.findByRole('article', { name: 'L2Topzone' })
+  const banner = topzone.querySelector('.vote-site-banner img')
+  expect(banner).not.toBeNull()
+  expect(within(topzone).queryByText('TO')).toBeNull()
+  await act(async () => { banner!.dispatchEvent(new Event('error')) })
+  expect(topzone.querySelector('.vote-site-banner img')).toBeNull()
+  expect(within(topzone).getByText('TO')).toBeInTheDocument()
+  // Sem banner, a sigla ignora o prefixo "L2"/"Top" em vez de mostrar "TO" para todos.
+  const jbr = screen.getByRole('article', { name: 'Top L2JBrasil' })
+  expect(within(jbr).getByText('JB')).toBeInTheDocument()
+})
+
 it('resgata após votar, mostra o prêmio e bloqueia o clique repetido', async () => {
   vi.mocked(voteApi.panel).mockResolvedValue(panel())
   let resolveClaim: (value: Awaited<ReturnType<typeof voteApi.claim>>) => void = () => undefined

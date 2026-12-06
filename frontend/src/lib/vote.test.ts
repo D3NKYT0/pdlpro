@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockOffset, cooldownProgress, formatCountdown, remainingMs } from './vote'
+import { clockOffset, cooldownProgress, formatCountdown, remainingMs, topsiteMonogram } from './vote'
 
 describe('vote helpers', () => {
   it('formata a contagem regressiva com dias quando necessário', () => {
@@ -29,4 +29,22 @@ describe('vote helpers', () => {
     expect(clockOffset('2026-12-05T12:00:10Z', Date.parse('2026-12-05T12:00:00Z'))).toBe(10_000)
     expect(clockOffset(undefined, 0)).toBe(0)
   })
+})
+
+
+it.each([
+  ['L2JBrasil', 'JB'],
+  ['Top L2JBrasil', 'JB'],
+  ['L2Topzone', 'TO'],
+  ['Hopzone.net', 'HO'],
+  ['L2Votes', 'VO'],
+  ['L2Top.co', 'TO'],
+  ['HotServers', 'HS'],
+  ['L2RankZone', 'RZ'],
+  ['L2Network', 'NE'],
+  ['Top 4TeamBR', '4T'],
+  ['L2', 'L2'],
+  ['  ', '?'],
+])('sigla do topsite %s → %s', (name, expected) => {
+  expect(topsiteMonogram(name)).toBe(expected)
 })

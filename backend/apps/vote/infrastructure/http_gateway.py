@@ -18,10 +18,13 @@ class UrllibVoteCheckGateway(IVoteCheckGateway):
     rede viram ``ConnectionError``; o tempo limite vem da configuração do vote.
     """
 
-    def fetch(self, url: str, *, timeout: int) -> HttpResult:
+    def fetch(self, url: str, *, timeout: int, headers: dict[str, str] | None = None) -> HttpResult:
         if not url.lower().startswith(("http://", "https://")):
             raise ConnectionError("unsupported scheme")
-        request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json, text/plain, */*"})
+        request = Request(
+            url,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json, text/plain, */*", **(headers or {})},
+        )
         try:
             with urlopen(request, timeout=timeout) as response:
                 raw = response.read(MAX_BODY_BYTES)
