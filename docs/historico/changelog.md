@@ -8,6 +8,12 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- Bots que acessam a máquina pelo IP (IPv4 ou IPv6) em vez do domínio deixam de encher o log do backend com `DisallowedHost` e traceback. O site do Nginx gerado por `./setup.sh nginx --ssl` ganhou um `:443` padrão que recusa o handshake de qualquer nome que não seja o domínio; antes só o `:80` tinha esse bloqueio, e o HTTPS pelo IP chegava ao Django. O backend também descarta o log `django.security.DisallowedHost` e o Sentry ignora esse evento. Instalações existentes aplicam o novo site rodando `./setup.sh nginx` de novo depois do update.
+
 ## [2.10.2] - 2026-12-06
 
 ### Corrigido
