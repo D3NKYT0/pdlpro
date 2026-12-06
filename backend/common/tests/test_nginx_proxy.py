@@ -111,6 +111,10 @@ def test_nginx_write_config_http_keeps_proxy_on_port_80(tmp_path: Path):
     assert "location /ws/" in text
     assert "acme-challenge" in text
     assert "return 444;" in text
+    assert "listen 80 default_server;" in text
+    assert "listen [::]:80 default_server;" in text
+    assert "443" not in text
+    assert "ssl_reject_handshake" not in text
     assert "6085" not in text
     assert "{{" not in text
 
@@ -166,3 +170,26 @@ def test_nginx_rejects_an_invalid_domain():
     assert result.returncode != 0
     assert "localhost" in output
     assert "ERRO" in output or "erro" in output.lower()
+
+
+def test_nginx_ssl_config_refuses_https_by_raw_ip(tmp_path: Path):
+    """Sem um :443 padrão, HTTPS pelo IP caía no site e virava DisallowedHost no Django."""
+    target = tmp_path / "pdlpro.conf"
+    result = _run("--domain", "l2saga.club", "--ssl", "--no-email", "--yes", "--write-config", _bash_path(target))
+    assert result.returncode == 0, result.stdout + result.stderr
+    text = target.read_text(encoding="utf-8")
+    blocks = text.split("\nserver {")
+    catch_all = [block for block in blocks if "server_name _;" in block]
+    assert len(catch_all) == 2
+    https_default = next(block for block in catch_all if "443" in block)
+    assert "listen 443 ssl default_server;" in https_default
+    assert "listen [::]:443 ssl default_server;" in https_default
+    assert "ssl_reject_handshake on;" in https_default
+    assert "return 444;" in https_default
+    assert "proxy_pass" not in https_default
+    http_default = next(block for block in catch_all if "443" not in block)
+    assert "listen 80 default_server;" in http_default
+    assert "listen [::]:80 default_server;" in http_default
+    assert "return 444;" in http_default
+    site = [block for block in blocks if "server_name l2saga.club;" in block]
+    assert site and all("default_server" not in block for block in site)

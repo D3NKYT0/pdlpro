@@ -47,6 +47,10 @@ def get_logging_config(
         },
     }
     handler_names = ["console"]
+    # Bots que varrem o IP da máquina mandam Host sem domínio; o Django responde 400
+    # e registraria cada um como ERROR com traceback. O proxy já deveria barrar esses
+    # acessos, então aqui eles só são descartados.
+    handlers["discard"] = {"class": "logging.NullHandler"}
 
     if log_to_file:
         log_dir = resolve_log_dir(env("LOG_DIR", default=str(DEFAULT_LOG_DIR)))
@@ -90,6 +94,10 @@ def get_logging_config(
             "django.server": {
                 "handlers": handler_names,
                 "level": env("DJANGO_LOG_LEVEL", default=log_level),
+                "propagate": False,
+            },
+            "django.security.DisallowedHost": {
+                "handlers": ["discard"],
                 "propagate": False,
             },
             "django.db.backends": {

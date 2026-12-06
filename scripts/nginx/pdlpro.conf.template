@@ -114,12 +114,26 @@ server {
         proxy_busy_buffers_size 256k;
     }
 }
+
+# --- HTTPS com outro Host (IP puro, SNI vazio ou domínio alheio) -----------
+# Sem este bloco o primeiro server :443 vira o padrão e o acesso por IP chega
+# ao Django como DisallowedHost. O handshake é recusado antes do certificado,
+# então quem varre IPs não descobre o domínio.
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    access_log off;
+    return 444;
+}
 {{/ssl}}
 
-# --- Outros Host: fecha a conexão -------------------------------------------
+# --- HTTP com outro Host: fecha a conexão -----------------------------------
 server {
     listen 80 default_server;
     listen [::]:80 default_server;
     server_name _;
+    access_log off;
     return 444;
 }

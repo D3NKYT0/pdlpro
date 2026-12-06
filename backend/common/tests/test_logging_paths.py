@@ -1,5 +1,6 @@
 import json
 import logging
+import logging.config
 import subprocess
 import sys
 from pathlib import Path
@@ -55,8 +56,61 @@ def test_file_logging_writes_under_log_directory(tmp_path):
 
 def test_file_logging_disabled_keeps_console_only():
     config = get_logging_config(_Env({"LOG_TO_FILE": False}))
-    assert list(config["handlers"]) == ["console"]
+    assert "file" not in config["handlers"]
     assert config["root"]["handlers"] == ["console"]
+    assert config["loggers"]["django"]["handlers"] == ["console"]
+
+
+@pytest.fixture
+def file_logging(tmp_path):
+    """Aplica a configuração real com arquivo e restaura a do settings no fim."""
+    from django.conf import settings
+
+    log_dir = tmp_path / "log"
+    config = get_logging_config(
+        _Env({"LOG_TO_FILE": True, "LOG_DIR": str(log_dir), "LOG_FORMAT": "console"}),
+    )
+    logging.config.dictConfig(config)
+    try:
+        yield log_dir / "app.log"
+    finally:
+        for name in ("django", "django.security.DisallowedHost"):
+            for handler in logging.getLogger(name).handlers:
+                handler.close()
+        logging.config.dictConfig(settings.LOGGING)
+
+
+def _read_log(path):
+    for handler in logging.getLogger("django").handlers:
+        handler.flush()
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+@pytest.mark.django_db
+def test_request_by_raw_ip_is_refused_without_polluting_the_log(file_logging, client, settings):
+    settings.ALLOWED_HOSTS = ["l2saga.club"]
+
+    responses = [
+        client.get("/api/v1/public/server/metadata/", HTTP_HOST="200.141.18.46"),
+        client.post("/api/mcp", HTTP_HOST="[2a02:4780:c6:fcd::1]"),
+    ]
+
+    assert [response.status_code for response in responses] == [400, 400]
+    text = _read_log(file_logging)
+    assert "DisallowedHost" not in text
+    assert "Invalid HTTP_HOST" not in text
+    assert "Traceback" not in text
+
+
+def test_other_security_errors_still_reach_the_log(file_logging):
+    logging.getLogger("django.security.DisallowedHost").error("Invalid HTTP_HOST header: '200.141.18.46'")
+    logging.getLogger("django.security.SuspiciousSession").error("sessao adulterada")
+    logging.getLogger("django.request").error("falha real")
+
+    text = _read_log(file_logging)
+    assert "200.141.18.46" not in text
+    assert "sessao adulterada" in text
+    assert "falha real" in text
 
 
 def test_rotation_preserves_records_with_another_process_using_the_file(tmp_path):
