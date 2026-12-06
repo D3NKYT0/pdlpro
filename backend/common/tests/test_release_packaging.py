@@ -114,6 +114,34 @@ def test_strip_compose_build_keeps_services_and_image_vars():
     assert "web" in pdl_release.compose_service_names(rendered)
 
 
+LINEAGE_TLS_MOUNT = "- ./secrets/lineage-mysql:/run/secrets/lineage-mysql:ro"
+
+
+def _service_block(compose: str, service: str) -> str:
+    lines = compose.splitlines()
+    start = lines.index(f"  {service}:")
+    block: list[str] = []
+    for line in lines[start + 1 :]:
+        if line.startswith("  ") and not line.startswith("   ") and line.strip().endswith(":"):
+            break
+        block.append(line)
+    return "\n".join(block)
+
+
+@pytest.mark.parametrize("service", ["backend", "asgi", "celery_worker"])
+def test_release_compose_always_mounts_lineage_tls_folder(service: str):
+    """Um update troca o compose; o volume do CA não pode depender de edição manual."""
+    prod = (REPO_ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    rendered = pdl_release.render_release_compose(prod)
+    for text in (prod, rendered):
+        active = [
+            line.strip()
+            for line in _service_block(text, service).splitlines()
+            if line.strip() == LINEAGE_TLS_MOUNT
+        ]
+        assert active == [LINEAGE_TLS_MOUNT]
+
+
 def test_pack_release_zip_contains_installer_without_application_source(tmp_path: Path):
     artifacts = pdl_release.pack_release(root=REPO_ROOT, output_dir=tmp_path, version="2.4.0")
     bundle = artifacts["bundle"]
@@ -134,6 +162,8 @@ def test_pack_release_zip_contains_installer_without_application_source(tmp_path
         assert "pdl-pro-2.4.0/scripts/ftp/vsftpd.conf.template" in names
         assert "pdl-pro-2.4.0/scripts/ftp/launcher.conf.template" in names
         assert "pdl-pro-2.4.0/scripts/deploy.sh" in names
+        assert "pdl-pro-2.4.0/secrets/lineage-mysql/.gitkeep" in names
+        assert not any(name.endswith(".pem") for name in names)
         deploy = archive.read("pdl-pro-2.4.0/scripts/deploy.sh").decode("utf-8")
         assert "uses_published_images" in deploy
         assert "--force-recreate" in deploy
@@ -295,6 +325,9 @@ def test_install_sh_preserves_existing_env(tmp_path: Path):
         "DEBUG=false\n",
         encoding="utf-8",
     )
+    tls_dir = dest / "secrets" / "lineage-mysql"
+    tls_dir.mkdir(parents=True)
+    (tls_dir / "ca.pem").write_text("-----BEGIN CERTIFICATE-----\nMINHA-CA\n", encoding="utf-8")
     installer = REPO_ROOT / "packaging" / "install.sh"
     result = subprocess.run(
         [
@@ -329,6 +362,10 @@ def test_install_sh_preserves_existing_env(tmp_path: Path):
     assert _read_env(env_file, "DB_PASSWORD") == "StrongProductionPass1"
     assert _read_env(env_file, "DOMAIN") == "painel.example.com"
     assert _read_env(env_file, "PDL_BACKEND_IMAGE") == "ghcr.io/d3nkyt0/pdlpro/backend:2.4.0"
+    assert (tls_dir / "ca.pem").read_text(encoding="utf-8").endswith("MINHA-CA\n")
+    compose = (dest / "docker-compose.prod.yml").read_text(encoding="utf-8")
+    assert compose.count(LINEAGE_TLS_MOUNT) == 3
+    assert f"# {LINEAGE_TLS_MOUNT}" not in compose
 
 
 def _run_update_over_running_install(tmp_path: Path, *extra_args: str) -> tuple[subprocess.CompletedProcess[str], list[str], Path]:

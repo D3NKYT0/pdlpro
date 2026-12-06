@@ -8,6 +8,13 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- O certificado TLS do MySQL do Lineage continua funcionando depois de atualizar pelo instalador. O `docker-compose.prod.yml` passa a montar `secrets/lineage-mysql` sempre nos serviços `backend`, `asgi` e `celery_worker`, então a edição manual que o update apagava deixa de ser necessária. O pacote da release já traz a pasta, e o update preserva o `ca.pem`.
+- Com `LINEAGE_DB_SSL=true` e o PEM ausente, o vínculo de conta e as demais consultas ao jogo respondem `503` com o código `LINEAGE_SSL_FILE_MISSING` em vez de um erro 500 genérico. O log do backend indica o caminho que faltou. Guia em [TLS no MySQL do Lineage 2](../integracoes/lineage-mysql-ssl.md).
+
 ## [2.10.0] - 2026-12-05
 
 ### Adicionado

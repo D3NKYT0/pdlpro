@@ -4285,6 +4285,10 @@ msgid "O banco do servidor Lineage não está disponível."
 msgstr "The Lineage server database is not available."
 
 #: .\common\i18n_msgid_catalog.py:80
+msgid "O certificado TLS do banco Lineage não foi encontrado no servidor do painel."
+msgstr "The Lineage database TLS certificate was not found on the panel server."
+
+#: .\common\i18n_msgid_catalog.py:80
 msgid "Conta Lineage não encontrada."
 msgstr "Lineage account not found."
 
