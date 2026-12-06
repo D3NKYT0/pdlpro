@@ -18,6 +18,24 @@ class LineageUnavailableError(DomainError):
     message = "O banco do servidor Lineage não está disponível."
 
 
+class LineageSslFileMissingError(LineageUnavailableError):
+    """Falha de configuração: um arquivo TLS do MySQL Lineage não existe no painel.
+
+    Acontece quando ``LINEAGE_DB_SSL_CA`` (ou ``_CERT``/``_KEY``) aponta para um caminho
+    que o processo não enxerga, por exemplo o volume ``secrets/lineage-mysql`` sem o
+    ``ca.pem``. A apresentação expõe ``LINEAGE_SSL_FILE_MISSING`` com HTTP 503; o caminho
+    fica em ``missing_paths`` só para o log, nunca no corpo da resposta.
+    """
+
+    error_code = "LINEAGE_SSL_FILE_MISSING"
+    status_code = 503
+    message = "O certificado TLS do banco Lineage não foi encontrado no servidor do painel."
+
+    def __init__(self, missing_paths: list[str] | tuple[str, ...] = ()) -> None:
+        super().__init__()
+        self.missing_paths = tuple(missing_paths)
+
+
 class GameAccountNotFoundError(EntityNotFoundError):
     """Falha de domínio: Conta Lineage não encontrada.
 

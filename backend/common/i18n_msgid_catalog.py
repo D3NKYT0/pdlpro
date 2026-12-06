@@ -85,6 +85,7 @@ _("Não foi possível processar a solicitação do programa.")
 
 # apps.server.domain.exceptions
 _("O banco do servidor Lineage não está disponível.")
+_("O certificado TLS do banco Lineage não foi encontrado no servidor do painel.")
 _("Conta Lineage não encontrada.")
 _("Já existe uma conta Lineage com este login.")
 _("O servidor está em período de lançamento. A criação de contas do jogo está fechada no momento.")

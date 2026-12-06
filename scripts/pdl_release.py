@@ -48,6 +48,7 @@ BUNDLE_FILES = (
     "scripts/nginx/pdlpro.conf.template",
     "scripts/pdl_release.py",
     "scripts/restore.sh",
+    "secrets/lineage-mysql/.gitkeep",
     "setup.sh",
     "version.json",
 )

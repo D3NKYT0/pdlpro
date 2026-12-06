@@ -147,8 +147,12 @@ LINEAGE_DB_SSL_VERIFY=true
 LINEAGE_DB_SSL_CA=/run/secrets/lineage-mysql/ca.pem
 ```
 
-No [docker-compose.prod.yml](../../docker-compose.prod.yml) os serviços `backend`,
-`asgi` e `celery_worker` têm um volume comentado. Descomente o mesmo bloco nos três:
+O [docker-compose.prod.yml](../../docker-compose.prod.yml) já monta
+`./secrets/lineage-mysql` em `/run/secrets/lineage-mysql` (somente leitura) nos
+serviços `backend`, `asgi` e `celery_worker`. Não é preciso editar o Compose, e o
+volume continua ativo depois de cada atualização pelo instalador, que substitui o
+Compose mas preserva `.env` e o conteúdo de `secrets/lineage-mysql/`. Sem TLS a
+pasta fica vazia e o volume não tem efeito.
 
 ```yaml
 volumes:
@@ -157,6 +161,12 @@ volumes:
   - private_files:/app/private
   - ./secrets/lineage-mysql:/run/secrets/lineage-mysql:ro
 ```
+
+Se `LINEAGE_DB_SSL=true` e o arquivo de `LINEAGE_DB_SSL_CA` (ou `_CERT`/`_KEY`) não
+existir dentro do container, o painel responde `503` com o código
+`LINEAGE_SSL_FILE_MISSING` e o log do backend mostra o caminho que faltou. Confira
+`ls secrets/lineage-mysql/` na pasta da instalação e o caminho configurado no `.env`
+ou no painel de Integrações, que tem precedência sobre o `.env`.
 
 Fora do Docker, aponte `LINEAGE_DB_SSL_CA` para o caminho absoluto no disco, por
 exemplo `D:/certs/l2-ca.pem` no Windows ou `/etc/pdl/lineage-mysql-ca.pem` no Linux.
