@@ -6,7 +6,9 @@ from email.message import Message
 from urllib.error import URLError
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.test import override_settings
 from rest_framework.test import APIClient
 
 from apps.games.infrastructure.models import BagItem
@@ -167,9 +169,33 @@ def test_unconfirmed_vote_grants_nothing(player, topsite):
     response = claim(client_for(player), site)
     assert response.status_code == 400
     assert response.data["error_code"] == "VOTE_NOT_CONFIRMED"
+    assert response.data["details"]["ip"] == "203.0.113.7"
     assert VoteClaim.objects.count() == 0
     player.refresh_from_db()
     assert player.fichas == 0
+
+
+@pytest.mark.django_db
+def test_refused_check_is_logged_with_ip_and_masked_response(player, topsite, caplog):
+    site = make_site(_api_key="SECRETKEY")
+    topsite.body = '{"voted": false, "token": "SECRETKEY"}'
+    with caplog.at_level("WARNING", logger="apps.vote.application.use_cases"):
+        assert claim(client_for(player), site).status_code == 400
+    record = next(row for row in caplog.records if getattr(row, "event", "") == "vote.check_refused")
+    assert record.client_ip == "203.0.113.7"
+    assert record.check_status == 200
+    assert "SECRETKEY" not in record.check_url and "SECRETKEY" not in record.check_body
+    assert "203.0.113.7" in record.check_url
+
+
+@pytest.mark.django_db
+@override_settings(TRUSTED_PROXY_COUNT=2, REST_FRAMEWORK={**settings.REST_FRAMEWORK, "NUM_PROXIES": 2})
+def test_claim_checks_the_player_ip_behind_cloudflare_and_host_proxy(player, topsite):
+    site = make_site()
+    api = APIClient(REMOTE_ADDR="172.18.0.5", HTTP_X_FORWARDED_FOR="187.62.77.133, 104.22.182.103, 172.18.0.1")
+    api.force_authenticate(user=player)
+    assert claim(api, site).status_code == 200
+    assert "ip=187.62.77.133" in topsite.calls[0][0]
 
 
 @pytest.mark.parametrize("failure", ["network", "garbage", "server_error"])

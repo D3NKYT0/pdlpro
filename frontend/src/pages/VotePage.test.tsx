@@ -159,11 +159,12 @@ it('resgata após votar, mostra o prêmio e bloqueia o clique repetido', async (
 
 it('mostra o motivo quando o topsite ainda não confirmou o voto', async () => {
   vi.mocked(voteApi.panel).mockResolvedValue(panel())
-  vi.mocked(voteApi.claim).mockRejectedValue(new ApiError('O topsite ainda não confirmou o seu voto.', 400, 'VOTE_NOT_CONFIRMED'))
+  vi.mocked(voteApi.claim).mockRejectedValue(new ApiError('O topsite ainda não confirmou o seu voto.', 400, 'VOTE_NOT_CONFIRMED', { ip: '187.62.77.133' }))
   const user = mount()
   const jbr = await screen.findByRole('article', { name: 'Top L2JBrasil' })
   await user.click(within(jbr).getByRole('button', { name: /resgatar recompensa/i }))
   expect(await screen.findByRole('alert')).toHaveTextContent('O topsite ainda não confirmou o seu voto.')
+  expect(screen.getByText(/IP conferido no topsite: 187\.62\.77\.133/)).toBeVisible()
   expect(toast.success).not.toHaveBeenCalled()
   expect(within(jbr).getByRole('button', { name: /resgatar recompensa/i })).toBeEnabled()
 })

@@ -38,7 +38,7 @@ Os JWTs anteriores, sem a informação de revogação por senha, deixam de ser a
 
 ## Proxies e limites
 
-`REST_FRAMEWORK.NUM_PROXIES` usa `TRUSTED_PROXY_COUNT`: a identidade vem da direita da cadeia, descartando o prefixo que o cliente pode inventar. Produção assume dois proxies (externo HTTPS e Nginx interno); o Compose de desenvolvimento assume um. Sem proxy, configure zero. Ajuste o valor à topologia real, não ao cabeçalho recebido.
+`REST_FRAMEWORK.NUM_PROXIES` usa `TRUSTED_PROXY_COUNT`: a identidade vem da direita da cadeia, descartando o prefixo que o cliente pode inventar. Produção assume dois proxies (externo HTTPS e Nginx interno); o Compose de desenvolvimento assume um. Sem proxy, configure zero. Ajuste o valor à topologia real, não ao cabeçalho recebido. Saltos de rede interna/Docker e da borda do Cloudflare são pulados automaticamente (o cliente só controla o que fica à esquerda do próprio IP), e, se só sobrar a borda do Cloudflare, vale o `CF-Connecting-IP`. Assim Cloudflare + proxy do host + Nginx funciona com o valor padrão. Para outro CDN ou balanceador com IP público, liste as faixas em `TRUSTED_PROXY_CIDRS`.
 
 Somente os proxies confiáveis devem alcançar o backend/Nginx interno; mantenha
 a restrição de rede da [Distribuição](distribuicao.md) (porta 8080 só na rede

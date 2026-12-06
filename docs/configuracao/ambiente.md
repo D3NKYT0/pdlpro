@@ -110,6 +110,7 @@ Os settings aceitam as seguintes opções, ainda que nem todas apareçam habilit
 | `CSRF_TRUSTED_ORIGINS` | Origens confiáveis para CSRF |
 | `WEBSOCKET_ALLOWED_ORIGINS` | Origens aceitas pelo ASGI/WebSocket |
 | `TRUSTED_PROXY_COUNT` | Quantidade esperada de proxies confiáveis |
+| `TRUSTED_PROXY_CIDRS` | Faixas extras de proxies (CDN/balanceador com IP público) puladas ao ler o IP do cliente; redes internas e Cloudflare já são puladas |
 | `OPENAPI_DOCS_PUBLIC` | `true` libera schema, Swagger e ReDoc; `false` restringe à equipe. `core.settings.production` força `false` mesmo se a variável estiver ligada |
 | `SITE_ID` | Site do `django.contrib.sites` |
 

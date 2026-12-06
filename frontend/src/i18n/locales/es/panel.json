@@ -63,7 +63,8 @@
     },
     "claimToast": "¡Voto en {{site}} confirmado! Recibiste: {{rewards}}.",
     "claimNoLuck": "¡Voto en {{site}} confirmado! Esta vez el sorteo no trajo premios.",
-    "comboToast": "¡Combo completo! Bono: {{rewards}}."
+    "comboToast": "¡Combo completo! Bono: {{rewards}}.",
+    "checkedIp": "IP verificada en el topsite: {{ip}}. Si no es tu IP, avisa al equipo del servidor."
   },
   "brand": "Panel",
   "wallet": {

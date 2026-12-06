@@ -2,7 +2,7 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md) · [Programas e recompensas](programas-e-recompensas.md)
 
-> **Atualizado:** 5 de dezembro de 2026
+> **Atualizado:** 6 de dezembro de 2026
 
 O jogador vota nos topsites do servidor e resgata uma recompensa por topsite a
 cada intervalo, como no vote reward clássico de Lineage 2. O painel só entrega
@@ -121,6 +121,23 @@ O padrão de sucesso aceita:
 
 Sem padrão, o painel reconhece as respostas usuais (`true`, `1`, `voted`,
 `isVoted`, `status`) em JSON ou texto.
+
+## Voto contado no topsite, mas o painel não confirma
+
+Nos topsites que conferem por IP, o painel precisa enxergar o mesmo IP com que o
+jogador votou. Para conferir, vote e use **Testar API** com o campo de IP vazio: a
+URL mostrada traz o IP que o painel enxerga, que deve ser igual ao de
+[api.ipify.org](https://api.ipify.org) no mesmo navegador.
+
+- Se aparecer um IP do Cloudflare (`104.16.x`–`104.31.x`, `172.64.x`–`172.71.x`,
+  `162.158.x`...) ou um IP interno (`172.18.x`, `10.x`), atualize o painel. Desde a
+  2.10.2 esses saltos são pulados automaticamente. Para outro CDN ou balanceador
+  com IP público, liste as faixas em `TRUSTED_PROXY_CIDRS`.
+- Se o painel enxerga IPv6 e o topsite registrou IPv4 (ou o contrário), o voto não
+  bate. O jogador vê o IP conferido na mensagem de erro.
+- Cada recusa fica no log do backend como `vote.check_refused`, com IP, status
+  HTTP e resposta do topsite (chave mascarada):
+  `docker compose logs backend | grep vote.check_refused`.
 
 ## Regras e proteção contra abuso
 
