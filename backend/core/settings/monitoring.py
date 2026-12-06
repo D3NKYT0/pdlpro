@@ -1,3 +1,14 @@
+# Host fora de ALLOWED_HOSTS vem de varredura por IP, não de defeito do painel.
+IGNORED_LOGGERS = ("django.security.DisallowedHost",)
+
+
+def _ignore_noise_loggers() -> None:
+    from sentry_sdk.integrations.logging import ignore_logger
+
+    for name in IGNORED_LOGGERS:
+        ignore_logger(name)
+
+
 def configure_error_monitoring(env=None, *, dsn: str | None = None) -> bool:
     """Enable Sentry when a DSN is available. Safe to call again after hot-apply."""
 
@@ -14,6 +25,7 @@ def configure_error_monitoring(env=None, *, dsn: str | None = None) -> bool:
             send_default_pii=False,
             traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.05),
         )
+        _ignore_noise_loggers()
         return True
 
     from django.conf import settings
@@ -30,4 +42,5 @@ def configure_error_monitoring(env=None, *, dsn: str | None = None) -> bool:
         send_default_pii=False,
         traces_sample_rate=float(getattr(settings, "SENTRY_TRACES_SAMPLE_RATE", 0.05) or 0),
     )
+    _ignore_noise_loggers()
     return True

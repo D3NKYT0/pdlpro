@@ -24,3 +24,22 @@ def test_error_monitoring_uses_safe_production_defaults(monkeypatch):
     assert captured["send_default_pii"] is False
     assert captured["environment"] == "production"
     assert captured["traces_sample_rate"] == 0.05
+
+
+def test_error_monitoring_ignores_requests_by_raw_ip(monkeypatch):
+    monkeypatch.setattr("sentry_sdk.init", lambda **options: None)
+    ignored = []
+    monkeypatch.setattr("sentry_sdk.integrations.logging.ignore_logger", ignored.append)
+
+    configure_error_monitoring(FakeEnv({"SENTRY_DSN": "https://public@example.test/1"}))
+
+    assert ignored == ["django.security.DisallowedHost"]
+
+
+def test_error_monitoring_without_dsn_leaves_loggers_alone(monkeypatch):
+    ignored = []
+    monkeypatch.setattr("sentry_sdk.integrations.logging.ignore_logger", ignored.append)
+
+    configure_error_monitoring(FakeEnv({}))
+
+    assert ignored == []
