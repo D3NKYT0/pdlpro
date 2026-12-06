@@ -53,6 +53,10 @@ def test_l2jbrasil_invalid_json_falls_back_to_generic_reader():
         ("0", False),
         ("FALSE", False),
         ('{"error": "invalid token"}', None),
+        ('{"status": "error", "error": "Invalid token"}', None),
+        ('{"status": "error"}', None),
+        ('{"voted": true, "voteTime": "2026-12-05 10:00:00", "hopzoneServerTime": "2026-12-05 10:01:00"}', True),
+        ('{"voted": false, "voteTime": null, "hopzoneServerTime": "2026-12-05 10:01:00"}', False),
         ("<html>blocked</html>", None),
         ("", None),
     ],
@@ -127,3 +131,23 @@ def test_combo_needs_every_active_site():
     assert policy.combo_completed(["a", "b"], ["a", "b", "c"]) is True
     assert policy.combo_completed(["a", "b"], ["a"]) is False
     assert policy.combo_completed([], ["a"]) is False
+
+
+@pytest.mark.parametrize(
+    "server_id",
+    ["107905", "107905/1", " 107905/1 ", "https://l2.hopzone.net/site/vote/107905/1"],
+)
+def test_hopzone_net_vote_link_uses_current_site_path(server_id):
+    provider = PROVIDERS["hopzone_net"]
+    url = render_url(provider.vote_url, {"server_id": provider.clean_server_id(server_id)})
+    assert url == "https://l2.hopzone.net/site/vote/107905/1"
+
+
+def test_hopzone_net_checks_the_individual_vote_endpoint():
+    provider = PROVIDERS["hopzone_net"]
+    assert provider.check_url == "https://api.hopzone.net/lineage2/vote?token={api_key}&ip_address={ip}"
+    assert provider.parse('{"status": "error", "error": "Invalid token"}', 12).voted is None
+
+
+def test_other_providers_keep_server_id_untouched():
+    assert PROVIDERS["itopz"].clean_server_id(" abc/1 ") == "abc/1"

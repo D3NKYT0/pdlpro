@@ -72,6 +72,12 @@ leva um `player_id` exclusivo do jogador (HMAC do usuário com o topsite) e a
 conferência usa `votesystem/?hours=…&player_id=…&username=…&type=json`. Os
 demais conferem pelo IP do jogador.
 
+No Hopzone.net, o link de voto é `https://l2.hopzone.net/site/vote/<ID>/1`. Em
+**ID do servidor** vale `107905`, `107905/1` ou o link inteiro da página de voto.
+A conferência usa `api.hopzone.net/lineage2/vote?token=…&ip_address=…`. O endpoint
+`/lineage2/votes` (no plural) devolve só o total do servidor e não serve para
+conferir um jogador.
+
 > **Atenção:** os formatos de URL e de resposta foram levantados de
 > implementações públicas da comunidade, não da documentação oficial de cada
 > topsite. Confira cada um com **Testar API** antes de ativar. Se o topsite
@@ -83,6 +89,12 @@ demais conferem pelo IP do jogador.
 Em **Avançado**, os campos vazios usam o padrão do topsite. As URLs aceitam os
 marcadores `{api_key}`, `{server_id}`, `{username}`, `{ip}`, `{player_id}` e
 `{hours}`, sempre codificados para a URL.
+
+Uma URL de conferência personalizada precisa identificar o jogador com `{ip}` ou
+`{player_id}`. Sem isso o painel recusa salvar, porque a API responderia pelo
+servidor inteiro e o voto nunca seria confirmado. Quando a API devolve um erro
+(por exemplo `{"status": "error", "error": "Invalid token"}`), o jogador vê que a
+conferência está indisponível, não que o voto não foi encontrado.
 
 O padrão de sucesso aceita:
 

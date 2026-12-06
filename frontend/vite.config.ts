@@ -25,6 +25,11 @@ export default defineConfig({
       sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
     })] : []),
   ],
+  define: {
+    // Carimbo por build: versiona as folhas embutidas em /theme/ (public/, sem hash do Vite)
+    // para que navegador e CDN não sirvam a versão anterior depois de um update.
+    __PDL_BUILD_STAMP__: JSON.stringify(process.env.VITEST ? '' : Date.now().toString(36)),
+  },
   build: {
     sourcemap: sentrySourceMapsEnabled ? 'hidden' : false,
   },

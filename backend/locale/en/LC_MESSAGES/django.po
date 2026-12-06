@@ -5915,6 +5915,10 @@ msgid "A URL de conferência deve começar com http:// ou https://."
 msgstr "The check URL must start with http:// or https://."
 
 #: apps/vote
+msgid "A URL de conferência precisa identificar o jogador com {ip} ou {player_id}."
+msgstr "The check URL must identify the player with {ip} or {player_id}."
+
+#: apps/vote
 msgid "O link de voto deve começar com http:// ou https://."
 msgstr "The vote link must start with http:// or https://."
 

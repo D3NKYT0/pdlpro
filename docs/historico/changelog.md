@@ -12,6 +12,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ### Corrigido
 
+- O link de voto padrão do Hopzone.net aponta para o endereço atual (`/site/vote/<ID>/1`); o antigo dava 404. O ID aceita `107905`, `107905/1` ou o link inteiro.
+- O configurador de votos recusa URL de conferência sem `{ip}` ou `{player_id}`, como o endpoint de total `/lineage2/votes` do Hopzone, que nunca confirmaria o voto de um jogador.
+- Quando a API do topsite responde com erro (chave inválida, por exemplo), o jogador vê "conferência indisponível" em vez de "voto não confirmado".
+- Depois de um update, o navegador e o CDN deixam de servir o CSS antigo do painel. As folhas embutidas em `/theme/` levam um carimbo do build, e telas novas como a de votos não aparecem mais sem estilo.
+
 - O certificado TLS do MySQL do Lineage continua funcionando depois de atualizar pelo instalador. O `docker-compose.prod.yml` passa a montar `secrets/lineage-mysql` sempre nos serviços `backend`, `asgi` e `celery_worker`, então a edição manual que o update apagava deixa de ser necessária. O pacote da release já traz a pasta, e o update preserva o `ca.pem`.
 - Com `LINEAGE_DB_SSL=true` e o PEM ausente, o vínculo de conta e as demais consultas ao jogo respondem `503` com o código `LINEAGE_SSL_FILE_MISSING` em vez de um erro 500 genérico. O log do backend indica o caminho que faltou. Guia em [TLS no MySQL do Lineage 2](../integracoes/lineage-mysql-ssl.md).
 

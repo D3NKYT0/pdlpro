@@ -225,6 +225,28 @@ def test_l2jbrasil_uses_player_id_instead_of_ip(player, topsite):
 
 
 @pytest.mark.django_db
+def test_hopzone_default_links_confirm_vote_by_ip(player, topsite):
+    site = make_site(name="Hopzone.net", provider="hopzone_net", vote_url="", server_id="107905/1")
+    panel = client_for(player).get("/api/v1/customer/vote/").data
+    assert panel["sites"][0]["vote_url"] == "https://l2.hopzone.net/site/vote/107905/1"
+
+    topsite.body = json.dumps({"voted": True, "voteTime": "2026-12-05 10:00:00", "hopzoneServerTime": "2026-12-05 10:01:00"})
+    response = claim(client_for(player, ip="198.51.100.20"), site)
+    assert response.status_code == 200, response.data
+    assert topsite.calls[0][0] == (
+        "https://api.hopzone.net/lineage2/vote?token=secret-token&ip_address=198.51.100.20"
+    )
+
+
+@pytest.mark.django_db
+def test_topsite_api_error_is_reported_as_unavailable_not_as_missing_vote(player, topsite):
+    site = make_site(name="Hopzone.net", provider="hopzone_net", vote_url="", server_id="107905")
+    topsite.body = json.dumps({"status": "error", "error": "Invalid token"})
+    response = claim(client_for(player), site)
+    assert response.data["error_code"] == "VOTE_CHECK_UNAVAILABLE", response.data
+
+
+@pytest.mark.django_db
 def test_items_go_to_bag_and_chance_zero_rolls_are_skipped(player, topsite, monkeypatch):
     site = make_site(
         rewards=[
@@ -403,6 +425,9 @@ def test_staff_configures_topsite_without_exposing_api_key(staff, topsite):
         {"name": "X", "provider": "l2topzone", "cooldown_hours": 500},
         {"name": "X", "provider": "l2topzone", "vote_url": "javascript:alert(1)"},
         {"name": "X", "provider": "custom"},
+        # Endpoint de total do servidor: sem {ip}/{player_id} nunca confirma um jogador.
+        {"name": "X", "provider": "hopzone_net", "check_url": "https://api.hopzone.net/lineage2/votes?token=abc"},
+        {"name": "X", "provider": "custom", "check_url": "https://t.example/check?k={api_key}"},
         {"name": "X", "provider": "l2topzone", "rewards": [{"kind": "tokens", "quantity": 1, "chance": 0}]},
         {"name": "X", "provider": "l2topzone", "rewards": [{"kind": "item", "item_id": 0, "quantity": 1}]},
     ],
