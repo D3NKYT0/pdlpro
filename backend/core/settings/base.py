@@ -49,6 +49,8 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
 USE_X_FORWARDED_PORT = True
 TRUSTED_PROXY_COUNT = env.int("TRUSTED_PROXY_COUNT", default=2)
+# Faixas extras de proxies (além de redes internas e Cloudflare) puladas ao ler o IP do cliente.
+TRUSTED_PROXY_CIDRS = env.list("TRUSTED_PROXY_CIDRS", default=[])
 
 from extensions.loader import (
     discover_extension_locale_paths,

@@ -2,11 +2,21 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 5 de dezembro de 2026
+> **Atualizado:** 6 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [2.10.2] - 2026-12-06
+
+### Corrigido
+
+- Atrás do Cloudflare com um proxy no host (Cloudflare → proxy do host → Nginx do painel), o painel lia o IP da borda do Cloudflare em vez do IP do jogador. Os topsites que conferem o voto por IP (Hopzone, Topzone e outros) respondiam "não votou", mesmo com o voto contado. Agora `extract_client_ip` pula os saltos de rede interna/Docker e da borda do Cloudflare e, se só sobrar a borda, usa o `CF-Connecting-IP`. Isso vale também para a auditoria, o consentimento LGPD e os limites por IP. Faixas de outros CDNs ou balanceadores podem ser listadas em `TRUSTED_PROXY_CIDRS`.
+
+### Adicionado
+
+- Quando o topsite não confirma o voto, o jogador vê o IP que foi conferido. O log do backend registra o evento `vote.check_refused` com o IP, o status HTTP e a resposta do topsite, com a chave mascarada.
 
 ## [2.10.1] - 2026-12-05
 

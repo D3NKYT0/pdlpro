@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
@@ -36,6 +37,8 @@ from apps.wallet.domain.repositories import IWalletRepository
 from common.architecture.base import UnitOfWork, UseCase
 from common.architecture.exceptions import AuthorizationError, EntityNotFoundError
 from common.crypto import IFieldCipher
+
+logger = logging.getLogger(__name__)
 
 KIND_VOTE = "vote"
 KIND_COMBO = "combo"
@@ -342,13 +345,31 @@ class ClaimVoteUseCase(UseCase[ClaimVoteInput, dict]):
         player_id = player_id_for(self._cipher, data.actor.user_id, site.id)
         if _provider(site).identity == "ip" and not data.actor.ip:
             raise VoteCheckUnavailableError()
-        result, _status, _url, _body = check_vote(
+        result, status, url, body = check_vote(
             site, player_id=player_id, ip=data.actor.ip, checker=self._checker, timeout=settings.check_timeout
         )
+        if not result.voted:
+            # Fica no log do backend para a equipe comparar o IP conferido com o do jogador
+            # (proxy/CDN na frente do painel troca o IP) e ver a resposta crua do topsite.
+            logger.warning(
+                "vote check refused",
+                extra={
+                    "event": "vote.check_refused",
+                    "topsite": site.name,
+                    "provider": site.provider,
+                    "user_id": data.actor.user_id,
+                    "client_ip": data.actor.ip,
+                    "check_status": status,
+                    "check_detail": result.detail,
+                    "check_url": mask_secret(url, site.api_key),
+                    "check_body": mask_secret(body[:SNIPPET_LIMIT], site.api_key),
+                },
+            )
         if result.voted is None:
             raise VoteCheckUnavailableError()
         if not result.voted:
-            raise VoteNotConfirmedError()
+            identity = _provider(site).identity
+            raise VoteNotConfirmedError(details={"ip": data.actor.ip} if identity == "ip" else {})
 
         delivered_to = character.name if character is not None else policy.DELIVERY_BAG
         granted: list[dict] = []

@@ -7,6 +7,7 @@ import { EmptyState, ErrorNotice, LoadingState } from '../components/ui/Feedback
 import { VoteSiteCard } from '../components/vote/VoteSiteCard'
 import { VoteComboCard, VoteHistoryCard, VoteRankingCard } from '../components/vote/VoteSections'
 import { useVotePanel } from '../components/vote/useVotePanel'
+import { isApiError } from '../services/api'
 
 /** Página de votos do jogador: vote nos topsites e resgate a recompensa no painel. */
 export function VotePage() {
@@ -33,6 +34,9 @@ export function VotePage() {
       />
 
       <ErrorNotice error={vote.query.error || vote.error} />
+      {isApiError(vote.error) && vote.error.errorCode === 'VOTE_NOT_CONFIRMED' && typeof vote.error.details.ip === 'string' ? (
+        <p className="muted vote-checked-ip">{t('vote.checkedIp', { ip: vote.error.details.ip })}</p>
+      ) : null}
       {vote.query.isPending && <LoadingState />}
 
       {data && !data.enabled ? (

@@ -63,7 +63,8 @@
     },
     "claimToast": "Vote on {{site}} confirmed! You received: {{rewards}}.",
     "claimNoLuck": "Vote on {{site}} confirmed! The roll brought no prizes this time.",
-    "comboToast": "Combo complete! Bonus: {{rewards}}."
+    "comboToast": "Combo complete! Bonus: {{rewards}}.",
+    "checkedIp": "IP checked on the topsite: {{ip}}. If it isn't your IP, tell the server staff."
   },
   "brand": "Panel",
   "wallet": {
