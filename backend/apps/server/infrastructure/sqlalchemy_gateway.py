@@ -54,6 +54,19 @@ ADENA_ID = 57
 # Um item não empilhável ocupa uma linha e um ID por unidade; o teto protege o intervalo reservado.
 MAX_UNSTACKED_UNITS = 80
 # Tables every exchange touches; each dialect adds its delivery queue in exchange_table_engines.
+# MySQL/MariaDB: 1142 command denied for the table, 1044 access denied to the database.
+DDL_DENIED_CODES = (1142, 1044)
+ACCOUNT_COLUMNS = (
+    ("email", "VARCHAR(100) NOT NULL DEFAULT ''"),
+    ("created_time", "INT NULL DEFAULT NULL"),
+    ("linked_uuid", "VARCHAR(36) NULL DEFAULT NULL"),
+)
+
+
+def mysql_error_code(exc: BaseException) -> int | None:
+    """Código numérico do servidor MySQL/MariaDB dentro de um erro do SQLAlchemy (ou ``None``)."""
+    args = getattr(getattr(exc, "orig", None), "args", ())
+    return args[0] if args and isinstance(args[0], int) else None
 EXCHANGE_CORE_TABLES = frozenset({"characters", "items", "pdl_exchange_receipts"})
 
 
@@ -91,47 +104,51 @@ class SqlAlchemyLineageGateway(ILineageGateway):
                 pass
             self._engine = None
 
-    def ensure_columns(self) -> list[str]:
-        """Garante a existência das colunas email, created_time e linked_uuid na tabela accounts."""
+    def ensure_columns(self, *, strict: bool = False) -> list[str]:
+        """Garante a existência das colunas email, created_time e linked_uuid na tabela accounts.
+
+        Só roda ``ALTER`` nas colunas que faltam. Fora do modo ``strict`` (cadastro, vínculo,
+        probe) qualquer falha vira aviso no log. Com ``strict`` (comandos de preparo), o erro
+        sobe; um ALTER negado vira ``AccountColumnsPermissionError`` com o SQL para o root.
+        """
+        from apps.server.domain.exceptions import AccountColumnsPermissionError
+
         if getattr(self, "_checked_columns", False):
             return []
 
         added: list[str] = []
+        denied: list[str] = []
         try:
             with self._engine_or_create().begin() as conn:
                 try:
                     res = conn.execute(text("SELECT * FROM accounts WHERE 1=0"))
                     existing = {col.lower() for col in res.keys()}  # noqa: SIM118
-                except Exception:  # noqa: BLE001
+                except Exception:
                     # Se a tabela accounts ainda não existe ou o banco não respondeu, não interrompe
+                    if strict:
+                        raise
                     return []
 
-                if "email" not in existing:
+                for column, definition in ACCOUNT_COLUMNS:
+                    if column in existing:
+                        continue
+                    statement = f"ALTER TABLE accounts ADD COLUMN {column} {definition}"
                     try:
-                        conn.execute(text("ALTER TABLE accounts ADD COLUMN email VARCHAR(100) NOT NULL DEFAULT ''"))
-                        added.append("email")
-                    except Exception as exc:
-                        if "1060" not in str(exc) and "duplicate column" not in str(exc).lower():
+                        conn.execute(text(statement))
+                        added.append(column)
+                    except SQLAlchemyError as exc:
+                        if mysql_error_code(exc) == 1060 or "duplicate column" in str(exc).lower():
+                            continue
+                        if mysql_error_code(exc) not in DDL_DENIED_CODES:
                             raise
-
-                if "created_time" not in existing:
-                    try:
-                        conn.execute(text("ALTER TABLE accounts ADD COLUMN created_time INT NULL DEFAULT NULL"))
-                        added.append("created_time")
-                    except Exception as exc:
-                        if "1060" not in str(exc) and "duplicate column" not in str(exc).lower():
-                            raise
-
-                if "linked_uuid" not in existing:
-                    try:
-                        conn.execute(text("ALTER TABLE accounts ADD COLUMN linked_uuid VARCHAR(36) NULL DEFAULT NULL"))
-                        added.append("linked_uuid")
-                    except Exception as exc:
-                        if "1060" not in str(exc) and "duplicate column" not in str(exc).lower():
-                            raise
+                        denied.append(statement + ";")
+                if denied:
+                    raise AccountColumnsPermissionError(details={"alter_sql": denied})
 
             self._checked_columns = True
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
+            if strict:
+                raise
             import logging
             logging.getLogger(__name__).warning("Não foi possível verificar/adicionar colunas em accounts: %s", exc)
 
@@ -174,6 +191,30 @@ class SqlAlchemyLineageGateway(ILineageGateway):
             )
         # Catch an outdated receipt schema before a wallet reservation is created.
         self._fetch("exchange_get_receipt", {"receipt": "__readiness_check__"})
+
+    def prepare_exchange_receipts(self) -> bool:
+        from apps.server.domain.exceptions import ExchangeReceiptsPermissionError
+
+        context = {}
+        if self._sql.has("exchange_receipts_present"):
+            context = dict(self._fetch("exchange_receipts_present")[0])
+            if int(context.get("present") or 0):
+                return False
+        try:
+            self._execute("exchange_create_receipts")
+        except SQLAlchemyError as exc:
+            if mysql_error_code(exc) not in DDL_DENIED_CODES:
+                raise
+            database = context.get("db") or settings.LINEAGE_DB_NAME
+            user, _, host = str(context.get("account") or f"{settings.LINEAGE_DB_USER}@%").rpartition("@")
+            raise ExchangeReceiptsPermissionError(details={
+                "create_sql": self._sql["exchange_create_receipts"] + ";",
+                "grant_sql": (
+                    f"GRANT SELECT, INSERT, UPDATE, DELETE ON `{database}`.pdl_exchange_receipts "
+                    f"TO '{user}'@'{host}';"
+                ),
+            }) from exc
+        return True
 
     def exchange_coins(self, receipt: str, login: str, char_id: int, item_id: int, quantity: int, direction: str) -> None:
         from common.architecture.exceptions import ValidationDomainError

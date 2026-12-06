@@ -18,6 +18,31 @@ class LineageUnavailableError(DomainError):
     message = "O banco do servidor Lineage não está disponível."
 
 
+class ExchangeReceiptsPermissionError(DomainError):
+    """Falha de domínio: o usuário do banco do jogo não pode criar ``pdl_exchange_receipts``.
+
+    Lançada por ``prepare_exchange_receipts`` quando o MySQL/MariaDB nega o CREATE (erro 1142).
+    ``details`` traz ``create_sql`` e ``grant_sql``: o administrador cria a tabela e concede
+    SELECT, INSERT, UPDATE e DELETE como root; depois o comando reconhece a tabela existente.
+    """
+
+    error_code = "EXCHANGE_RECEIPTS_PERMISSION"
+    status_code = 503
+    message = "O usuário do banco do jogo não tem permissão para criar a tabela de recibos."
+
+
+class AccountColumnsPermissionError(DomainError):
+    """Falha de domínio: o usuário do banco do jogo não pode alterar ``accounts``.
+
+    Lançada por ``ensure_columns(strict=True)`` quando o ALTER das colunas do PDL é negado
+    (erro 1142). ``details["alter_sql"]`` lista os ALTER que o administrador roda como root.
+    """
+
+    error_code = "ACCOUNT_COLUMNS_PERMISSION"
+    status_code = 503
+    message = "O usuário do banco do jogo não tem permissão para alterar a tabela accounts."
+
+
 class LineageSslFileMissingError(LineageUnavailableError):
     """Falha de configuração: um arquivo TLS do MySQL Lineage não existe no painel.
 

@@ -67,6 +67,13 @@ python manage.py prepare_lineage_database
 python manage.py prepare_lineage_database --with-exchange
 ```
 
+`prepare_lineage_database` só roda `ALTER TABLE accounts` nas colunas que faltam.
+Se o usuário do painel não tem o privilégio `ALTER`, o comando para e lista os
+`ALTER TABLE accounts ADD COLUMN ...` que faltam, para o root executar; depois rode
+o comando de novo. No cadastro e no vínculo de contas a mesma verificação continua
+silenciosa (só um aviso no log), e o teste de integração do admin mostra
+`columns_ensured: false` com `AccountColumnsPermissionError`.
+
 O probe de teste de conexão em `/panel/admin/integrations` (aba Lineage/Game) também executa a verificação automaticamente e informa no resultado as colunas garantidas.
 
 ## Escolha do adaptador
