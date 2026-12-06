@@ -167,7 +167,7 @@ def test_olympiad_uses_competition_classes_and_only_current_heroes(eternity):
     assert [row["name"] for row in eternity.query("olympiad_current_heroes")] == ["Aster"]
 
 
-def test_unavailable_exchange_and_character_creation_fail_before_connecting(eternity, settings, monkeypatch):
+def test_unavailable_character_creation_fails_before_connecting(eternity, settings, monkeypatch):
     settings.LINEAGE_CREATION_ID_MIN = 0
     settings.LINEAGE_CREATION_ID_MAX = 0
     assert not eternity.character_creation_available()
@@ -176,7 +176,5 @@ def test_unavailable_exchange_and_character_creation_fail_before_connecting(eter
         pytest.fail("Uma operação indisponível não deve abrir conexão com o jogo.")
 
     monkeypatch.setattr(eternity, "_engine_or_create", unexpected_connection)
-    with pytest.raises(CharacterServiceUnavailableError):
-        eternity.assert_exchange_ready()
     with pytest.raises(CharacterServiceUnavailableError):
         eternity.create_character("owner", "Sirius", 0, 0, 0)

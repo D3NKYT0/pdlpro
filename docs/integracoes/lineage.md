@@ -146,8 +146,15 @@ O módulo usa Whirlpool-2003 em Base64 para senhas novas. Para habilitar a retir
 do jogo para o painel, conceda `UPDATE (count)` e `DELETE` em `items`.
 
 O schema homologado permite ler personagens, equipamentos, rankings, clãs,
-olimpíadas, bosses e castelos. A entrega ao jogo está descrita abaixo. Câmbio pelo painel e vitrine de lojas offline dependem de integração
-adicional com o gameserver.
+olimpíadas, bosses e castelos. A entrega ao jogo está descrita abaixo. A vitrine de lojas
+offline depende de integração adicional com o gameserver.
+
+**Câmbio de moedas.** O envio da carteira para o jogo sempre entra na fila
+`webshop_deliveries`, com `order_id` `pdl:exchange:<recibo>`; o retorno consome as moedas
+sem encantamento do inventário e do armazém, como nos outros dialetos. Rode
+`prepare_game_exchange` depois de importar a fila: `characters`, `items`,
+`webshop_deliveries` e `pdl_exchange_receipts` precisam estar em InnoDB. Detalhes em
+[Câmbio entre painel e jogo](cambio-painel-jogo.md).
 
 Valide o vínculo e a ficha com uma conta de teste. A suíte cobre propriedade,
 aliança, adena, equipamento, olimpíadas, preparo e vínculo de contas, além

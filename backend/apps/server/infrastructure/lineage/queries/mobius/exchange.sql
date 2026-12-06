@@ -1,6 +1,7 @@
 -- Durable receipt and transaction-local coin queries. Install with prepare_game_exchange.
+-- Every table the exchange touches is listed: a missing one comes back with a NULL engine.
 -- name: exchange_table_engines
-SELECT TABLE_NAME AS table_name, ENGINE AS engine FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('characters', 'items', 'items_delayed', 'pdl_exchange_receipts')
+SELECT T.table_name, I.ENGINE AS engine FROM (SELECT 'characters' AS table_name UNION ALL SELECT 'items' UNION ALL SELECT 'items_delayed' UNION ALL SELECT 'pdl_exchange_receipts') T LEFT JOIN information_schema.TABLES I ON I.TABLE_SCHEMA=DATABASE() AND I.TABLE_NAME=T.table_name
 
 -- name: exchange_create_receipts
 CREATE TABLE IF NOT EXISTS pdl_exchange_receipts (receipt VARCHAR(36) PRIMARY KEY, completed TINYINT NOT NULL DEFAULT 0, error VARCHAR(300) NOT NULL DEFAULT '') ENGINE=InnoDB

@@ -27,6 +27,7 @@ class Command(BaseCommand):
             gateway.assert_exchange_ready()
         except Exception as exc:
             raise CommandError(
-                "Recibos criados, mas characters, items, items_delayed e recibos precisam usar InnoDB. Verifique as tabelas com o administrador do servidor."
+                "Recibos criados, mas characters, items, a fila de entrega do jogo e os recibos "
+                f"precisam usar InnoDB. Verifique as tabelas com o administrador do servidor. {exc}"
             ) from exc
         self.stdout.write(self.style.SUCCESS("Tabela pdl_exchange_receipts preparada."))
