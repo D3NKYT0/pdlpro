@@ -2,11 +2,17 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 6 de dezembro de 2026
+> **Atualizado:** 10 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [2.10.5] - 2026-12-10
+
+### Corrigido
+
+- O nome de catálogo de um item da loja agora pode ser editado no painel staff e aparece na vitrine, no carrinho e no checkout. Antes a loja sempre mostrava o nome do item do jogo pelo ID, mesmo com outro nome salvo. Deixar o nome em branco usa o nome do item; ícone e metadados continuam vindo do ID.
 
 ## [2.10.4] - 2026-12-06
 

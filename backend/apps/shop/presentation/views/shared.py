@@ -29,6 +29,8 @@ class ShopCatalogView(ItemCatalogAPIView):
     [AllowAny]. Resolve a aplicação no escopo da requisição antes de montar a resposta.
     """
 
+    preserve_item_names = True
+
     permission_classes = [AllowAny]
     authentication_classes = []
 
@@ -50,6 +52,8 @@ class ShopCartView(ItemCatalogAPIView):
     declarado: [IsAuthenticated]. Resolve a aplicação no escopo da requisição antes de montar a
     resposta.
     """
+
+    preserve_item_names = True
 
     permission_classes = [IsAuthenticated]
 
@@ -87,6 +91,8 @@ class ShopCartItemView(ItemCatalogAPIView):
     declarado: [IsAuthenticated]. Resolve a aplicação no escopo da requisição antes de montar a
     resposta.
     """
+
+    preserve_item_names = True
 
     permission_classes = [IsAuthenticated]
 
@@ -126,6 +132,8 @@ class ShopCheckoutView(ItemCatalogAPIView):
     Implementa POST; registre ``as_view()`` nas URLs do módulo. Controle de acesso declarado:
     [IsAuthenticated]. Resolve a aplicação no escopo da requisição antes de montar a resposta.
     """
+
+    preserve_item_names = True
 
     permission_classes = [IsAuthenticated]
 

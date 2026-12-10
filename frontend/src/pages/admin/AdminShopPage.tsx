@@ -193,15 +193,22 @@ export function AdminShopPage() {
             <div className="account-form-fields">
               <Field>
                 {t('shop.catalogName')}
-                <input value={catalog.getById(itemId)?.name ?? (itemId ? t('shop.itemFallback', { id: itemId }) : '')} readOnly />
+                <input
+                  value={name}
+                  maxLength={100}
+                  placeholder={catalog.getById(itemId)?.name ?? (itemId ? t('shop.itemFallback', { id: itemId }) : '')}
+                  onChange={(event) => setName(event.target.value)}
+                />
                 <small>{t('shop.catalogHint')}</small>
               </Field>
               <ItemIdField
                 value={itemId}
                 required
                 onChange={(id, item) => {
+                  const previousCatalogName = catalog.getById(itemId)?.name ?? ''
                   setItemId(id)
-                  setName(item?.name ?? '')
+                  // Mantém um nome personalizado; só acompanha o item quando o nome ainda é o do catálogo.
+                  if (!name.trim() || name === previousCatalogName) setName(item?.name ?? '')
                 }}
               />
             </div>

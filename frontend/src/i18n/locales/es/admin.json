@@ -443,7 +443,7 @@
     "title": "Tienda",
     "description": "Ítems sueltos y paquetes de la tienda del jugador. Rellena un catálogo Interlude NG/D/C o edita a mano.",
     "catalogName": "Nombre del catálogo",
-    "catalogHint": "Definido por el ID seleccionado, en la fuente única de ítems.",
+    "catalogHint": "Nombre mostrado en la tienda. Déjalo vacío para usar el nombre del ítem seleccionado.",
     "itemFallback": "Ítem {{id}}",
     "price": "Precio",
     "quantity": "Cantidad",

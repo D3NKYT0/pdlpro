@@ -443,7 +443,7 @@
     "title": "Shop",
     "description": "Standalone items and player-shop bundles. Fill an Interlude NG/D/C catalog or edit by hand.",
     "catalogName": "Catalog name",
-    "catalogHint": "Defined by the selected ID, in the single item source.",
+    "catalogHint": "Name shown in the shop. Leave blank to use the selected item's name.",
     "itemFallback": "Item {{id}}",
     "price": "Price",
     "quantity": "Quantity",

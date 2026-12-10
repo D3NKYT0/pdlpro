@@ -344,7 +344,7 @@
     "title": "Loja",
     "description": "Itens avulsos e pacotes da loja do jogador. Preencha um catálogo Interlude NG/D/C ou edite à mão.",
     "catalogName": "Nome do catálogo",
-    "catalogHint": "Definido pelo ID selecionado, na fonte única de itens.",
+    "catalogHint": "Nome exibido na loja. Deixe em branco para usar o nome do item selecionado.",
     "itemFallback": "Item {{id}}",
     "price": "Preço",
     "quantity": "Quantidade",

@@ -215,7 +215,9 @@ def test_staff_can_update_coins_shop_and_news(api, staff):
     )
     assert created.status_code == 200, created.data
     from apps.server.infrastructure.lineage.item_catalog import item_metadata
-    assert created.data["name"] == item_metadata(1)["name"]
+    # O nome de catálogo escolhido pelo staff é mantido; os metadados seguem o ID.
+    assert created.data["name"] == "Espada"
+    assert created.data["item_metadata"]["name"] == item_metadata(1)["name"]
 
     news = api.post(
         "/api/v1/staff/news/",

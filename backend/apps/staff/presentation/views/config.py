@@ -305,6 +305,8 @@ class StaffShopItemsView(ItemCatalogAPIView):
     antes de montar a resposta.
     """
 
+    preserve_item_names = True
+
     permission_classes = [IsAuthenticated, HasCapability]
     required_capabilities = {'GET': 'commerce.view', 'POST': 'commerce.manage', 'DELETE': 'commerce.manage', 'PUT': 'commerce.manage'}
 

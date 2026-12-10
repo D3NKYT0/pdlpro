@@ -80,6 +80,9 @@ def test_response_adapter_preserves_values_and_never_mutates_stored_payload(cust
     assert row["item_name"] == "Old saved name"
     assert data["name"] == "Container label"
     assert data["items"][0]["item_name"] == "Custom Currency"
+    kept = with_item_metadata({"item_id": 57, "name": "Battle Pass", "item_name": ""}, catalog, preserve_names=True)
+    assert kept["name"] == "Battle Pass"
+    assert kept["item_name"] == "Custom Currency"
     for key in ("id", "item_id", "quantity", "price", "enchant"):
         assert data["items"][0][key] == row[key]
     for invalid in (str(uuid4()), True, None, -1, "../57", "99999999999999"):
@@ -99,15 +102,19 @@ def test_shop_games_and_staff_share_exact_metadata(custom_catalog):
     client.force_authenticate(user)
     staff = client.get("/api/v1/staff/shop/").data[0]
     prizes = client.get("/api/v1/customer/games/roulette/").data["prizes"]
-    # Use the same metadata service for HTTP output without overwriting legacy records.
-    assert public["name"] == staff["name"] == "Custom Currency"
+    # Same metadata service everywhere; the shop keeps the catalog name the staff saved.
+    assert public["name"] == staff["name"] == "Old shop name"
     assert public["item_metadata"] == staff["item_metadata"] == item_metadata(57)
     assert prizes[0]["name"] == "Custom Currency"
     assert prizes[0]["item_metadata"] == public["item_metadata"]
     assert public["quantity"] == 3
     shop.refresh_from_db()
     assert shop.name == "Old shop name"
-    response = client.post("/api/v1/staff/shop/", {"item_id": 57, "name": "Spoofed", "price": "1.00", "quantity": 1}, format="json")
+    response = client.post("/api/v1/staff/shop/", {"item_id": 57, "name": "Battle Pass", "price": "1.00", "quantity": 1}, format="json")
+    assert response.status_code == 200
+    assert response.data["name"] == "Battle Pass"
+    assert ShopItem.objects.get(id=response.data["id"]).name == "Battle Pass"
+    response = client.post("/api/v1/staff/shop/", {"item_id": 57, "name": "  ", "price": "1.00", "quantity": 1}, format="json")
     assert response.status_code == 200
     assert response.data["name"] == "Custom Currency"
     assert ShopItem.objects.get(id=response.data["id"]).name == "Custom Currency"

@@ -812,7 +812,8 @@ class UpsertStaffShopItemUseCase(UseCase[dict, dict]):
         item_id = int(data.get("item_id") or 0)
         if item_id <= 0:
             raise ValidationDomainError("Informe o ID do item no jogo.")
-        name = self._catalog.display_name(item_id)
+        # Nome de catálogo definido pelo staff; vazio usa o nome do item no jogo.
+        name = str(data.get("name") or "").strip()[:100] or self._catalog.display_name(item_id)
         price = require_whole_coins(Decimal(str(data.get("price") or "0")))
         quantity = int(data.get("quantity") or 1)
         active = bool(data.get("active", True))
