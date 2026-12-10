@@ -265,15 +265,18 @@ def clamp_ranking_limit(limit: int) -> int:
 
 
 def parse_ranking_limit(raw: str | None) -> int:
-    """Converte ``?limit=`` público; texto inválido vira o padrão em vez de 500."""
+    """Converte ``?limit=`` público. Ausente usa o padrão; fora da faixa é limitado.
 
-    try:
-        if raw in (None, ""):
-            value = RANKING_LIMIT_DEFAULT
-        else:
-            value = int(raw)
-    except (TypeError, ValueError):
+    Texto que não é inteiro gera ``ValidationDomainError`` (HTTP 400) em vez de cair
+    silenciosamente no padrão, deixando explícito que a entrada foi recusada.
+    """
+
+    if raw in (None, ""):
         return RANKING_LIMIT_DEFAULT
+    try:
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        raise ValidationDomainError("Limite inválido.") from None
     return clamp_ranking_limit(value)
 
 
@@ -312,7 +315,7 @@ class GetRankingUseCase(UseCase[GetRankingInput, list[RankingEntry]]):
         if fetcher is None:
             from common.architecture.exceptions import ValidationDomainError
 
-            raise ValidationDomainError(f"Ranking desconhecido: {data.kind}")
+            raise ValidationDomainError("Tipo de ranking desconhecido.")
         return fetcher(clamp_ranking_limit(data.limit))
 
 
@@ -352,7 +355,11 @@ class RunPublicLineageQueryUseCase(UseCase[RunPublicLineageQueryInput, list[dict
             if len(query) < 2:
                 raise ValidationDomainError("Informe ao menos 2 caracteres.")
             params["query"] = f"%{query}%"
-            params["limit"] = min(int(params.get("limit") or 20), 50)
+            try:
+                search_limit = int(params.get("limit") or 20)
+            except (TypeError, ValueError):
+                raise ValidationDomainError("Limite inválido.") from None
+            params["limit"] = max(1, min(search_limit, 50))
         if data.name == "siege_participants":
             try:
                 castle_id = int(params.get("castle_id") or 0)

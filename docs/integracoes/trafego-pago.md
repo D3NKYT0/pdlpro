@@ -135,6 +135,21 @@ possui o listener `<TrackingRouteListener />` que monitora as trocas de rota:
   o evento `page_view` é enviado automaticamente para o Google Tag **ou** GTM, além de Meta Pixel
   (`PageView`), garantindo contagem exata do funil sem necessidade de recarregar a página.
 
+### Privacidade das URLs (`lib/trackingPrivacy.ts`)
+
+- **Rotas sem métricas:** `/reset-password`, `/verify-email` e `/auth/callback/*` nunca disparam
+  `page_view`. Se a visita começa nelas, GTM, gtag e pixels só carregam na próxima página permitida.
+- **Tokens fora da barra de endereço:** antes de React, métricas e Sentry iniciarem, `main.tsx`
+  remove `token`, `code`, `state` e `link_token` da URL (`history.replaceState`). O valor fica no
+  `history.state` e as telas o leem com `useSensitiveParam`, então recarregar continua funcionando.
+- **Nome de página limpo:** `page_path` e `page_location` saem sem query string, sem fragmento e
+  com identificadores trocados (`/panel/accounts/:login/:charId`). Com gtag direto, o PDL também
+  fixa esses valores via `gtag('set', …)` para os eventos seguintes (login, compra).
+- **No GTM:** tags configuradas no contêiner que leiam `{{Page URL}}` continuam vendo a URL do
+  navegador, que já está sem tokens. Prefira as variáveis `page_path`/`page_location` do evento.
+- **Referer:** o site Nginx gerado por `./setup.sh nginx --ssl` envia `Referrer-Policy: no-referrer`
+  nessas três rotas.
+
 ---
 
 ## 4. Eventos de Conversão Pré-Configurados

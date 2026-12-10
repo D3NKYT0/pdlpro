@@ -5442,3 +5442,15 @@ msgstr ""
 #: apps/vote
 msgid "Configurador do vote reward: ajustes gerais, topsites, chaves de API, recompensas com chance, teste da API do topsite e auditoria dos resgates."
 msgstr ""
+
+#: .\common\i18n_msgid_catalog.py:139
+msgid "Use um caminho interno (/pagina) ou um endereço https://."
+msgstr ""
+
+#: .\common\i18n_msgid_catalog.py:139
+msgid "Limite inválido."
+msgstr ""
+
+#: .\common\i18n_msgid_catalog.py:139
+msgid "Tipo de ranking desconhecido."
+msgstr ""

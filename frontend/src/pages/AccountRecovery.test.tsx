@@ -12,6 +12,7 @@ import { ForgotPasswordPage } from './ForgotPasswordPage'
 import { ResetPasswordPage } from './ResetPasswordPage'
 import { VerifyEmailPage } from './VerifyEmailPage'
 import { OAuthCallbackPage } from './OAuthCallbackPage'
+import { scrubSensitiveQueryForCurrentPath } from '../lib/trackingPrivacy'
 
 const refreshUser = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }))
@@ -133,4 +134,17 @@ it.each(['OAUTH_STATE_INVALID', 'OAUTH_ACCOUNT_UNVERIFIED'])('callback rejeitado
   expect(await screen.findByRole('heading', { name: '/login' })).toBeVisible()
   expect(refreshUser).not.toHaveBeenCalled()
   expect(toast.error).toHaveBeenCalledWith('Recupere o acesso para continuar.')
+})
+it('verificação usa o token tirado da barra de endereço na inicialização', async () => {
+  vi.mocked(authApi.verifyEmail).mockResolvedValue({ verified: true })
+  window.history.replaceState(null, '', '/verify-email?token=limpo')
+  try {
+    scrubSensitiveQueryForCurrentPath()
+    expect(window.location.href).not.toContain('limpo')
+    mount(<VerifyEmailPage />)
+    expect(await screen.findByText('E-mail confirmado. Você já pode usar a conta.')).toBeInTheDocument()
+    expect(authApi.verifyEmail).toHaveBeenCalledWith('limpo')
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
 })

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { contentApi, type ApiBanner, type ContentLanguage } from '../../services/api'
 import './banner-modal.css'
+import { safeNavigationLink, type SafeLink } from '../../lib/safeLink'
 
 export interface BannerModalProps {
   location?: 'landing' | 'coming_soon' | 'panel' | 'all'
@@ -141,12 +142,16 @@ export function BannerModal({
   const isFlyer = currentBanner.display_type === 'normal' || (!currentBanner.title && Boolean(bannerImageUrl))
   const totalBanners = activeBanners.length
 
-  const handleLinkClick = (url: string) => {
-    if (!url) return
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      window.open(url, '_blank', 'noopener,noreferrer')
+  // Só segue caminhos internos e http(s); `javascript:` e similares são descartados.
+  const primaryLink = safeNavigationLink(currentBanner.link)
+  const secondaryLink = safeNavigationLink(currentBanner.secondary_link)
+
+  const handleLinkClick = (link: SafeLink | null) => {
+    if (!link) return
+    if (link.external) {
+      window.open(link.href, '_blank', 'noopener,noreferrer')
     } else {
-      window.location.href = url
+      window.location.href = link.href
     }
   }
 
@@ -198,13 +203,13 @@ export function BannerModal({
         {/* 1. VISUAL FLYER MODE */}
         {isFlyer ? (
           <div>
-            {currentBanner.link ? (
+            {primaryLink ? (
               <a
-                href={currentBanner.link}
+                href={primaryLink.href}
                 className="pdl-banner-flyer-link"
                 onClick={(e) => {
                   e.preventDefault()
-                  handleLinkClick(currentBanner.link)
+                  handleLinkClick(primaryLink)
                 }}
                 target="_blank"
                 rel="noreferrer"
@@ -301,23 +306,23 @@ export function BannerModal({
               )}
 
               {/* Actions / CTA Buttons */}
-              {(currentBanner.link || currentBanner.secondary_link) && (
+              {(primaryLink || secondaryLink) && (
                 <div className="pdl-banner-actions">
-                  {currentBanner.link && (
+                  {primaryLink && (
                     <button
                       type="button"
                       className="pdl-banner-btn-primary"
-                      onClick={() => handleLinkClick(currentBanner.link)}
+                      onClick={() => handleLinkClick(primaryLink)}
                     >
                       <span>{currentBanner.link_text || t('banner.actionDefault', 'Saiba mais')}</span>
                       <ExternalLink size={15} />
                     </button>
                   )}
-                  {currentBanner.secondary_link && currentBanner.secondary_link_text && (
+                  {secondaryLink && currentBanner.secondary_link_text && (
                     <button
                       type="button"
                       className="pdl-banner-btn-secondary"
-                      onClick={() => handleLinkClick(currentBanner.secondary_link)}
+                      onClick={() => handleLinkClick(secondaryLink)}
                     >
                       <span>{currentBanner.secondary_link_text}</span>
                     </button>

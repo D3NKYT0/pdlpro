@@ -1,11 +1,12 @@
 import { apiErrorMessage } from '../lib/errors'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { AuthPanel } from '../components/auth/AuthPanel'
 import { useAuth } from '../contexts/AuthContext'
 import type { OAuthProvider } from '../lib/oauth'
+import { useSensitiveParam } from '../hooks/useSensitiveParam'
 import { authApi, isTwoFactorChallenge } from '../services/api'
 
 const oauthCompletions = new Map<string, Promise<void>>()
@@ -23,7 +24,8 @@ function completeOAuthOnce(key: string, run: () => Promise<void>) {
 export function OAuthCallbackPage() {
   const { t } = useTranslation('auth')
   const { provider } = useParams()
-  const [params] = useSearchParams()
+  const code = useSensitiveParam('code')
+  const state = useSensitiveParam('state')
   const navigate = useNavigate()
   const { refreshUser } = useAuth()
   const started = useRef(false)
@@ -31,8 +33,6 @@ export function OAuthCallbackPage() {
   useEffect(() => {
     if (started.current) return
     started.current = true
-    const code = params.get('code') || ''
-    const state = params.get('state') || ''
     if ((provider !== 'google' && provider !== 'discord') || !code || !state) {
       toast.error(t('oauth.invalidResponse'))
       navigate('/login', { replace: true })
@@ -62,7 +62,7 @@ export function OAuthCallbackPage() {
       toast.error(apiErrorMessage(error, t('oauth.error')))
       navigate('/login', { replace: true })
     }))
-  }, [navigate, params, provider, refreshUser, t])
+  }, [code, navigate, provider, refreshUser, state, t])
 
   return (
     <AuthPanel title={t('oauth.title')} lead={t('oauth.lead')}>

@@ -356,6 +356,7 @@ describe('Paid Traffic & Analytics tracking', () => {
 
       expect(window.gtag).toHaveBeenCalledWith('event', 'page_view', {
         page_path: '/panel/wallet',
+        page_location: `${window.location.origin}/panel/wallet`,
         page_title: 'Minha Carteira',
       })
       expect(
@@ -443,6 +444,35 @@ describe('Paid Traffic & Analytics tracking', () => {
       expect(window.ttq?.page).not.toHaveBeenCalled()
     })
 
+    it.each([
+      '/reset-password?token=SIMULADO',
+      '/verify-email?token=SIMULADO',
+      '/auth/callback/google?code=SIMULADO&state=FICTICIO',
+    ])('does not dispatch any provider event for the sensitive route %s', (path) => {
+      trackPageView(path, 'Sensível')
+
+      expect(window.gtag).not.toHaveBeenCalled()
+      expect(window.fbq).not.toHaveBeenCalled()
+      expect(window.ttq?.page).not.toHaveBeenCalled()
+      expect(JSON.stringify(window.dataLayer ?? [])).not.toContain('SIMULADO')
+    })
+
+    it('strips query strings and character identifiers before dispatching', () => {
+      trackPageView('/panel/accounts?link_token=SIMULADO', 'Contas')
+      trackPageView('/panel/accounts/CONTA_TESTE/123', 'Personagem')
+
+      const calls = vi.mocked(window.gtag!).mock.calls
+      expect(JSON.stringify(calls)).not.toContain('SIMULADO')
+      expect(JSON.stringify(calls)).not.toContain('CONTA_TESTE')
+      expect(window.gtag).toHaveBeenCalledWith('event', 'page_view', expect.objectContaining({ page_path: '/panel/accounts' }))
+      expect(window.gtag).toHaveBeenCalledWith(
+        'event',
+        'page_view',
+        expect.objectContaining({ page_path: '/panel/accounts/:login/:charId' }),
+      )
+      expect(window.gtag).toHaveBeenCalledWith('set', expect.objectContaining({ page_path: '/panel/accounts/:login/:charId' }))
+    })
+
     it('does not dispatch pageview before analytics consent is granted', () => {
       vi.spyOn(cookieConsent, 'hasAnalyticsConsent').mockReturnValue(false)
 
@@ -450,5 +480,25 @@ describe('Paid Traffic & Analytics tracking', () => {
 
       expect(window.gtag).not.toHaveBeenCalled()
     })
+  })
+
+  it('defers tag loading while the first page is a sensitive route', () => {
+    window.history.replaceState(null, '', '/reset-password')
+    try {
+      initTracking({ VITE_GTAG_ID: 'G-DEFER', VITE_META_PIXEL_ID: 'META-DEFER' })
+      expect(document.getElementById('pdl-gtag-script')).toBeNull()
+      expect(document.getElementById('pdl-meta-pixel-script')).toBeNull()
+
+      updateTrackingConsent({ analytics: true, marketing: true })
+      expect(document.getElementById('pdl-gtag-script')).toBeNull()
+      expect(document.getElementById('pdl-meta-pixel-script')).toBeNull()
+
+      window.history.replaceState(null, '', '/login')
+      trackPageView('/login', 'Entrar')
+      expect(document.getElementById('pdl-gtag-script')).not.toBeNull()
+      expect(document.getElementById('pdl-meta-pixel-script')).not.toBeNull()
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
   })
 })
