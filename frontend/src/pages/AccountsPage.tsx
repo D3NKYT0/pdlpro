@@ -5,7 +5,7 @@ import { apiErrorMessage } from '../lib/errors'
 import { Field } from '../components/ui/Field'
 import { Button } from '../components/ui/Button'
 import { ErrorNotice } from '../components/ui/Feedback'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
@@ -23,6 +23,8 @@ import { getClassName } from '../lib/lineage'
 import { isApiError, lineageApi, serviceAvailable, walletApi, type ApiAccessibleAccount } from '../services/api'
 import { useResourceEnabled } from '../hooks/useResourceEnabled'
 import { useLaunchAccess } from '../hooks/useLaunchAccess'
+import { useSensitiveParam } from '../hooks/useSensitiveParam'
+import { forgetSensitiveParam } from '../lib/trackingPrivacy'
 
 export function AccountsPage() {
   const resourceOn = useResourceControls()
@@ -40,6 +42,8 @@ export function AccountsPage() {
   const wallet = useQuery({ queryKey: ['wallet'], queryFn: walletApi.me })
   const launch = useLaunchAccess()
   const [params, setParams] = useSearchParams()
+  const linkToken = useSensitiveParam('link_token')
+  const confirmedLinkToken = useRef<string | null>(null)
   const [login, setLogin] = useState('')
   const [password, setPassword] = useState('')
   const [registerLogin, setRegisterLogin] = useState('')
@@ -169,8 +173,9 @@ export function AccountsPage() {
   }
 
   useEffect(() => {
-    const token = params.get('link_token')
-    if (!token) return
+    const token = linkToken
+    if (!token || confirmedLinkToken.current === token) return
+    confirmedLinkToken.current = token
     lineageApi
       .confirmLinkByEmail(token)
       .then(async () => {
@@ -179,10 +184,13 @@ export function AccountsPage() {
       })
       .catch((error) => toast.error(apiErrorMessage(error, t('accounts.confirmLinkError'))))
       .finally(() => {
-        params.delete('link_token')
-        setParams(params, { replace: true })
+        forgetSensitiveParam('link_token')
+        if (params.has('link_token')) {
+          params.delete('link_token')
+          setParams(params, { replace: true })
+        }
       })
-  }, [params, queryClient, setParams, t])
+  }, [linkToken, params, queryClient, setParams, t])
 
   async function onLinkByEmail(event: FormEvent) {
     event.preventDefault()

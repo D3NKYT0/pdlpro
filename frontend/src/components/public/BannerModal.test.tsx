@@ -94,6 +94,32 @@ describe('BannerModal', () => {
     expect(screen.getByText('Ver Regras')).toBeInTheDocument()
   })
 
+  it('esconde ações com destino perigoso e só abre links http(s)', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    vi.mocked(contentApi.banners).mockResolvedValueOnce([
+      { ...sampleRichBanner, id: 'banner-unsafe', link: 'javascript:alert(1)', secondary_link: 'https://example.com/rules' },
+    ])
+
+    renderBannerModal({ location: 'landing' })
+
+    expect(await screen.findByText('Grande Inauguração')).toBeInTheDocument()
+    expect(screen.queryByText('Garantir Bônus')).toBeNull()
+    fireEvent.click(screen.getByText('Ver Regras'))
+    expect(open).toHaveBeenCalledWith('https://example.com/rules', '_blank', 'noopener,noreferrer')
+    open.mockRestore()
+  })
+
+  it('flyer com link perigoso vira imagem sem link', async () => {
+    vi.mocked(contentApi.banners).mockResolvedValueOnce([
+      { ...sampleFlyerBanner, id: 'banner-flyer-unsafe', link: 'data:text/html,x' },
+    ])
+
+    renderBannerModal({ location: 'landing' })
+
+    const img = await screen.findByAltText('Inauguração Oficial')
+    expect(img.closest('a')).toBeNull()
+  })
+
   it('renders visual flyer when banner is normal display_type', async () => {
     vi.mocked(contentApi.banners).mockResolvedValueOnce([sampleFlyerBanner])
 

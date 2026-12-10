@@ -247,3 +247,44 @@ def test_staff_banner_clears_image_even_when_storage_delete_fails(staff_client, 
     assert response.data["image_url"] == ""
     assert delete.called
     assert not Banner.objects.get(id=banner_id).image
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("link", "javascript:alert(1)"),
+        ("link", "data:text/html,<script>alert(1)</script>"),
+        ("link", "//evil.example/x"),
+        ("secondary_link", "http://example.com/sem-tls"),
+        ("secondary_link", "/\\evil.example"),
+    ],
+)
+def test_staff_banner_rejects_unsafe_links(staff_client, field, value):
+    payload = {"title": "Banner inseguro", "link": "/panel/shop", field: value}
+
+    response = staff_client.post("/api/v1/staff/banners/", payload, format="json")
+
+    assert response.status_code == 400
+    assert not Banner.objects.filter(title="Banner inseguro").exists()
+
+
+@pytest.mark.django_db
+def test_staff_banner_accepts_internal_and_https_links(staff_client):
+    payload = {"title": "Banner seguro", "link": "/panel/shop", "secondary_link": "https://example.com/regras"}
+
+    response = staff_client.post("/api/v1/staff/banners/", payload, format="json")
+
+    assert response.status_code == 200
+    assert response.data["link"] == "/panel/shop"
+    assert response.data["secondary_link"] == "https://example.com/regras"
+
+
+@pytest.mark.django_db
+def test_banner_model_validation_blocks_unsafe_link_in_admin():
+    from django.core.exceptions import ValidationError
+
+    banner = Banner(title="Admin", link="javascript:alert(1)")
+    with pytest.raises(ValidationError) as error:
+        banner.full_clean()
+    assert "link" in error.value.message_dict

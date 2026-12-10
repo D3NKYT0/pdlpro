@@ -1,15 +1,15 @@
 import { apiErrorMessage } from '../lib/errors'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { AuthField, AuthPanel, AuthPassword } from '../components/auth/AuthPanel'
+import { useSensitiveParam } from '../hooks/useSensitiveParam'
 import { authApi } from '../services/api'
 
 export function ResetPasswordPage() {
   const { t } = useTranslation('auth')
-  const [params] = useSearchParams()
-  const token = params.get('token') || ''
+  const token = useSensitiveParam('token')
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')

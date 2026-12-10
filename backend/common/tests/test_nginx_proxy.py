@@ -143,6 +143,37 @@ def test_nginx_write_config_ssl_is_one_file_with_redirect_and_https(tmp_path: Pa
     assert "{{#ssl}}" not in text
 
 
+def test_nginx_ssl_config_sends_each_security_header_once_with_hsts(tmp_path: Path):
+    target = tmp_path / "pdlpro.conf"
+    result = _run("--domain", "l2saga.club", "--ssl", "--no-email", "--yes", "--write-config", _bash_path(target))
+    assert result.returncode == 0, result.stdout + result.stderr
+    https = target.read_text(encoding="utf-8").split("# --- HTTPS :443", 1)[1].split("# --- HTTPS com outro Host", 1)[0]
+    assert 'add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;' in https
+    for header in ("X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Strict-Transport-Security"):
+        assert f"proxy_hide_header {header};" in https
+        assert https.count(f"add_header {header} ") == 1
+    assert "add_header Referrer-Policy $pdl_referrer_policy always;" in https
+    assert "add_header X-Frame-Options SAMEORIGIN" not in https
+
+
+def test_nginx_ssl_config_hides_referrer_on_token_pages(tmp_path: Path):
+    target = tmp_path / "pdlpro.conf"
+    result = _run("--domain", "l2saga.club", "--ssl", "--no-email", "--yes", "--write-config", _bash_path(target))
+    assert result.returncode == 0, result.stdout + result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert "map $request_uri $pdl_referrer_policy {" in text
+    assert "~^/(reset-password|verify-email|auth/callback)(/|\\?|$) no-referrer;" in text
+
+
+def test_nginx_http_config_has_no_hsts(tmp_path: Path):
+    target = tmp_path / "pdlpro.conf"
+    result = _run("--domain", "l2saga.club", "--yes", "--write-config", _bash_path(target))
+    assert result.returncode == 0, result.stdout + result.stderr
+    text = target.read_text(encoding="utf-8")
+    assert "Strict-Transport-Security" not in text
+    assert "$pdl_referrer_policy" not in text
+
+
 def test_nginx_reads_domain_and_port_from_env(tmp_path: Path):
     env_file = tmp_path / ".env"
     env_file.write_text("DOMAIN=painel.example.com\nAPP_HTTP_PORT=9090\n", encoding="utf-8")

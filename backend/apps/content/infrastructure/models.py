@@ -7,6 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from common.models import BaseModel, InternalModel
+from common.validators import validate_safe_link
 
 from .mixins import TitleSlugMixin
 
@@ -345,12 +346,16 @@ class Banner(BaseModel):
     image = models.ImageField(upload_to="banners/", null=True, blank=True, verbose_name=_("Imagem"))
     image_url = models.URLField(blank=True, default="", verbose_name=_("URL Externa da Imagem (opcional)"))
 
-    link = models.CharField(max_length=300, blank=True, default="", verbose_name=_("Link Principal (opcional)"))
+    link = models.CharField(
+        max_length=300, blank=True, default="", validators=[validate_safe_link], verbose_name=_("Link Principal (opcional)")
+    )
     link_text = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Principal"))
     link_text_en = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Principal (EN)"))
     link_text_es = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Principal (ES)"))
 
-    secondary_link = models.CharField(max_length=300, blank=True, default="", verbose_name=_("Link Secundário (opcional)"))
+    secondary_link = models.CharField(
+        max_length=300, blank=True, default="", validators=[validate_safe_link], verbose_name=_("Link Secundário (opcional)")
+    )
     secondary_link_text = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Secundário"))
     secondary_link_text_en = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Secundário (EN)"))
     secondary_link_text_es = models.CharField(max_length=100, blank=True, default="", verbose_name=_("Texto do Botão Secundário (ES)"))

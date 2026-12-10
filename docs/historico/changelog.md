@@ -8,6 +8,16 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- Links de redefinição de senha, verificação de e-mail, retorno OAuth e vínculo de conta não chegam mais às métricas. Essas rotas não disparam `page_view` nem carregam tags; os tokens saem da barra de endereço antes de métricas e Sentry iniciarem; as demais páginas são medidas sem query string e sem identificadores de conta e personagem.
+- Links de banners aceitam apenas caminhos internos (`/pagina`) ou `https://`, tanto ao salvar (painel staff e admin) quanto ao clicar. Destinos como `javascript:` ou `//host` são recusados.
+- `?limit=` com texto no ranking e na busca de personagens responde 400 em vez de cair no padrão ou gerar 500; o ranking desconhecido não repete mais o valor recebido na mensagem de erro.
+- O site Nginx gerado por `./setup.sh nginx --ssl` envia HSTS também no HTML e cada cabeçalho de segurança uma única vez (sem `X-Frame-Options` duplicado ou conflitante), com `no-referrer` nas páginas que recebem tokens. Instalações existentes aplicam rodando `./setup.sh nginx` de novo.
+- O Nginx da SPA responde 404 para arquivos ocultos (`/.env`, `/.git/…`) e `.map`, em vez do `index.html`.
+
 ## [2.10.5] - 2026-12-10
 
 ### Corrigido

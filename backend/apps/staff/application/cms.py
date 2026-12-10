@@ -22,6 +22,7 @@ from apps.staff.application.parsing import (
 from common.architecture.base import UseCase
 from common.architecture.exceptions import EntityNotFoundError, ValidationDomainError
 from common.richtext import is_rich_text_empty, sanitize_rich_text
+from common.safe_links import LINK_POLICY_MESSAGE, is_safe_link
 
 
 def _text(data: dict, key: str, *, limit: int | None = None) -> str:
@@ -474,11 +475,15 @@ class UpsertStaffBannerUseCase(UseCase[dict, dict]):
                 if img_url_str:
                     row.image_url = img_url_str
 
-        row.link = _text(data, "link", limit=300)
+        link = _text(data, "link", limit=300)
+        secondary_link = _text(data, "secondary_link", limit=300)
+        if not is_safe_link(link) or not is_safe_link(secondary_link):
+            raise ValidationDomainError(LINK_POLICY_MESSAGE)
+        row.link = link
         row.link_text = _text(data, "link_text", limit=100)
         row.link_text_en = _text(data, "link_text_en", limit=100)
         row.link_text_es = _text(data, "link_text_es", limit=100)
-        row.secondary_link = _text(data, "secondary_link", limit=300)
+        row.secondary_link = secondary_link
         row.secondary_link_text = _text(data, "secondary_link_text", limit=100)
         row.secondary_link_text_en = _text(data, "secondary_link_text_en", limit=100)
         row.secondary_link_text_es = _text(data, "secondary_link_text_es", limit=100)

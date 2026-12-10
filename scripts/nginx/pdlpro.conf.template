@@ -61,6 +61,12 @@ server {
 }
 
 {{#ssl}}
+# Páginas que recebem tokens de uso único na URL não enviam Referer a ninguém.
+map $request_uri $pdl_referrer_policy {
+    default                       strict-origin-when-cross-origin;
+    ~^/(reset-password|verify-email|auth/callback)(/|\?|$) no-referrer;
+}
+
 # --- HTTPS :443 -------------------------------------------------------------
 server {
     listen 443 ssl;
@@ -80,9 +86,18 @@ server {
     proxy_buffers 4 256k;
     proxy_busy_buffers_size 256k;
 
+    # Cabeçalhos de segurança têm uma única origem: esta borda. Os valores que o
+    # container (nginx/Django) já envia são descartados para não sair duplicado
+    # ou conflitante (ex.: X-Frame-Options DENY + SAMEORIGIN) e o HSTS passa a
+    # valer também para o HTML, não só para a API.
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Referrer-Policy;
+    proxy_hide_header Strict-Transport-Security;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options DENY always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Referrer-Policy $pdl_referrer_policy always;
 
     location /ws/ {
         proxy_pass http://{{upstream}};

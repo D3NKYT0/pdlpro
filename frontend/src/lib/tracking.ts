@@ -1,4 +1,5 @@
 import { hasAnalyticsConsent, hasMarketingConsent } from './cookieConsent'
+import { isTrackingBlockedPath, sanitizedPageLocation, sanitizeTrackedPath } from './trackingPrivacy'
 
 export interface TrackingEnv {
   VITE_GTAG_ID?: string
@@ -57,6 +58,20 @@ let activeConfig: TrackingConfig | null = null
 let lastDispatchedPath: string | null = null
 let lastMetaDispatchedPath: string | null = null
 let lastTiktokDispatchedPath: string | null = null
+/** Tags adiadas porque a página inicial era uma rota sensível (token na URL). */
+let deferredLoad = false
+
+function currentPathname(): string {
+  return typeof window === 'undefined' ? '/' : window.location.pathname || '/'
+}
+
+/** Carrega as bibliotecas permitidas pelo consentimento atual. */
+function loadConsentedLibraries(config: TrackingConfig) {
+  const allowAnalytics = hasAnalyticsConsent()
+  const allowMarketing = hasMarketingConsent()
+  if (allowAnalytics || allowMarketing) loadGoogleLibraries(config)
+  if (allowMarketing) loadMarketingPixels(config)
+}
 
 /** Define o consentimento antes da API e usa o protocolo oficial de comandos Google. */
 export function initializeTrackingConsent() {
@@ -190,12 +205,13 @@ export function initTracking(env: TrackingEnv = import.meta.env): TrackingConfig
     return config
   }
 
-  const allowAnalytics = hasAnalyticsConsent()
-  const allowMarketing = hasMarketingConsent()
-
-  if (allowAnalytics || allowMarketing) loadGoogleLibraries(config)
-
-  if (allowMarketing) loadMarketingPixels(config)
+  // Rotas com token na URL não carregam tags: o carregamento espera a próxima página permitida.
+  if (isTrackingBlockedPath(currentPathname())) {
+    deferredLoad = true
+  } else {
+    deferredLoad = false
+    loadConsentedLibraries(config)
+  }
 
   initialized = true
 
@@ -336,7 +352,9 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
   if (activeConfig?.gtagId) {
     (window as unknown as Record<string, unknown>)[`ga-disable-${activeConfig.gtagId}`] = !consent.analytics
   }
-  if (consent.marketing && activeConfig) loadMarketingPixels(activeConfig)
+  const blockedRoute = isTrackingBlockedPath(currentPathname())
+  if (blockedRoute && activeConfig && (consent.analytics || consent.marketing)) deferredLoad = true
+  if (consent.marketing && activeConfig && !blockedRoute) loadMarketingPixels(activeConfig)
 
   const currentPath =
     lastDispatchedPath || (typeof window !== 'undefined' ? (window.location.pathname || '/') + (window.location.search || '') : null)
@@ -351,10 +369,10 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
     })
   }
 
-  if (activeConfig && (consent.analytics || consent.marketing)) {
+  if (activeConfig && (consent.analytics || consent.marketing) && !blockedRoute) {
     loadGoogleLibraries(activeConfig)
   }
-  if (consent.analytics && activeConfig && currentPath && lastGoogleDispatchedPath !== currentPath) {
+  if (!blockedRoute && consent.analytics && activeConfig && currentPath && lastGoogleDispatchedPath !== currentPath) {
     trackPageView(currentPath)
   }
 
@@ -365,6 +383,7 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
   if (typeof window.fbq === 'function') {
     window.fbq('consent', consent.marketing ? 'grant' : 'revoke')
     if (
+      !blockedRoute &&
       consent.marketing &&
       activeConfig?.metaPixelId &&
       currentPath &&
@@ -381,6 +400,7 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
     if (consent.marketing && typeof window.ttq.grantConsent === 'function') {
       window.ttq.grantConsent()
       if (
+        !blockedRoute &&
         typeof window.ttq.page === 'function' &&
         activeConfig?.tiktokPixelId &&
         currentPath &&
@@ -413,12 +433,26 @@ export function trackPageView(path: string, title?: string) {
   if (typeof window === 'undefined') return
   if (!activeConfig || !isTrackingConfigured(activeConfig)) return
 
+  // Rotas sensíveis não geram evento; as demais seguem sem query e sem identificadores.
+  const safePath = sanitizeTrackedPath(path)
+  if (safePath === null) return
+  if (deferredLoad) {
+    deferredLoad = false
+    loadConsentedLibraries(activeConfig)
+  }
+
   lastDispatchedPath = path
   const allowMarketing = hasMarketingConsent()
+  const pageLocation = sanitizedPageLocation(path) ?? safePath
 
   if (hasAnalyticsConsent()) lastGoogleDispatchedPath = path
+  // Fixa a URL limpa para os próximos eventos do gtag (login, compra) não lerem document.location.
+  if (!activeConfig.gtmId && typeof window.gtag === 'function' && hasAnalyticsConsent()) {
+    window.gtag('set', { page_location: pageLocation, page_path: safePath })
+  }
   dispatchGoogleEvent('page_view', {
-    page_path: path,
+    page_path: safePath,
+    page_location: pageLocation,
     page_title: title || (typeof document !== 'undefined' ? document.title : ''),
   })
 
@@ -553,4 +587,5 @@ export function resetTrackingForTesting() {
   lastDispatchedPath = null
   lastMetaDispatchedPath = null
   lastTiktokDispatchedPath = null
+  deferredLoad = false
 }

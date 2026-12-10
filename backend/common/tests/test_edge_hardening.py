@@ -130,3 +130,17 @@ def test_entrypoint_makes_media_readable_for_the_web_nginx():
 
     assert "chmod -R a+rX /app/media" in text
     assert text.index("chmod -R a+rX /app/media") < text.index("migrate --noinput")
+
+
+def test_production_spa_returns_404_for_hidden_files_and_source_maps():
+    config = PRODUCTION_CONF.read_text(encoding="utf-8")
+    blocks = location_blocks(config)
+    hidden = blocks.get("~ (^|/)\\.(?!well-known(/|$))")
+    maps = blocks.get("~ \\.map$")
+    assert hidden is not None and "return 404;" in hidden
+    assert maps is not None and "return 404;" in maps
+    pattern = re.compile(r"(^|/)\.(?!well-known(/|$))")
+    for path in ("/.env", "/.git/HEAD", "/assets/.hidden"):
+        assert pattern.search(path)
+    for path in ("/.well-known/security.txt", "/assets/index-abc.js", "/panel/accounts"):
+        assert not pattern.search(path)
