@@ -544,7 +544,11 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         meta = str(getattr(settings, "VITE_META_PIXEL_ID", "") or "").strip()
         tiktok = str(getattr(settings, "VITE_TIKTOK_PIXEL_ID", "") or "").strip()
 
+        capi_token = str(getattr(settings, "META_CAPI_ACCESS_TOKEN", "") or "").strip()
+        capi_test = str(getattr(settings, "META_CAPI_TEST_EVENT_CODE", "") or "").strip()
         details = {
+            "meta_capi_token_configured": bool(capi_token),
+            "meta_capi_test_mode": bool(capi_test),
             "gtag_id": gtag,
             "google_ads_id": google_ads,
             "google_ads_conversion_label": bool(google_ads_label),
@@ -552,6 +556,9 @@ class DjangoIntegrationProbe(IIntegrationProbe):
             "meta_pixel_id": meta,
             "tiktok_pixel_id": tiktok,
         }
+
+        if capi_token and not meta:
+            return ProbeResult(False, _("A Conversions API exige o VITE_META_PIXEL_ID."), details)
 
         configured_count = sum(1 for v in (gtag, google_ads, gtm, meta, tiktok) if v)
         if configured_count == 0:
@@ -565,6 +572,9 @@ class DjangoIntegrationProbe(IIntegrationProbe):
 
         if gtm and not gtm.startswith("GTM-"):
             return ProbeResult(False, _("VITE_GTM_ID deve iniciar com GTM- (ex: GTM-XXXXXXX)."), details)
+
+        if meta and not meta.isdigit():
+            return ProbeResult(False, _("VITE_META_PIXEL_ID deve conter apenas números."), details)
 
         return ProbeResult(
             True,

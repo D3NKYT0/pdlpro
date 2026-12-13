@@ -44,6 +44,7 @@ SECRET_KEYS: frozenset[str] = frozenset(
         "DENKYNHO_LLM_API_KEY",
         "AWS_SECRET_ACCESS_KEY",
         "SENTRY_DSN",
+        "META_CAPI_ACCESS_TOKEN",
     }
 )
 
@@ -180,6 +181,8 @@ SECTION_KEYS: dict[str, tuple[str, ...]] = {
         "VITE_GTM_ID",
         "VITE_META_PIXEL_ID",
         "VITE_TIKTOK_PIXEL_ID",
+        "META_CAPI_ACCESS_TOKEN",
+        "META_CAPI_TEST_EVENT_CODE",
     ),
 }
 

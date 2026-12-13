@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAsyncAction } from '../../hooks/useAsyncAction'
 import { voteApi, type Reward, type VoteSite } from '../../services/api'
 import { clockOffset, remainingMs } from '../../lib/vote'
+import { trackVote } from '../../lib/tracking'
 
 export const VOTE_PANEL_KEY = ['vote-panel'] as const
 
@@ -60,6 +61,7 @@ export function useVotePanel() {
       return false
     }
     const { granted, combo } = result.value
+    trackVote(site.name)
     toast.success(granted.length ? t('vote.claimToast', { site: site.name, rewards: rewardText(granted) }) : t('vote.claimNoLuck', { site: site.name }))
     if (combo?.length) toast.success(t('vote.comboToast', { rewards: rewardText(combo) }))
     setOpened((current) => ({ ...current, [site.id]: false }))

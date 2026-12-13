@@ -36,6 +36,7 @@ JAZZMIN_SETTINGS_PDL = {
         "communication",
         "games",
         "vote",
+        "marketing",
         "auction",
         "marketplace",
         "staff",

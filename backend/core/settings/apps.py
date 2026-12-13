@@ -41,6 +41,7 @@ LOCAL_APPS = [
     "apps.auction.apps.AuctionConfig",
     "apps.games.apps.GamesConfig",
     "apps.vote.apps.VoteConfig",
+    "apps.marketing.apps.MarketingConfig",
     "apps.communication.apps.CommunicationConfig",
     "apps.support.apps.SupportConfig",
     "apps.staff.apps.StaffConfig",

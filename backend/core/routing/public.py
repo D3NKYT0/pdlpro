@@ -8,4 +8,5 @@ urlpatterns = [
     path("", include("apps.content.presentation.urls.public")),
     path("", include("apps.marketplace.presentation.urls.public")),
     path("", include("apps.auction.presentation.urls.public")),
+    path("tracking/", include("apps.marketing.presentation.urls.public")),
 ]

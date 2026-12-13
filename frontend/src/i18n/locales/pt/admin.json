@@ -1367,7 +1367,10 @@
       "gtmHint": "Quando configurado, o GTM gerencia as tags Google; o site não carrega GA4 ou Ads diretamente. Recarregue a página após trocar os IDs.",
       "pixelsEyebrow": "Redes Sociais",
       "pixelsTitle": "Pixel da Meta & TikTok",
-      "pixelsHint": "IDs numéricos de pixel para rastreamento de campanhas de tráfego pago no Facebook, Instagram e TikTok."
+      "pixelsHint": "IDs numéricos de pixel para rastreamento de campanhas de tráfego pago no Facebook, Instagram e TikTok.",
+      "capiEyebrow": "Servidor",
+      "capiTitle": "Meta Conversions API",
+      "capiHint": "Envia os eventos do Pixel também pelo servidor, com e-mail e nome em hash, para não perder dados com adblock ou iOS. Gere o token no Gerenciador de Eventos da Meta. Use o código de teste só enquanto valida em Testar eventos e apague depois."
     },
     "denkynho": {
       "eyebrow": "Assistente",
@@ -1501,6 +1504,8 @@
       "VITE_GTM_ID": "Google Tag Manager ID",
       "VITE_META_PIXEL_ID": "Meta Pixel ID (Facebook / Instagram)",
       "VITE_TIKTOK_PIXEL_ID": "TikTok Pixel ID",
+      "META_CAPI_ACCESS_TOKEN": "Token de acesso da Conversions API",
+      "META_CAPI_TEST_EVENT_CODE": "Código de evento de teste (Test Event Code)",
       "WALLET_COIN_NAME": "Nome da moeda virtual",
       "WALLET_DISPLAY_NAME": "Nome do banco/carteira",
       "MERCADO_PAGO_STATEMENT_DESCRIPTOR": "Nome na fatura do cartão — Mercado Pago",

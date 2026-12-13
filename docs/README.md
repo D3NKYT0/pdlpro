@@ -73,7 +73,7 @@
 | [Retratos de personagens](integracoes/retratos-personagens.md) | Assets por raça, classe e sexo; prompts e testes |
 | [TLS MySQL L2](integracoes/lineage-mysql-ssl.md) | Certificados e volume Docker |
 | [Pagamentos](integracoes/pagamentos.md) | Fluxo interno MP/Stripe |
-| [Tráfego pago](integracoes/trafego-pago.md) | GA4, Google Ads, GTM, Meta e TikTok Pixel |
+| [Tráfego pago](integracoes/trafego-pago.md) | GA4, Google Ads, GTM, Meta e TikTok Pixel, Meta Conversions API e UTMs na conta |
 | [Catálogo de itens](integracoes/catalogo-de-itens.md) | XML, customs, cache |
 | [Ícones](integracoes/icones.md) | Pacote de assets |
 | [Câmbio painel ↔ jogo](integracoes/cambio-painel-jogo.md) | Inventário e recibos |

@@ -5268,6 +5268,102 @@ msgid "País (ISO 3166-1 alpha-2)"
 msgstr "Country (ISO 3166-1 alpha-2)"
 
 
+#: apps/marketing
+msgid "Marketing"
+msgstr "Marketing"
+
+#: apps/marketing
+msgid "Consentimento de marketing"
+msgstr "Marketing consent"
+
+#: apps/marketing
+msgid "Consentimento atualizado em"
+msgstr "Consent updated at"
+
+#: apps/marketing
+msgid "Navegador"
+msgstr "Browser"
+
+#: apps/marketing
+msgid "Última página"
+msgstr "Last page"
+
+#: apps/marketing
+msgid "Primeira origem"
+msgstr "First touch"
+
+#: apps/marketing
+msgid "Última origem"
+msgstr "Last touch"
+
+#: apps/marketing
+msgid "Perfil de marketing"
+msgstr "Marketing profile"
+
+#: apps/marketing
+msgid "Perfis de marketing"
+msgstr "Marketing profiles"
+
+#: apps/marketing
+msgid "Enviado"
+msgstr "Sent"
+
+#: apps/marketing
+msgid "ID do evento"
+msgstr "Event ID"
+
+#: apps/marketing
+msgid "Situação"
+msgstr "Status"
+
+#: apps/marketing
+msgid "Tentativas"
+msgstr "Attempts"
+
+#: apps/marketing
+msgid "Último erro"
+msgstr "Last error"
+
+#: apps/marketing
+msgid "Enviado em"
+msgstr "Sent at"
+
+#: apps/marketing
+msgid "Evento da Conversions API"
+msgstr "Conversions API event"
+
+#: apps/marketing
+msgid "Eventos da Conversions API"
+msgstr "Conversions API events"
+
+#: apps/marketing
+msgid "Registrar evento de conversão"
+msgstr "Record conversion event"
+
+#: apps/marketing
+msgid "Repete pelo servidor um evento já enviado ao Meta Pixel, com o mesmo event_id para deduplicação."
+msgstr "Repeats from the server an event already sent to the Meta Pixel, with the same event_id for deduplication."
+
+#: apps/marketing
+msgid "Sincronizar consentimento e origem"
+msgstr "Sync consent and origin"
+
+#: apps/marketing
+msgid "Grava o consentimento de marketing, os cookies do Pixel e a primeira e a última origem (UTMs) da conta."
+msgstr "Stores the marketing consent, the Pixel cookies and the account's first and last origin (UTMs)."
+
+#: apps/marketing
+msgid "A Conversions API exige o VITE_META_PIXEL_ID."
+msgstr "The Conversions API requires VITE_META_PIXEL_ID."
+
+#: apps/marketing
+msgid "VITE_META_PIXEL_ID deve conter apenas números."
+msgstr "VITE_META_PIXEL_ID must contain digits only."
+
+#: apps/marketing
+msgid "Meta Conversions API: cópia servidor dos eventos do Pixel com deduplicação por event_id, consentimento de marketing e origem (UTMs) da conta do jogador."
+msgstr "Meta Conversions API: server copy of Pixel events with event_id deduplication, marketing consent and the player account's origin (UTMs)."
+
 #~ msgid "Extensão de exemplo"
 #~ msgstr "Sample extension"
 

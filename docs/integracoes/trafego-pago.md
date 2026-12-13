@@ -160,9 +160,16 @@ O sistema já monitora os principais marcos da jornada do jogador no servidor:
 | :--- | :--- | :--- | :--- |
 | **Visualização de Página** | `page_view` | `PageView` | `page` |
 | **Cadastro de Nova Conta** | `sign_up` (method: email) | `CompleteRegistration` | `CompleteRegistration` |
-| **Login no Painel** | `login` (method: password/2fa) | — | — |
+| **Login no Painel** | `login` (method: password/2fa) | `Login` (personalizado) | — |
+| **Download do client** | `file_download` | `DownloadClient` (personalizado) | `Download` |
+| **Voto confirmado** | `vote` | `Vote` (personalizado) | — |
 | **Abertura do Checkout** | `begin_checkout` (value, currency) | `InitiateCheckout` | `InitiateCheckout` |
 | **Recarga / Compra Confirmada** | `purchase` + `conversion` (Google Ads) | `Purchase` (value, currency, contents) | `CompletePayment` (value, currency) |
+| **Conta do jogo criada/vinculada** | — | `GameAccountCreated` (só servidor) | — |
+
+Todos os eventos Meta saem com `eventID`. Os marcados no navegador também são repetidos
+pela Conversions API com o mesmo ID (seção 6); `Purchase` e `GameAccountCreated` são
+enviados pelo servidor.
 
 ---
 
@@ -175,3 +182,86 @@ O PDL PRO inclui gerenciador de consentimento de cookies na SPA:
   marketing, o Google Tag opera em modo de modelagem de conversão sem cookies invasivos.
 - Ao aceitar os cookies no banner inferior, as permissões são concedidas
   instantaneamente sem necessidade de recarregar a página.
+
+---
+
+## 6. Meta Conversions API (servidor)
+
+O Pixel no navegador perde eventos com adblock, Safari/iOS e abas fechadas. O app
+`marketing` repete os eventos pelo servidor na
+[Conversions API](https://developers.facebook.com/docs/marketing-api/conversions-api),
+com o mesmo `event_id`, e a Meta deduplica as duas cópias.
+
+### Configuração
+
+1. No **Gerenciador de Eventos** da Meta, abra o pixel → **Configurações** → **Conversions API**
+   → **Gerar token de acesso**.
+2. Em **Admin → Integrações → Analytics**, preencha o **Meta Pixel ID** e, no cartão
+   **Meta Conversions API**, o token. Alternativa: `META_CAPI_ACCESS_TOKEN` no `.env`.
+   O token é segredo: nunca sai na API nem no bundle.
+3. Para validar, copie o código de **Testar eventos** para `META_CAPI_TEST_EVENT_CODE`, aceite
+   os cookies num navegador limpo e navegue. Cada evento deve aparecer duas vezes, como
+   **Navegador** e **Servidor**, com "Desduplicado". Apague o código depois.
+4. Use **Testar conexão** na aba Analytics: o diagnóstico acusa token sem Pixel ID e Pixel ID
+   não numérico.
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `META_CAPI_ACCESS_TOKEN` | vazio | Liga a Conversions API (exige `VITE_META_PIXEL_ID`) |
+| `META_CAPI_TEST_EVENT_CODE` | vazio | Envia os eventos para "Testar eventos" |
+| `META_CAPI_DELIVERY` | `thread` | `thread`: envia após o commit numa thread do processo, sem Redis. `inline`: envia na própria requisição. `queue`: só grava; envio por `flush_meta_events` |
+| `META_GRAPH_API_VERSION` | `v26.0` | Versão da Graph API |
+| `META_CAPI_TIMEOUT` | `5` | Tempo limite (s) de cada lote |
+| `THROTTLE_TRACKING_EVENT` | `120/min` | Limite de eventos por IP/usuário |
+| `META_CAPI_FLUSH_ENABLED` | `true` | Agenda `apps.marketing.tasks.flush_meta_events` no Celery beat (a cada minuto) |
+
+### Como funciona
+
+- **Navegador → servidor.** `lib/tracking.ts` gera o `event_id`, chama
+  `fbq(..., { eventID })` e, com consentimento de marketing, envia a cópia para
+  `POST /api/v1/public/tracking/meta/events/`. Só a lista fechada é aceita (`PageView`,
+  `ViewContent`, `CompleteRegistration`, `Login`, `InitiateCheckout`, `DownloadClient`,
+  `Vote`, `Lead`, `Contact`); `custom_data` passa por lista de chaves, valor máximo e
+  moeda ISO. Evento sem consentimento ou com a integração desligada responde 202 com
+  `queued: false` e um motivo.
+- **Advanced Matching.** Com sessão, o servidor junta e-mail, nome, sobrenome, país e ID do
+  jogador normalizados e em SHA-256, mais IP, user agent e os cookies `_fbp`/`_fbc` em claro
+  (formato exigido pela Meta). Sem `_fbc`, o `fbclid` da URL de entrada vira
+  `fb.1.<ms>.<fbclid>`. URLs vão sem query string.
+- **Eventos do servidor.** Os ganchos `payment.settled` e `account.linked` geram `Purchase`
+  (valor e moeda reais, `event_id = purchase.<pedido>`, igual ao do Pixel na tela da
+  carteira) e `GameAccountCreated`. Eles usam o último contexto consentido do jogador; sem
+  consentimento guardado, nada é enviado. A compra aprovada por webhook conta mesmo se o
+  jogador fechou a página.
+- **Fila.** `ConversionEventOutbox` grava um registro por `event_name` + `event_id`
+  (duplicatas são ignoradas) e envia em lotes de até 500. Erro de rede, 5xx e limite de
+  taxa voltam para a fila até 5 tentativas; token inválido e payload recusado viram falha
+  final. Entregas com mais de 7 dias são apagadas. A fila e os perfis aparecem no admin
+  Django em **Marketing**, somente leitura.
+- **Envio manual/cron:** `python manage.py flush_meta_events [--batches 10] [--purge-days 7]`.
+
+### Atribuição (UTMs na conta)
+
+`lib/attribution.ts` captura `utm_*`, `fbclid`, `gclid`, `ttclid`, referrer externo (sem
+query) e página de entrada antes de a SPA redirecionar. Até a escolha de cookies, a origem
+fica só no `sessionStorage`; com analytics ou marketing aceitos, também no `localStorage`.
+Com sessão, `MarketingSyncBridge` envia consentimento, cookies do Pixel e origem para
+`POST /api/v1/customer/tracking/state/`. O `MarketingProfile` guarda a **primeira** origem
+(nunca sobrescrita) e a **última**. Recusar cookies apaga `fbp`, `fbc`, IP e user agent do
+perfil e a cópia persistente do navegador.
+
+### Públicos sugeridos no Gerenciador de Anúncios
+
+- `DownloadClient` nos últimos 30 dias **sem** `GameAccountCreated` → remarketing de quem baixou
+  e não entrou.
+- `Purchase` nos últimos 180 dias → base de **Lookalike** (1% Brasil).
+- `CompleteRegistration` sem `Purchase` → oferta de primeira recarga.
+- `Vote` frequente → jogadores engajados para campanhas de evento.
+
+### Próxima etapa: GTM Server-Side
+
+Os eventos já saem com `event_id` estável. Para centralizar Meta, Google Ads, GA4 e TikTok
+num subdomínio próprio (`track.seudominio`), publique um contêiner GTM Server e aponte o
+GTM web para ele; use o mesmo `event_id` na tag Meta CAPI do contêiner e **desligue** o
+token do PDL (`META_CAPI_ACCESS_TOKEN` vazio) para não enviar duas vezes pelo servidor.
+

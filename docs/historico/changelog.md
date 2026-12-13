@@ -8,6 +8,18 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Adicionado
+
+- Meta Conversions API: os eventos do Pixel também saem pelo servidor com o mesmo `event_id` (deduplicação), Advanced Matching em SHA-256 (e-mail, nome, país, ID do jogador) e cookies `_fbp`/`_fbc`. Compra aprovada (inclusive por webhook) e conta de jogo criada são enviadas pelo servidor. Fila com reenvio, auditoria no admin e comando `flush_meta_events`. Token e código de teste em Admin → Integrações → Analytics.
+- Novos eventos de conversão: download do client, login e voto (Meta, GA4/GTM e TikTok quando aplicável).
+- Primeira e última origem do jogador (UTMs, `fbclid`, `gclid`, `ttclid`, referrer) salvas na conta, respeitando o consentimento de cookies.
+
+### Alterado
+
+- O gancho `payment.settled` passa a incluir `amount`, `currency` e `package_code`.
+
 ## [2.10.8] - 2026-12-20
 
 ### Corrigido

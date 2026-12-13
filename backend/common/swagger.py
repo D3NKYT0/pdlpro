@@ -149,6 +149,13 @@ pdl_swagger_tags: list[dict[str, Any]] = [
         ),
     },
     {
+        "name": "Marketing",
+        "description": _(
+            "Meta Conversions API: cópia servidor dos eventos do Pixel com deduplicação por event_id, "
+            "consentimento de marketing e origem (UTMs) da conta do jogador."
+        ),
+    },
+    {
         "name": "Marketplace",
         "description": _(
             "Listagens públicas e do jogador, compra e cancelamento no marketplace."

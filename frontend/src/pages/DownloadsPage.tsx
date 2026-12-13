@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { PublicEmpty, PublicHero } from '../components/public/PublicChrome'
 import { contentApi } from '../services/api'
+import { trackDownload } from '../lib/tracking'
 
 export function DownloadsPage() {
   const { t } = useTranslation('public')
@@ -34,7 +35,14 @@ export function DownloadsPage() {
               <h2>{category}</h2>
               <div className="public-grid">
                 {items.map((item) => (
-                  <a className="public-tile public-download" key={item.id} href={item.url} target="_blank" rel="noreferrer">
+                  <a
+                    className="public-tile public-download"
+                    key={item.id}
+                    href={item.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={() => trackDownload(item.title, category)}
+                  >
                     <div>
                       <i className="fa-solid fa-download" aria-hidden="true" />
                       <strong>{item.title}</strong>

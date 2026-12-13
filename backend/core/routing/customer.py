@@ -11,4 +11,5 @@ urlpatterns = [
     path("push/", include("apps.communication.presentation.urls.push")),
     path("games/", include("apps.games.presentation.urls.customer")),
     path("vote/", include("apps.vote.presentation.urls.customer")),
+    path("tracking/", include("apps.marketing.presentation.urls.customer")),
 ]

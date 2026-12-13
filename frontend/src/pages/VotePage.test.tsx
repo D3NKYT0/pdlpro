@@ -9,11 +9,13 @@ import toast from 'react-hot-toast'
 import { ApiError, voteApi, type VotePanel } from '../services/api'
 import i18n from '../i18n'
 import { VotePage } from './VotePage'
+import { trackVote } from '../lib/tracking'
 
 vi.mock('../components/ItemIcon', () => ({ ItemIcon: () => null }))
 vi.mock('../services/domain/programs.service', () => ({ programsApi: { resources: vi.fn().mockResolvedValue([]) } }))
 vi.mock('../services/domain/vote.service', () => ({ voteApi: { panel: vi.fn(), claim: vi.fn() }, staffVoteApi: {} }))
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
+vi.mock('../lib/tracking', () => ({ trackVote: vi.fn() }))
 
 const NOW = '2026-12-05T12:00:00Z'
 
@@ -153,6 +155,7 @@ it('resgata após votar, mostra o prêmio e bloqueia o clique repetido', async (
   })
   await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Voto em Top L2JBrasil confirmado! Você recebeu: 1000× Adena.'))
   expect(toast.success).toHaveBeenCalledWith('Combo completo! Bônus: 20× Fichas.')
+  expect(trackVote).toHaveBeenCalledExactlyOnceWith('Top L2JBrasil')
   expect(within(screen.getByRole('article', { name: 'Top L2JBrasil' })).queryByRole('button', { name: /resgatar/i })).toBeNull()
   expect(screen.getByText(/na bag do painel/)).toBeVisible()
 })
@@ -166,6 +169,7 @@ it('mostra o motivo quando o topsite ainda não confirmou o voto', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('O topsite ainda não confirmou o seu voto.')
   expect(screen.getByText(/IP conferido no topsite: 187\.62\.77\.133/)).toBeVisible()
   expect(toast.success).not.toHaveBeenCalled()
+  expect(trackVote).not.toHaveBeenCalled()
   expect(within(jbr).getByRole('button', { name: /resgatar recompensa/i })).toBeEnabled()
 })
 

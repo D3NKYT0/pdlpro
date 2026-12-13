@@ -485,6 +485,9 @@ class SettlePaymentUseCase(UseCase[SettlePaymentInput, PaymentOrderEntity]):
                     "user_id": str(settled.user_id),
                     "method": settled.method,
                     "coins": str(settled.coins),
+                    "amount": str(settled.amount),
+                    "currency": settled.currency,
+                    "package_code": settled.package_code,
                 },
             )
         return settled

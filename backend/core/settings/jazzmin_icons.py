@@ -125,6 +125,11 @@ JAZZMIN_ICONS_PDL = {
     "vote.topsite": "fas fa-trophy",
     "vote.voteclaim": "fas fa-check-double",
 
+    # Marketing (Meta Conversions API e atribuição).
+    "marketing": "fas fa-bullhorn",
+    "marketing.marketingprofile": "fas fa-user-tag",
+    "marketing.conversioneventoutbox": "fas fa-paper-plane",
+
     # Notifications.
     "server.indexconfig": "fas fa-home",
     "support.ticket": "fas fa-ticket-alt",

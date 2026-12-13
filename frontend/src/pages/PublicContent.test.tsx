@@ -16,7 +16,9 @@ import { WikiDetailPage } from './WikiDetailPage'
 import { CalendarPage } from './CalendarPage'
 import { LegalPage } from './LegalPage'
 import { CookieConsentProvider } from '../contexts/CookieConsentContext'
+import { trackDownload } from '../lib/tracking'
 
+vi.mock('../lib/tracking', () => ({ trackDownload: vi.fn() }))
 vi.mock('../services/domain/content.service', () => ({ contentApi: { faq: vi.fn(), downloads: vi.fn(), news: vi.fn(), newsDetail: vi.fn(), wiki: vi.fn(), wikiPage: vi.fn(), calendar: vi.fn(), legalDocument: vi.fn(), legalHistory: vi.fn() } }))
 beforeEach(() => { vi.resetAllMocks() })
 afterEach(cleanup)
@@ -48,6 +50,16 @@ it('downloads agrupam categoria vazia em Cliente e preservam link', async () => 
   expect(link.getAttribute('rel')).toContain('noreferrer')
   expect(screen.getByRole('heading', { name: 'Cliente' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: 'Patches' })).toBeTruthy()
+})
+
+it('download registra a conversão com nome e categoria ao clicar', async () => {
+  vi.mocked(contentApi.downloads).mockResolvedValue([{ id: '1', title: 'Instalador', url: 'https://files.test/client.zip', category: ' ' }])
+  const user = mount(<DownloadsPage />)
+  const link = await screen.findByRole('link', { name: /Instalador/ })
+  link.addEventListener('click', (event) => event.preventDefault())
+  expect(trackDownload).not.toHaveBeenCalled()
+  await user.click(link)
+  expect(trackDownload).toHaveBeenCalledExactlyOnceWith('Instalador', 'Cliente')
 })
 
 it('notícias apontam para o slug e mostram resumo publicado', async () => {
