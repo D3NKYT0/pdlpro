@@ -269,6 +269,12 @@ VITE_GOOGLE_ADS_CONVERSION_LABEL = env(
 VITE_GTM_ID = env("VITE_GTM_ID", default=env("GTM_ID", default=""))
 VITE_META_PIXEL_ID = env("VITE_META_PIXEL_ID", default=env("META_PIXEL_ID", default=""))
 VITE_TIKTOK_PIXEL_ID = env("VITE_TIKTOK_PIXEL_ID", default=env("TIKTOK_PIXEL_ID", default=""))
+# Conversions API da Meta (servidor). O token nunca vai para o navegador.
+META_CAPI_ACCESS_TOKEN = env("META_CAPI_ACCESS_TOKEN", default=env("META_CAPI_TOKEN", default=""))
+META_CAPI_TEST_EVENT_CODE = env("META_CAPI_TEST_EVENT_CODE", default=env("META_TEST_EVENT_CODE", default=""))
+META_GRAPH_API_VERSION = env("META_GRAPH_API_VERSION", default="v26.0")
+META_CAPI_DELIVERY = env("META_CAPI_DELIVERY", default="thread")
+META_CAPI_TIMEOUT = env.float("META_CAPI_TIMEOUT", default=5.0)
 WEBAUTHN_RP_ID = env("WEBAUTHN_RP_ID", default="")
 WEBAUTHN_RP_NAME = env("WEBAUTHN_RP_NAME", default="PDL PRO")
 WEBAUTHN_ORIGINS = env.list("WEBAUTHN_ORIGINS", default=[])

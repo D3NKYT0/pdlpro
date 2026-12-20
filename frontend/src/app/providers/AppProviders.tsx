@@ -7,6 +7,7 @@ import { AuthProvider } from '../../contexts/AuthContext'
 import { ActiveAccountProvider } from '../../contexts/ActiveAccountContext'
 import { CookieConsentProvider } from '../../contexts/CookieConsentContext'
 import { ConsentEnforcementBridge } from '../../components/legal/ConsentEnforcementBridge'
+import { MarketingSyncBridge } from '../../components/analytics/MarketingSyncBridge'
 import i18n from '../../i18n'
 import { queryClient } from '../../services/infra/queryClient'
 import { AppRoutes } from '../routes/AppRoutes'
@@ -25,6 +26,7 @@ export function AppProviders() {
             <CookieConsentProvider>
               <ConsentEnforcementBridge />
               <AuthProvider>
+                <MarketingSyncBridge />
                 <ActiveAccountProvider>
                   <AppRoutes />
                   <ImpersonationBanner />

@@ -1473,7 +1473,10 @@
       "gtmHint": "Cuando está configurado, GTM gestiona las etiquetas de Google; el sitio no carga GA4 ni Ads directamente. Recargue la página tras cambiar los IDs.",
       "pixelsEyebrow": "Redes Sociales",
       "pixelsTitle": "Píxel de Meta y TikTok",
-      "pixelsHint": "IDs numéricos de píxel para seguimiento de campañas de publicidad en Facebook, Instagram y TikTok."
+      "pixelsHint": "IDs numéricos de píxel para seguimiento de campañas de publicidad en Facebook, Instagram y TikTok.",
+      "capiEyebrow": "Servidor",
+      "capiTitle": "Meta Conversions API",
+      "capiHint": "Envía los eventos del Píxel también desde el servidor, con correo y nombre en hash, para no perder datos por bloqueadores o iOS. Genera el token en el Administrador de eventos de Meta. Usa el código de prueba solo mientras validas en Probar eventos y bórralo después. Varios píxeles: separa los Pixel IDs con comas y usa un token para todos o un token por píxel, en el mismo orden. Cada evento va a todos los píxeles."
     },
     "denkynho": {
       "eyebrow": "Asistente",
@@ -1607,6 +1610,8 @@
       "VITE_GTM_ID": "Google Tag Manager ID",
       "VITE_META_PIXEL_ID": "Meta Pixel ID (Facebook / Instagram)",
       "VITE_TIKTOK_PIXEL_ID": "TikTok Pixel ID",
+      "META_CAPI_ACCESS_TOKEN": "Token de acceso de la Conversions API",
+      "META_CAPI_TEST_EVENT_CODE": "Código de evento de prueba (Test Event Code)",
       "WALLET_COIN_NAME": "Nombre de la moneda virtual",
       "WALLET_DISPLAY_NAME": "Nombre del banco/cartera",
       "MERCADO_PAGO_STATEMENT_DESCRIPTOR": "Nombre en el extracto de tarjeta — Mercado Pago",

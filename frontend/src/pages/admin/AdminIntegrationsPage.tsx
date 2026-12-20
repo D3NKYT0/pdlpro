@@ -49,6 +49,7 @@ const SECRET_KEYS = new Set([
   'DENKYNHO_LLM_API_KEY',
   'AWS_SECRET_ACCESS_KEY',
   'SENTRY_DSN',
+  'META_CAPI_ACCESS_TOKEN',
 ])
 
 const MASKED_KEYS = new Set([
@@ -1022,9 +1023,21 @@ export function AdminIntegrationsPage() {
               >
                 <div className="admin-integrations-stack">
                   <div className="account-form-fields">
-                    {renderText('VITE_META_PIXEL_ID', 'text', 'Ex: 123456789012345')}
+                    {renderText('VITE_META_PIXEL_ID', 'text', 'Ex: 123456789012345, 987654321098765')}
                     {renderText('VITE_TIKTOK_PIXEL_ID', 'text', 'Ex: CXXXXXXXXXXXXXXX')}
                   </div>
+                </div>
+              </SectionCard>
+              <SectionCard
+                icon={<RadarPulseIcon />}
+                tone="analytics"
+                eyebrow={t('integrations.analytics.capiEyebrow')}
+                title={t('integrations.analytics.capiTitle')}
+                description={t('integrations.analytics.capiHint')}
+              >
+                <div className="admin-integrations-stack">
+                  {renderSecret('META_CAPI_ACCESS_TOKEN')}
+                  {renderText('META_CAPI_TEST_EVENT_CODE', 'text', 'Ex: TEST12345')}
                 </div>
               </SectionCard>
             </>

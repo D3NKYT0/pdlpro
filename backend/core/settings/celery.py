@@ -11,6 +11,12 @@ def get_celery_settings(env):
             "schedule": crontab(minute="*"),
         }
 
+    if env.bool("META_CAPI_FLUSH_ENABLED", default=True):
+        beat_schedule["flush-meta-conversions"] = {
+            "task": "apps.marketing.tasks.flush_meta_events",
+            "schedule": crontab(minute="*"),
+        }
+
     if env.bool("SECRET_MAINTENANCE_ENABLED", default=True):
         beat_schedule["secret-maintenance"] = {
             "task": "apps.staff.tasks.run_secret_maintenance",

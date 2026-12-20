@@ -225,7 +225,7 @@ describe('Paid Traffic & Analytics tracking', () => {
 
       updateTrackingConsent({ analytics: true, marketing: true })
 
-      expect(fbqSpy).toHaveBeenCalledWith('track', 'PageView')
+      expect(fbqSpy).toHaveBeenCalledWith('track', 'PageView', {}, { eventID: expect.stringMatching(/^pv\./) })
       expect(ttqPageSpy).toHaveBeenCalled()
 
       // Segunda chamada com o mesmo consentimento não deve reenviar PageView duplicado
@@ -233,7 +233,7 @@ describe('Paid Traffic & Analytics tracking', () => {
       ttqPageSpy.mockClear()
       updateTrackingConsent({ analytics: true, marketing: true })
 
-      expect(fbqSpy).not.toHaveBeenCalledWith('track', 'PageView')
+      expect(fbqSpy).not.toHaveBeenCalledWith('track', 'PageView', expect.anything(), expect.anything())
       expect(ttqPageSpy).not.toHaveBeenCalled()
     })
   })
@@ -364,7 +364,7 @@ describe('Paid Traffic & Analytics tracking', () => {
           (item) => item.event === 'page_view' && item.page_path === '/panel/wallet',
         ),
       ).toBe(false)
-      expect(window.fbq).toHaveBeenCalledWith('track', 'PageView')
+      expect(window.fbq).toHaveBeenCalledWith('track', 'PageView', {}, { eventID: expect.stringMatching(/^pv\./) })
       expect(window.ttq?.page).toHaveBeenCalled()
     })
 
@@ -372,7 +372,7 @@ describe('Paid Traffic & Analytics tracking', () => {
       trackRegistration('email')
 
       expect(window.gtag).toHaveBeenCalledWith('event', 'sign_up', { method: 'email' })
-      expect(window.fbq).toHaveBeenCalledWith('track', 'CompleteRegistration', { content_name: 'email' })
+      expect(window.fbq).toHaveBeenCalledWith('track', 'CompleteRegistration', { content_name: 'email' }, { eventID: expect.stringMatching(/^reg\./) })
       expect(window.ttq?.track).toHaveBeenCalledWith('CompleteRegistration', { content_name: 'email' })
     })
 
@@ -385,7 +385,7 @@ describe('Paid Traffic & Analytics tracking', () => {
       trackInitiateCheckout(50, 'BRL')
 
       expect(window.gtag).toHaveBeenCalledWith('event', 'begin_checkout', { value: 50, currency: 'BRL' })
-      expect(window.fbq).toHaveBeenCalledWith('track', 'InitiateCheckout', { value: 50, currency: 'BRL' })
+      expect(window.fbq).toHaveBeenCalledWith('track', 'InitiateCheckout', { value: 50, currency: 'BRL' }, { eventID: expect.stringMatching(/^checkout\./) })
       expect(window.ttq?.track).toHaveBeenCalledWith('InitiateCheckout', { value: 50, currency: 'BRL' })
     })
 
@@ -416,7 +416,7 @@ describe('Paid Traffic & Analytics tracking', () => {
       expect(window.fbq).toHaveBeenCalledWith('track', 'Purchase', expect.objectContaining({
         value: 100,
         currency: 'BRL',
-      }))
+      }), { eventID: 'purchase.tx-123' })
 
       // TikTok Payment
       expect(window.ttq?.track).toHaveBeenCalledWith('CompletePayment', {
@@ -429,7 +429,7 @@ describe('Paid Traffic & Analytics tracking', () => {
       trackEvent('custom_quest_claim', { quest_id: 'q10' })
 
       expect(window.gtag).toHaveBeenCalledWith('event', 'custom_quest_claim', { quest_id: 'q10' })
-      expect(window.fbq).toHaveBeenCalledWith('trackCustom', 'custom_quest_claim', { quest_id: 'q10' })
+      expect(window.fbq).toHaveBeenCalledWith('trackCustom', 'custom_quest_claim', { quest_id: 'q10' }, { eventID: expect.stringMatching(/^ev\./) })
       expect(window.ttq?.track).toHaveBeenCalledWith('custom_quest_claim', { quest_id: 'q10' })
     })
 

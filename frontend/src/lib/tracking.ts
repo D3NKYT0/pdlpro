@@ -1,5 +1,6 @@
 import { hasAnalyticsConsent, hasMarketingConsent } from './cookieConsent'
 import { isTrackingBlockedPath, sanitizedPageLocation, sanitizeTrackedPath } from './trackingPrivacy'
+import { readAttribution } from './attribution'
 
 export interface TrackingEnv {
   VITE_GTAG_ID?: string
@@ -33,6 +34,23 @@ export interface PurchaseTrackingPayload {
   items?: PurchaseItem[]
 }
 
+/**
+ * Cópia de um evento do Pixel enviada ao backend, que a repete pela Conversions API.
+ * O `event_id` é o mesmo usado no `fbq(..., { eventID })`, para a Meta deduplicar.
+ */
+export interface MetaServerEvent {
+  event_name: string
+  event_id: string
+  marketing_consent: true
+  event_source_url: string
+  custom_data?: Record<string, unknown>
+  fbp?: string
+  fbc?: string
+  fbclid?: string
+}
+
+export type MetaServerRelay = (event: MetaServerEvent) => void
+
 declare global {
   interface Window {
     dataLayer?: unknown[]
@@ -60,6 +78,90 @@ let lastMetaDispatchedPath: string | null = null
 let lastTiktokDispatchedPath: string | null = null
 /** Tags adiadas porque a página inicial era uma rota sensível (token na URL). */
 let deferredLoad = false
+/** Envio ao backend (Conversions API). Injetado no bootstrap: `lib/` não faz HTTP. */
+let serverRelay: MetaServerRelay | null = null
+
+/** Define (ou remove) o envio dos eventos Meta ao servidor. */
+export function setMetaServerRelay(relay: MetaServerRelay | null) {
+  serverRelay = relay
+}
+
+/** ID único do evento, compartilhado entre Pixel, Conversions API e dataLayer. */
+export function newEventId(prefix: string): string {
+  const random =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+  return `${prefix}.${random}`
+}
+
+/** Lê um cookie first-party (ex.: `_fbp`, `_fbc` criados pelo Pixel). */
+export function readCookie(name: string): string {
+  if (typeof document === 'undefined') return ''
+  const prefix = `${name}=`
+  for (const part of document.cookie ? document.cookie.split(';') : []) {
+    const item = part.trim()
+    if (item.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(item.slice(prefix.length))
+      } catch {
+        return item.slice(prefix.length)
+      }
+    }
+  }
+  return ''
+}
+
+/** Sinais do Pixel e página atual (sem query string) para casar o evento no servidor. */
+export function metaBrowserSignals(path?: string): Pick<MetaServerEvent, 'event_source_url' | 'fbp' | 'fbc' | 'fbclid'> {
+  const current = path ?? (typeof window === 'undefined' ? '/' : currentPathname())
+  return {
+    event_source_url: sanitizedPageLocation(current) ?? '',
+    fbp: readCookie('_fbp'),
+    fbc: readCookie('_fbc'),
+    fbclid: readAttribution().last?.fbclid ?? '',
+  }
+}
+
+/** IDs de pixel da Meta: aceita vários separados por vírgula, ponto e vírgula ou espaço. */
+export function parseMetaPixelIds(value?: string): string[] {
+  const ids: string[] = []
+  for (const item of String(value || '').split(/[\s,;]+/)) {
+    if (/^[A-Za-z0-9_-]{1,40}$/.test(item) && !ids.includes(item)) ids.push(item)
+  }
+  return ids
+}
+
+function metaReady(consented?: boolean): boolean {
+  return Boolean((consented ?? hasMarketingConsent()) && activeConfig?.metaPixelId && typeof window !== 'undefined' && typeof window.fbq === 'function')
+}
+
+/**
+ * Envia um evento ao Pixel com `eventID` e pede ao servidor para repeti-lo pela Conversions API.
+ * Sem consentimento de marketing ou sem Pixel configurado, nada é enviado.
+ */
+function sendMetaEvent(
+  kind: 'track' | 'trackCustom',
+  name: string,
+  eventId: string,
+  params?: Record<string, unknown>,
+  options: { relay?: boolean; path?: string; consented?: boolean } = {},
+) {
+  if (!metaReady(options.consented)) return
+  window.fbq?.(kind, name, params ?? {}, { eventID: eventId })
+  if (options.relay === false || !serverRelay) return
+  try {
+    serverRelay({
+      event_name: name,
+      event_id: eventId,
+      marketing_consent: true,
+      custom_data: params ?? {},
+      ...metaBrowserSignals(options.path),
+    })
+  } catch {
+    /* o rastreamento nunca interrompe a navegação */
+  }
+}
 
 function currentPathname(): string {
   return typeof window === 'undefined' ? '/' : window.location.pathname || '/'
@@ -288,9 +390,12 @@ function loadMarketingPixels(config: TrackingConfig) {
       } else {
         window.fbq('consent', 'revoke')
       }
-      if (!initializedMetaIds.has(config.metaPixelId)) {
-        window.fbq('init', config.metaPixelId)
-        initializedMetaIds.add(config.metaPixelId)
+      // Vários pixels: cada `fbq('track', …)` sem ID vai para todos os pixels iniciados,
+      // com o mesmo eventID. Assim um pixel novo recebe o volume de um pixel já treinado.
+      for (const pixelId of parseMetaPixelIds(config.metaPixelId)) {
+        if (initializedMetaIds.has(pixelId)) continue
+        window.fbq('init', pixelId)
+        initializedMetaIds.add(pixelId)
       }
     }
   }
@@ -389,7 +494,7 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
       currentPath &&
       lastMetaDispatchedPath !== currentPath
     ) {
-      window.fbq('track', 'PageView')
+      sendMetaEvent('track', 'PageView', newEventId('pv'), undefined, { path: currentPath, consented: consent.marketing })
       lastMetaDispatchedPath = currentPath
       lastDispatchedPath = currentPath
     }
@@ -456,9 +561,9 @@ export function trackPageView(path: string, title?: string) {
     page_title: title || (typeof document !== 'undefined' ? document.title : ''),
   })
 
-  // Meta Pixel
+  // Meta Pixel + Conversions API (mesmo event_id)
   if (allowMarketing && typeof window.fbq === 'function' && activeConfig?.metaPixelId) {
-    window.fbq('track', 'PageView')
+    sendMetaEvent('track', 'PageView', newEventId('pv'), undefined, { path })
     lastMetaDispatchedPath = path
   }
 
@@ -478,7 +583,8 @@ export function trackEvent(name: string, params?: Record<string, unknown>) {
   dispatchGoogleEvent(name, params)
 
   if (hasMarketingConsent() && activeConfig?.metaPixelId && typeof window.fbq === 'function') {
-    window.fbq('trackCustom', name, params)
+    // Eventos livres vão só ao Pixel: o servidor aceita apenas a lista fechada da Conversions API.
+    sendMetaEvent('trackCustom', name, newEventId('ev'), params, { relay: false })
   }
 
   if (hasMarketingConsent() && activeConfig?.tiktokPixelId && window.ttq && typeof window.ttq.track === 'function') {
@@ -494,9 +600,7 @@ export function trackRegistration(method = 'email') {
 
   dispatchGoogleEvent('sign_up', { method })
 
-  if (hasMarketingConsent() && typeof window.fbq === 'function' && activeConfig?.metaPixelId) {
-    window.fbq('track', 'CompleteRegistration', { content_name: method })
-  }
+  sendMetaEvent('track', 'CompleteRegistration', newEventId('reg'), { content_name: method })
 
   if (hasMarketingConsent() && window.ttq && typeof window.ttq.track === 'function' && activeConfig?.tiktokPixelId) {
     window.ttq.track('CompleteRegistration', { content_name: method })
@@ -510,6 +614,30 @@ export function trackLogin(method = 'password') {
   if (typeof window === 'undefined') return
 
   dispatchGoogleEvent('login', { method })
+  sendMetaEvent('trackCustom', 'Login', newEventId('login'), { method })
+}
+
+/**
+ * Evento de Intenção: clique para baixar o client/patch do jogo.
+ */
+export function trackDownload(fileName: string, category = 'client') {
+  if (typeof window === 'undefined') return
+  const name = String(fileName || '').slice(0, 120)
+  dispatchGoogleEvent('file_download', { file_name: name, content_category: category })
+  sendMetaEvent('trackCustom', 'DownloadClient', newEventId('dl'), { content_name: name, content_category: category })
+  if (hasMarketingConsent() && window.ttq && typeof window.ttq.track === 'function' && activeConfig?.tiktokPixelId) {
+    window.ttq.track('Download', { content_name: name })
+  }
+}
+
+/**
+ * Evento de Engajamento: voto confirmado em um topsite.
+ */
+export function trackVote(topsite: string) {
+  if (typeof window === 'undefined') return
+  const name = String(topsite || '').slice(0, 120)
+  dispatchGoogleEvent('vote', { content_name: name })
+  sendMetaEvent('trackCustom', 'Vote', newEventId('vote'), { content_name: name })
 }
 
 /**
@@ -520,9 +648,7 @@ export function trackInitiateCheckout(amount: number, currency = 'BRL') {
 
   dispatchGoogleEvent('begin_checkout', { value: amount, currency })
 
-  if (hasMarketingConsent() && typeof window.fbq === 'function' && activeConfig?.metaPixelId) {
-    window.fbq('track', 'InitiateCheckout', { value: amount, currency })
-  }
+  sendMetaEvent('track', 'InitiateCheckout', newEventId('checkout'), { value: amount, currency })
 
   if (hasMarketingConsent() && window.ttq && typeof window.ttq.track === 'function' && activeConfig?.tiktokPixelId) {
     window.ttq.track('InitiateCheckout', { value: amount, currency })
@@ -551,9 +677,13 @@ export function trackPurchase(payload: PurchaseTrackingPayload) {
     })
   }
 
-  // Meta Pixel (Purchase)
-  if (hasMarketingConsent() && typeof window.fbq === 'function' && activeConfig?.metaPixelId) {
-    window.fbq('track', 'Purchase', {
+  // Meta Pixel (Purchase). O servidor envia a mesma compra pela Conversions API ao confirmar o
+  // pagamento, com o event_id `purchase.<pedido>`; o navegador não repete pelo servidor.
+  sendMetaEvent(
+    'track',
+    'Purchase',
+    `purchase.${payload.transactionId}`,
+    {
       value: payload.amount,
       currency,
       content_type: 'product',
@@ -562,8 +692,9 @@ export function trackPurchase(payload: PurchaseTrackingPayload) {
         quantity: item.quantity,
         item_price: item.price,
       })),
-    })
-  }
+    },
+    { relay: false },
+  )
 
   // TikTok Pixel (CompletePayment)
   if (hasMarketingConsent() && window.ttq && typeof window.ttq.track === 'function' && activeConfig?.tiktokPixelId) {
@@ -588,4 +719,5 @@ export function resetTrackingForTesting() {
   lastMetaDispatchedPath = null
   lastTiktokDispatchedPath = null
   deferredLoad = false
+  serverRelay = null
 }

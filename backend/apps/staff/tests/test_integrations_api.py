@@ -619,3 +619,57 @@ def test_payments_patch_wallet_feature_switches(api, superuser, hosts, settings)
     values = {item["key"]: item.get("value") for item in body["payments"]["fields"]}
     assert values["WALLET_PLAYER_TRANSFER_ENABLED"] is False
     assert values["WALLET_CUSTOM_AMOUNT_MAX_COINS"] == 500
+
+
+@pytest.mark.django_db
+def test_meta_capi_token_is_secret_and_probe_requires_pixel(api, superuser, hosts, settings):
+    settings.VITE_META_PIXEL_ID = ""
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    response = api.patch(
+        endpoint,
+        {"META_CAPI_ACCESS_TOKEN": "EAAB-capi-secret", "META_CAPI_TEST_EVENT_CODE": "TEST123"},
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert settings.META_CAPI_ACCESS_TOKEN == "EAAB-capi-secret"
+    assert settings.META_CAPI_TEST_EVENT_CODE == "TEST123"
+    body = api.get(reverse("staff-integrations-status")).json()
+    assert "EAAB-capi-secret" not in str(body)
+    token = next(f for f in body["analytics"]["fields"] if f["key"] == "META_CAPI_ACCESS_TOKEN")
+    assert token["configured"] is True
+    assert token.get("value") in (None, "")
+    assert "EAAB-capi-secret" not in str(APIClient().get("/api/v1/public/server/info/").json())
+
+    probe = api.post(reverse("staff-integrations-test", kwargs={"section": "analytics"}), {}, format="json")
+    assert probe.json()["ok"] is False
+    assert probe.json()["details"]["meta_capi_token_configured"] is True
+
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "12345abc"}, format="json")
+    probe = api.post(reverse("staff-integrations-test", kwargs={"section": "analytics"}), {}, format="json")
+    assert probe.json()["ok"] is False
+
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "123456789012345"}, format="json")
+    probe = api.post(reverse("staff-integrations-test", kwargs={"section": "analytics"}), {}, format="json")
+    assert probe.json()["ok"] is True
+    assert probe.json()["details"]["meta_capi_test_mode"] is True
+
+
+@pytest.mark.django_db
+def test_meta_probe_accepts_several_pixels_and_checks_token_pairing(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    probe_url = reverse("staff-integrations-test", kwargs={"section": "analytics"})
+    api.patch(
+        endpoint,
+        {"VITE_META_PIXEL_ID": "111111111111111, 222222222222222", "META_CAPI_ACCESS_TOKEN": "tok-a,tok-b,tok-c"},
+        format="json",
+    )
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is False
+    assert probe["details"]["meta_pixel_count"] == 2
+    assert probe["details"]["meta_capi_token_count"] == 3
+
+    api.patch(endpoint, {"META_CAPI_ACCESS_TOKEN": "tok-shared"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is True
