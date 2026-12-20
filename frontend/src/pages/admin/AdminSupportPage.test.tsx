@@ -29,7 +29,7 @@ const ticket: ApiSupportTicket = {
   status: 'open',
   status_label: 'Aberto',
   context: {},
-  assigned_to: 'Equipe PDL',
+  assigned_to: null,
   created_at: '2026-09-02T10:00:00Z',
   updated_at: '2026-09-02T10:00:00Z',
   last_activity_at: '2026-09-02T10:00:00Z',

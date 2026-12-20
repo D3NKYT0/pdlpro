@@ -529,7 +529,7 @@ export interface ApiSupportTicket {
   status: string
   status_label: string
   context: Record<string, string>
-  assigned_to: string
+  assigned_to: string | null
   created_at: string
   updated_at: string
   last_activity_at: string

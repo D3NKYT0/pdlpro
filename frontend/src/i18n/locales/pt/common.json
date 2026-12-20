@@ -5,6 +5,7 @@
   "coinAmount": "{{value}} {{coinName}}",
   "free": "Grátis",
   "brand": "PDL PRO",
+  "supportTeam": "Equipe {{name}}",
   "lineage": "Lineage",
   "loading": "Carregando…",
   "loadingInfo": "Carregando informações…",

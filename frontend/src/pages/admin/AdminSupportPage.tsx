@@ -1,5 +1,6 @@
 import { Card } from '../../components/ui/Card'
 import { TicketMessages } from '../../components/support/TicketMessages'
+import { useSupportTeamName } from '../../hooks/useSupportTeamName'
 import { apiErrorMessage } from '../../lib/errors'
 import { TicketStatus } from '../../components/support/TicketStatus'
 import { formatDateTime } from '../../lib/formatters'
@@ -32,6 +33,7 @@ const CATEGORY_VALUES = ['technical', 'billing', 'account', 'game', 'bug', 'repo
 
 export function AdminSupportPage() {
   const { t } = useTranslation('admin')
+  const teamName = useSupportTeamName()
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const [status, setStatus] = useState('')
@@ -106,7 +108,7 @@ export function AdminSupportPage() {
         </span>
         <strong>{ticket.subject}</strong>
         <span>{ticket.customer?.display_name} · {ticket.category_label}</span>
-        <footer><TicketStatus ticket={ticket} /><small>{ticket.assigned_to}</small></footer>
+        <footer><TicketStatus ticket={ticket} /><small>{ticket.assigned_to || teamName}</small></footer>
       </button>
     )
   }
@@ -158,7 +160,7 @@ export function AdminSupportPage() {
               <div className="staff-ticket-controls">
                 <label>{t('support.statusField')}<select value={selected.status} disabled={pending} onChange={(event) => void update({ status: event.target.value })}>{STATUS_VALUES.map((value) => <option key={value} value={value}>{t(`support.statusLabels.${value}`)}</option>)}</select></label>
                 <label>{t('support.priorityField')}<select value={selected.priority} disabled={pending} onChange={(event) => void update({ priority: event.target.value })}>{PRIORITY_VALUES.map((value) => <option key={value} value={value}>{t(`support.priorityLabels.${value}`)}</option>)}</select></label>
-                <Button className="ghost compact" type="button" disabled={pending || selected.assigned_to !== 'Equipe PDL'} onClick={() => void update({ assigned_to: 'me' })}><UserCheck /> {selected.assigned_to === 'Equipe PDL' ? t('support.assign') : selected.assigned_to}</Button>
+                <Button className="ghost compact" type="button" disabled={pending || Boolean(selected.assigned_to)} onClick={() => void update({ assigned_to: 'me' })}><UserCheck /> {selected.assigned_to || t('support.assign')}</Button>
               </div>
               <div className="staff-ticket-context">
                 <span><b>{t('support.contextCategory')}</b>{selected.category_label}</span><span><b>{t('support.contextOpenedAt')}</b>{formatDateTime(selected.created_at, 'short')}</span><span><b>{t('support.contextSla')}</b>{selected.sla_breached ? t('support.slaExpired') : formatDateTime(selected.sla_due_at, 'short')}</span>

@@ -4264,6 +4264,11 @@ html.pdl-panel .character-overview-side {
   min-width: 0;
 }
 
+/* Sem o card de equipamentos (inventário desativado no painel), a ficha ocupa a largura toda. */
+html.pdl-panel .character-overview-grid.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 html.pdl-panel .character-stats > div {
   padding: 12px 13px;
   border: 1px solid color-mix(in srgb, var(--panel-gold) 14%, transparent);

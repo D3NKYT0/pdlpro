@@ -11,9 +11,9 @@ const messages = [
   { id: 'player', body: 'Preciso de ajuda', author_name: 'Jogador', is_staff_reply: false, is_internal: false, created_at: '2026-09-02T12:00:00Z' },
 ]
 it('jogador vê respostas públicas e não recebe notas internas na interface', () => {
-  render(<TicketMessages messages={messages} />)
+  render(<TicketMessages messages={messages} teamName="Equipe Saga Club" />)
   expect(screen.getByText('Resposta pública')).toBeVisible()
-  expect(screen.getByText('Equipe PDL')).toBeVisible()
+  expect(screen.getByText('Equipe Saga Club')).toBeVisible()
   expect(screen.getByText('Jogador')).toBeVisible()
   expect(screen.queryByText('Investigação interna')).not.toBeInTheDocument()
   expect(screen.queryByText('Moderador')).not.toBeInTheDocument()

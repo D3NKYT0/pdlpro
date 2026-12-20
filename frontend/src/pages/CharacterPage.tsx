@@ -60,15 +60,23 @@ export function CharacterPage() {
     enabled: Boolean(login),
   })
   const prices = useQuery({ queryKey: ['service-prices'], queryFn: lineageApi.servicePrices })
+  // Equipamentos e bag vêm da API do inventário: com o módulo desligado ela recusa a consulta.
+  const inventoryOn = resourceOn('inventory')
+  const equipmentCardOn = inventoryOn || resourceOn('accounts-skills')
+  const shortcuts = [
+    { code: 'inventory', to: '/panel/inventory', icon: Package, label: 'inventory' },
+    { code: 'marketplace', to: '/panel/marketplace', icon: Store, label: 'marketplace' },
+    { code: 'game-stores', to: '/stores', icon: Store, label: 'stores' },
+  ].filter((item) => resourceOn(item.code))
   const equipment = useQuery({
     queryKey: ['character-equipment', login, id],
     queryFn: () => inventoryApi.equipment(id, login),
-    enabled: Boolean(login) && Number.isFinite(id) && id > 0,
+    enabled: inventoryOn && Boolean(login) && Number.isFinite(id) && id > 0,
   })
   const bagItems = useQuery({
     queryKey: ['character-bag-items', login, id],
     queryFn: () => inventoryApi.gameItems(id, login),
-    enabled: Boolean(login) && Number.isFinite(id) && id > 0,
+    enabled: inventoryOn && Boolean(login) && Number.isFinite(id) && id > 0,
   })
   const skills = useQuery({
     queryKey: ['character-skills', login, id],
@@ -240,8 +248,9 @@ export function CharacterPage() {
       ) : null}
 
       {char ? (
-        <div className="character-overview-grid">
-          <Card className="character-equipment">
+        <div className={`character-overview-grid${equipmentCardOn ? '' : ' is-single'}`}>
+          {equipmentCardOn ? <Card className="character-equipment">
+            {inventoryOn ? <>
             <div className="account-section-heading">
               <div>
                 <span className="panel-eyebrow">{t('character.equipment.eyebrow')}</span>
@@ -272,13 +281,15 @@ export function CharacterPage() {
               error={bagItems.isError}
             />
 
+            </> : null}
+
             <MicroResource code="accounts-skills"><CharacterSkillsPanel
               key={id}
               skills={skills.data ?? []}
               loading={skills.isLoading}
               error={skills.isError}
             /></MicroResource>
-          </Card>
+          </Card> : null}
 
           <div className="character-overview-side">
             <Card className="character-sheet">
@@ -537,29 +548,25 @@ export function CharacterPage() {
               </Card>
             ) : null}
 
-            <Card className="character-shortcuts">
-              <div className="account-form-title">
-                <MapPin aria-hidden="true" />
-                <div>
-                  <h3>{t('character.services.shortcuts.title')}</h3>
-                  <p>{t('character.services.shortcuts.hint')}</p>
+            {shortcuts.length ? (
+              <Card className="character-shortcuts">
+                <div className="account-form-title">
+                  <MapPin aria-hidden="true" />
+                  <div>
+                    <h3>{t('character.services.shortcuts.title')}</h3>
+                    <p>{t('character.services.shortcuts.hint')}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="character-shortcut-list">
-                <Link className="btn ghost" to="/panel/inventory">
-                  <Package aria-hidden="true" />
-                  {t('character.services.shortcuts.inventory')}
-                </Link>
-                <Link className="btn ghost" to="/panel/marketplace">
-                  <Store aria-hidden="true" />
-                  {t('character.services.shortcuts.marketplace')}
-                </Link>
-                <Link className="btn ghost" to="/stores">
-                  <Store aria-hidden="true" />
-                  {t('character.services.shortcuts.stores')}
-                </Link>
-              </div>
-            </Card>
+                <div className="character-shortcut-list">
+                  {shortcuts.map(({ code, to, icon: Icon, label }) => (
+                    <Link key={code} className="btn ghost" to={to}>
+                      <Icon aria-hidden="true" />
+                      {t(`character.services.shortcuts.${label}`)}
+                    </Link>
+                  ))}
+                </div>
+              </Card>
+            ) : null}
           </div>
           </div>
         </div>

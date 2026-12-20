@@ -119,9 +119,8 @@ class DjangoTicketRepository(ITicketRepository):
             "status": ticket.status,
             "status_label": TicketStatus.labels.get(ticket.status, ticket.status),
             "context": ticket.context,
-            "assigned_to": _name(ticket.assigned_to)
-            if ticket.assigned_to
-            else "Equipe PDL",
+            # Sem responsável: a SPA exibe "Equipe <nome do servidor>" no idioma ativo.
+            "assigned_to": _name(ticket.assigned_to) if ticket.assigned_to else None,
             "created_at": ticket.created_at,
             "updated_at": ticket.updated_at,
             "last_activity_at": ticket.last_activity_at,

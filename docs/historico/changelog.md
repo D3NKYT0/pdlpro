@@ -2,11 +2,18 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 10 de dezembro de 2026
+> **Atualizado:** 20 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [2.10.7] - 2026-12-20
+
+### Corrigido
+
+- A ficha do personagem respeita os módulos desligados no painel. Com **Inventário** desativado, o card de itens equipados, inventário e warehouse some e a API do inventário não é mais consultada, em vez de mostrar erros. Os atalhos (Inventário, Marketplace e Lojas do jogo) seguem cada um o seu módulo, e o card some quando todos estão desligados.
+- O atendimento mostra "Equipe" + o nome do servidor configurado (PT, EN e ES) no lugar de "Equipe PDL", tanto no atendente quanto nas respostas da equipe. A API devolve `assigned_to: null` quando o chamado não tem responsável.
 
 ## [2.10.6] - 2026-12-10
 

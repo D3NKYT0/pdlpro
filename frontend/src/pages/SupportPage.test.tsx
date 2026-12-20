@@ -7,20 +7,22 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import toast from 'react-hot-toast'
-import { ApiError, supportApi } from '../services/api'
+import { ApiError, serverApi, supportApi } from '../services/api'
 import type { ApiSupportTicket } from '../services/types'
 import i18n from '../i18n'
 import { SupportPage } from './SupportPage'
 
 vi.mock('../services/domain/support.service', () => ({ supportApi: { list: vi.fn(), detail: vi.fn(), create: vi.fn(), reply: vi.fn(), action: vi.fn() } }))
+vi.mock('../services/domain/server.service', () => ({ serverApi: { info: vi.fn() } }))
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 let client: QueryClient
 const ticket: ApiSupportTicket = {
-  id: 'ticket', protocol: 'PDL-001', subject: 'Pagamento não chegou', description: 'Fiz um pagamento e não recebi o saldo.', category: 'billing', category_label: 'Pagamento', priority: 'normal', priority_label: 'Normal', status: 'open', status_label: 'Aberto', context: {}, assigned_to: 'Equipe', created_at: '2026-09-02T10:00:00Z', updated_at: '2026-09-02T10:00:00Z', last_activity_at: '2026-09-02T10:00:00Z', first_response_at: null, resolved_at: null, closed_at: null, sla_due_at: '2026-09-03T10:00:00Z', sla_breached: false,
+  id: 'ticket', protocol: 'PDL-001', subject: 'Pagamento não chegou', description: 'Fiz um pagamento e não recebi o saldo.', category: 'billing', category_label: 'Pagamento', priority: 'normal', priority_label: 'Normal', status: 'open', status_label: 'Aberto', context: {}, assigned_to: null, created_at: '2026-09-02T10:00:00Z', updated_at: '2026-09-02T10:00:00Z', last_activity_at: '2026-09-02T10:00:00Z', first_response_at: null, resolved_at: null, closed_at: null, sla_due_at: '2026-09-03T10:00:00Z', sla_breached: false,
   messages: [{ id: 'm1', body: 'Pode enviar o comprovante?', author_name: 'Admin', is_staff_reply: true, is_internal: false, created_at: '2026-09-02T10:00:00Z' }],
 }
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(serverApi.info).mockResolvedValue({ name: 'Saga Club' } as Awaited<ReturnType<typeof serverApi.info>>)
   vi.mocked(supportApi.list).mockResolvedValue({ results: [ticket], summary: { active: 1 } })
   vi.mocked(supportApi.detail).mockResolvedValue(ticket)
   vi.mocked(supportApi.create).mockResolvedValue(ticket)
@@ -39,7 +41,8 @@ it('seleciona chamado e apresenta mensagem da equipe', async () => {
   mount()
   expect(await screen.findByText('Pode enviar o comprovante?')).toBeVisible()
   expect(supportApi.detail).toHaveBeenCalledWith('ticket')
-  expect(screen.getByText('Equipe PDL')).toBeVisible()
+  expect(screen.getByText('Equipe Saga Club')).toBeVisible()
+  expect(screen.getByText('Atendente: Equipe Saga Club')).toBeVisible()
 })
 it.each([false, true])('envia resposta; preserva mensagem quando falha=%s', async fail => {
   if (fail) vi.mocked(supportApi.reply).mockRejectedValue(new ApiError('Falha no envio', 503, 'UNAVAILABLE'))

@@ -1,6 +1,7 @@
 import { MicroResource } from '../components/programs/MicroResource'
 import { Card } from '../components/ui/Card'
 import { TicketMessages } from '../components/support/TicketMessages'
+import { useSupportTeamName } from '../hooks/useSupportTeamName'
 import { apiErrorMessage } from '../lib/errors'
 import { TicketStatus } from '../components/support/TicketStatus'
 import { formatDateTime } from '../lib/formatters'
@@ -35,6 +36,7 @@ const categories = ['technical', 'billing', 'account', 'game', 'bug', 'report', 
 
 export function SupportPage() {
   const { t } = useTranslation('panel')
+  const teamName = useSupportTeamName()
   const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const list = useQuery({ queryKey: ['support-tickets'], queryFn: supportApi.list })
@@ -216,11 +218,11 @@ export function SupportPage() {
             <div className="support-conversation">
               <div className="support-main-head support-conversation-head">
                 <button className="support-mobile-back" type="button" onClick={() => setParams({})}><ArrowLeft /></button>
-                <div><span className="panel-eyebrow">{detail.data.protocol} · {detail.data.category_label}</span><h2>{detail.data.subject}</h2><div className="support-ticket-meta"><TicketStatus ticket={detail.data} /><span><Clock3 /> {t('support.openedAt', { when: formatDateTime(detail.data.created_at, 'short') })}</span><span>{t('support.assignedTo', { name: detail.data.assigned_to })}</span></div></div>
+                <div><span className="panel-eyebrow">{detail.data.protocol} · {detail.data.category_label}</span><h2>{detail.data.subject}</h2><div className="support-ticket-meta"><TicketStatus ticket={detail.data} /><span><Clock3 /> {t('support.openedAt', { when: formatDateTime(detail.data.created_at, 'short') })}</span><span>{t('support.assignedTo', { name: detail.data.assigned_to || teamName })}</span></div></div>
                 <MicroResource code="support-status"><Button className="ghost compact" type="button" disabled={pending} onClick={() => void ticketAction(['closed', 'resolved'].includes(detail.data.status) ? 'reopen' : 'close')}>{['closed', 'resolved'].includes(detail.data.status) ? t('support.reopen') : t('support.closeTicket')}</Button></MicroResource>
               </div>
               {detail.data.status === 'waiting_user' ? <div className="support-action-banner"><CircleAlert /><div><strong>{t('support.waitingTitle')}</strong><span>{t('support.waitingText')}</span></div></div> : null}
-              <TicketMessages messages={detail.data.messages ?? []} />
+              <TicketMessages messages={detail.data.messages ?? []} teamName={teamName} />
               {!['closed', 'resolved'].includes(detail.data.status) ? (
                 <MicroResource code="support-reply"><form className="support-reply" onSubmit={submitReply}><label><span>{t('support.replyLabel')}</span><textarea value={reply} onChange={(event) => setReply(event.target.value)} rows={3} placeholder={t('support.replyPlaceholder')} required /></label><Button type="submit" disabled={pending || !reply.trim()}><Send /> {pending ? t('support.sending') : t('support.send')}</Button></form></MicroResource>
               ) : <div className="support-closed-note"><CheckCircle2 /><div><strong>{t('support.closedTitle')}</strong><span>{t('support.closedText')}</span></div></div>}

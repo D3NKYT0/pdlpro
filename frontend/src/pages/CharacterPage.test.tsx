@@ -339,3 +339,23 @@ it.each([
   expect(screen.queryByText(new RegExp(hint))).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Alterar nickname' })).toBeVisible()
 })
+
+it('esconde equipamentos e bag sem consultar o inventário quando o módulo está desligado', async () => {
+  mount(['inventory'])
+  expect(await screen.findByRole('heading', { name: 'Hero', level: 1 })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Itens equipados' })).not.toBeInTheDocument()
+  expect(inventoryApi.equipment).not.toHaveBeenCalled()
+  expect(inventoryApi.gameItems).not.toHaveBeenCalled()
+  expect(screen.queryByRole('link', { name: 'Inventário' })).not.toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Marketplace' })).toBeVisible()
+})
+it('atalhos seguem os módulos ativos e somem quando todos estão desligados', async () => {
+  mount(['marketplace', 'game-stores'])
+  expect(await screen.findByRole('link', { name: 'Inventário' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Marketplace' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Lojas do jogo' })).not.toBeInTheDocument()
+  cleanup()
+  mount(['inventory', 'marketplace', 'game-stores'])
+  expect(await screen.findByRole('heading', { name: 'Hero', level: 1 })).toBeVisible()
+  expect(screen.queryByRole('heading', { name: 'Atalhos' })).not.toBeInTheDocument()
+})
