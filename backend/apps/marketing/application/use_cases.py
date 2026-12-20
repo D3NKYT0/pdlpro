@@ -24,6 +24,7 @@ from apps.marketing.domain.entities import (
     AttributionTouch,
     BrowserContext,
     ConversionEvent,
+    QueuedConversion,
     TrackResult,
 )
 from apps.marketing.domain.hashing import (
@@ -147,7 +148,7 @@ class TrackBrowserEventUseCase:
         with self._unit_of_work:
             if data.user_id:
                 self._profiles.save_context(data.user_id, consent=True, context=context)
-            queued = self._outbox.enqueue(event)
+            queued = self._outbox.enqueue(event, self._settings.config().pixel_ids)
         if queued:
             self._dispatcher.schedule_flush()
         return TrackResult(queued=queued, reason="" if queued else "duplicate", event_id=data.event_id)
@@ -200,7 +201,7 @@ class TrackServerEventUseCase:
             custom_data=dict(data.custom_data),
         )
         with self._unit_of_work:
-            queued = self._outbox.enqueue(event)
+            queued = self._outbox.enqueue(event, self._settings.config().pixel_ids)
         if queued:
             self._dispatcher.schedule_flush()
         return TrackResult(queued=queued, reason="" if queued else "duplicate", event_id=data.event_id)
@@ -257,10 +258,12 @@ class FlushResult:
 
 
 class FlushConversionsUseCase:
-    """Envia a fila pendente à Graph API em lote.
+    """Envia a fila pendente à Graph API em lote, um pedido por pixel com o token dele.
 
     Sucesso marca como enviado; falha transitória volta para a fila até ``MAX_ATTEMPTS``; erro
-    definitivo (token inválido, payload recusado) marca como falha final para não insistir.
+    definitivo (token inválido, payload recusado) marca como falha final para não insistir. Um
+    pixel com erro não atrasa os outros. Eventos de um pixel retirado da configuração viram
+    falha final.
     """
 
     def __init__(
@@ -280,14 +283,25 @@ class FlushConversionsUseCase:
         batch = self._outbox.claim_pending(min(max(limit, 1), MAX_BATCH), MAX_ATTEMPTS)
         if not batch:
             return FlushResult()
-        result = self._gateway.send(config, [item.payload for item in batch])
-        ids = [item.id for item in batch]
-        if result.ok:
-            self._outbox.mark_sent(ids)
-            return FlushResult(sent=len(ids))
-        final = not result.retryable
-        self._outbox.mark_failed(ids, result.error, final=final)
-        return FlushResult(failed=len(ids))
+        groups: dict[str, list[QueuedConversion]] = {}
+        for item in batch:
+            groups.setdefault(item.pixel_id, []).append(item)
+        sent = failed = 0
+        for pixel_id, items in groups.items():
+            ids = [item.id for item in items]
+            pixel = config.pixel(pixel_id)
+            if pixel is None:
+                self._outbox.mark_failed(ids, "pixel_not_configured", final=True)
+                failed += len(ids)
+                continue
+            result = self._gateway.send(config, pixel, [item.payload for item in items])
+            if result.ok:
+                self._outbox.mark_sent(ids)
+                sent += len(ids)
+            else:
+                self._outbox.mark_failed(ids, result.error, final=not result.retryable)
+                failed += len(ids)
+        return FlushResult(sent=sent, failed=failed)
 
 
 class PurgeSentConversionsUseCase:

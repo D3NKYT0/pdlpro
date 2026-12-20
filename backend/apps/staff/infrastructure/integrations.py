@@ -14,6 +14,7 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from apps.marketing.domain.pixels import split_values
 from apps.server.application.site_identity import current_project_display_name
 from apps.server.domain.repositories import IIndexConfigRepository
 from apps.server.domain.site_metadata import IPackagedSiteMetadata
@@ -557,8 +558,18 @@ class DjangoIntegrationProbe(IIntegrationProbe):
             "tiktok_pixel_id": tiktok,
         }
 
+        meta_ids = split_values(meta)
+        capi_tokens = split_values(capi_token)
+        details["meta_pixel_count"] = len(meta_ids)
+        details["meta_capi_token_count"] = len(capi_tokens)
         if capi_token and not meta:
             return ProbeResult(False, _("A Conversions API exige o VITE_META_PIXEL_ID."), details)
+        if len(capi_tokens) > 1 and len(capi_tokens) != len(meta_ids):
+            return ProbeResult(
+                False,
+                _("Informe um token para todos os pixels ou um token por pixel, na mesma ordem dos Pixel IDs."),
+                details,
+            )
 
         configured_count = sum(1 for v in (gtag, google_ads, gtm, meta, tiktok) if v)
         if configured_count == 0:
@@ -573,8 +584,12 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         if gtm and not gtm.startswith("GTM-"):
             return ProbeResult(False, _("VITE_GTM_ID deve iniciar com GTM- (ex: GTM-XXXXXXX)."), details)
 
-        if meta and not meta.isdigit():
-            return ProbeResult(False, _("VITE_META_PIXEL_ID deve conter apenas números."), details)
+        if meta and (not meta_ids or any(not item.isdigit() for item in meta_ids)):
+            return ProbeResult(
+                False,
+                _("VITE_META_PIXEL_ID deve conter apenas números (vários pixels separados por vírgula)."),
+                details,
+            )
 
         return ProbeResult(
             True,

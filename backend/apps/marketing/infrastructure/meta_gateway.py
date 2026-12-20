@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from apps.marketing.domain.entities import DeliveryResult, MetaConfig
+from apps.marketing.domain.entities import DeliveryResult, MetaConfig, MetaPixel
 from apps.marketing.domain.repositories import IMetaConversionsGateway
 
 logger = logging.getLogger(__name__)
@@ -36,13 +36,13 @@ def _error_summary(body: bytes) -> tuple[str, int | None]:
 class UrllibMetaConversionsGateway(IMetaConversionsGateway):
     """Envia um lote de eventos e classifica a falha em transitória ou definitiva."""
 
-    def send(self, config: MetaConfig, events: Sequence[dict]) -> DeliveryResult:
+    def send(self, config: MetaConfig, pixel: MetaPixel, events: Sequence[dict]) -> DeliveryResult:
         if not events:
             return DeliveryResult(ok=True)
-        body: dict = {"data": list(events), "access_token": config.access_token}
+        body: dict = {"data": list(events), "access_token": pixel.access_token}
         if config.test_event_code:
             body["test_event_code"] = config.test_event_code
-        url = f"{GRAPH_HOST}/{config.api_version}/{config.pixel_id}/events"
+        url = f"{GRAPH_HOST}/{config.api_version}/{pixel.pixel_id}/events"
         request = Request(
             url,
             data=json.dumps(body, separators=(",", ":")).encode("utf-8"),
@@ -56,7 +56,9 @@ class UrllibMetaConversionsGateway(IMetaConversionsGateway):
             raw = exc.read(MAX_BODY_BYTES) if exc.fp else b""
             summary, code = _error_summary(raw)
             retryable = exc.code >= 500 or exc.code == 429 or code in RETRYABLE_ERROR_CODES
-            logger.warning("Conversions API recusou o lote (HTTP %s): %s", exc.code, summary)
+            logger.warning(
+                "Conversions API recusou o lote do pixel %s (HTTP %s): %s", pixel.pixel_id, exc.code, summary
+            )
             return DeliveryResult(ok=False, error=f"HTTP {exc.code} {summary}", retryable=retryable)
         except (URLError, TimeoutError, OSError) as exc:
             logger.warning("Conversions API indisponível: %s", type(exc).__name__)

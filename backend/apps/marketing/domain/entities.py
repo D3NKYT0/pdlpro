@@ -53,18 +53,37 @@ ATTRIBUTION_FIELDS: tuple[str, ...] = (
 
 
 @dataclass(frozen=True, slots=True)
-class MetaConfig:
-    """Configuração efetiva da Conversions API. ``enabled`` exige pixel e token."""
+class MetaPixel:
+    """Um pixel de destino da Conversions API e o token que pode escrever nele."""
 
-    pixel_id: str = ""
-    access_token: str = ""
+    pixel_id: str
+    access_token: str
+
+
+@dataclass(frozen=True, slots=True)
+class MetaConfig:
+    """Configuração efetiva da Conversions API.
+
+    ``pixels`` lista todos os destinos: cada evento é entregue a cada pixel, com o mesmo
+    ``event_id``. Serve para um pixel novo receber o mesmo volume que um pixel já treinado.
+    ``enabled`` exige ao menos um pixel com token.
+    """
+
+    pixels: tuple[MetaPixel, ...] = ()
     test_event_code: str = ""
     api_version: str = "v26.0"
     timeout: float = 5.0
 
     @property
     def enabled(self) -> bool:
-        return bool(self.pixel_id and self.access_token)
+        return bool(self.pixels)
+
+    @property
+    def pixel_ids(self) -> tuple[str, ...]:
+        return tuple(pixel.pixel_id for pixel in self.pixels)
+
+    def pixel(self, pixel_id: str) -> MetaPixel | None:
+        return next((pixel for pixel in self.pixels if pixel.pixel_id == pixel_id), None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -164,11 +183,12 @@ class ConversionEvent:
 
 @dataclass(frozen=True, slots=True)
 class QueuedConversion:
-    """Evento persistido na fila de saída, com o número de tentativas já feitas."""
+    """Evento persistido na fila de saída para um pixel, com as tentativas já feitas."""
 
     id: UUID
     payload: dict[str, Any]
     attempts: int = 0
+    pixel_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -23,6 +23,7 @@ from apps.marketing.domain.entities import (
     QueuedConversion,
     UserIdentity,
 )
+from apps.marketing.domain.pixels import pair_pixels
 from apps.marketing.domain.repositories import (
     IConversionOutbox,
     IIdentityReader,
@@ -44,8 +45,9 @@ def _text(name: str) -> str:
 class DjangoMetaSettings(IMetaSettings):
     """Lê ``VITE_META_PIXEL_ID``, ``META_CAPI_ACCESS_TOKEN`` e ``META_CAPI_TEST_EVENT_CODE``.
 
-    Os valores salvos em Admin → Integrações → Analytics sobrepõem o ``.env`` em tempo de
-    execução, por isso a leitura é feita a cada chamada.
+    Os dois primeiros aceitam vários valores separados por vírgula: um token para todos os
+    pixels ou um token por pixel, na mesma ordem. Os valores salvos em Admin → Integrações →
+    Analytics sobrepõem o ``.env`` em tempo de execução, por isso a leitura é feita a cada chamada.
     """
 
     def config(self) -> MetaConfig:
@@ -53,9 +55,9 @@ class DjangoMetaSettings(IMetaSettings):
             timeout = float(getattr(settings, "META_CAPI_TIMEOUT", 5) or 5)
         except (TypeError, ValueError):
             timeout = 5.0
+        pixels, _error = pair_pixels(_text("VITE_META_PIXEL_ID"), _text("META_CAPI_ACCESS_TOKEN"))
         return MetaConfig(
-            pixel_id=_text("VITE_META_PIXEL_ID"),
-            access_token=_text("META_CAPI_ACCESS_TOKEN"),
+            pixels=pixels,
             test_event_code=_text("META_CAPI_TEST_EVENT_CODE"),
             api_version=_text("META_GRAPH_API_VERSION") or DEFAULT_API_VERSION,
             timeout=min(max(timeout, 1.0), 30.0),
@@ -157,21 +159,31 @@ class DjangoMarketingProfileRepository(IMarketingProfileRepository):
 
 
 class DjangoConversionOutbox(IConversionOutbox):
-    """Fila em ``ConversionEventOutbox``; a restrição única impede o mesmo evento duas vezes."""
+    """Fila em ``ConversionEventOutbox``; a restrição única impede o mesmo evento duas vezes por pixel."""
 
-    def enqueue(self, event: ConversionEvent) -> bool:
-        if ConversionEventOutbox.objects.filter(event_name=event.event_name, event_id=event.event_id).exists():
-            return False
-        try:
-            with transaction.atomic():
-                ConversionEventOutbox.objects.create(
-                    event_name=event.event_name,
-                    event_id=event.event_id,
-                    payload=event.to_meta_payload(),
-                )
-        except IntegrityError:
-            return False
-        return True
+    def enqueue(self, event: ConversionEvent, pixel_ids: Sequence[str]) -> bool:
+        payload = event.to_meta_payload()
+        existing = set(
+            ConversionEventOutbox.objects.filter(
+                pixel_id__in=list(pixel_ids), event_name=event.event_name, event_id=event.event_id
+            ).values_list("pixel_id", flat=True)
+        )
+        created = False
+        for pixel_id in pixel_ids:
+            if pixel_id in existing:
+                continue
+            try:
+                with transaction.atomic():
+                    ConversionEventOutbox.objects.create(
+                        pixel_id=pixel_id,
+                        event_name=event.event_name,
+                        event_id=event.event_id,
+                        payload=payload,
+                    )
+            except IntegrityError:
+                continue
+            created = True
+        return created
 
     def claim_pending(self, limit: int, max_attempts: int) -> list[QueuedConversion]:
         with transaction.atomic():
@@ -184,7 +196,10 @@ class DjangoConversionOutbox(IConversionOutbox):
                 ConversionEventOutbox.objects.filter(seq_id__in=[row.seq_id for row in rows]).update(
                     attempts=F("attempts") + 1
                 )
-        return [QueuedConversion(id=row.id, payload=row.payload, attempts=row.attempts + 1) for row in rows]
+        return [
+            QueuedConversion(id=row.id, payload=row.payload, attempts=row.attempts + 1, pixel_id=row.pixel_id)
+            for row in rows
+        ]
 
     def mark_sent(self, ids: Sequence[UUID]) -> None:
         ConversionEventOutbox.objects.filter(id__in=list(ids)).update(

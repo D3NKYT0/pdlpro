@@ -13,6 +13,7 @@ from apps.marketing.domain.entities import (
     DeliveryResult,
     MarketingProfile,
     MetaConfig,
+    MetaPixel,
     QueuedConversion,
     UserIdentity,
 )
@@ -60,8 +61,11 @@ class IConversionOutbox(ABC):
     """Fila de saída persistida: o evento sobrevive a falhas de rede e é reenviado."""
 
     @abstractmethod
-    def enqueue(self, event: ConversionEvent) -> bool:
-        """Grava o evento; devolve False se o mesmo ``event_name``+``event_id`` já existe."""
+    def enqueue(self, event: ConversionEvent, pixel_ids: Sequence[str]) -> bool:
+        """Grava uma cópia do evento por pixel.
+
+        Devolve False quando todos os pixels já tinham o mesmo ``event_name``+``event_id``.
+        """
 
         raise NotImplementedError
 
@@ -75,6 +79,8 @@ class IConversionOutbox(ABC):
 
     @abstractmethod
     def mark_failed(self, ids: Sequence[UUID], error: str, *, final: bool) -> None:
+        """Registra a falha; ``final`` encerra as tentativas daqueles registros."""
+
         raise NotImplementedError
 
     @abstractmethod
@@ -86,7 +92,7 @@ class IMetaConversionsGateway(ABC):
     """Fronteira HTTP com a Graph API (``POST /{pixel_id}/events``)."""
 
     @abstractmethod
-    def send(self, config: MetaConfig, events: Sequence[dict]) -> DeliveryResult:
+    def send(self, config: MetaConfig, pixel: MetaPixel, events: Sequence[dict]) -> DeliveryResult:
         raise NotImplementedError
 
 

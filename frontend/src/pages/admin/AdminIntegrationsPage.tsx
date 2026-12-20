@@ -1023,7 +1023,7 @@ export function AdminIntegrationsPage() {
               >
                 <div className="admin-integrations-stack">
                   <div className="account-form-fields">
-                    {renderText('VITE_META_PIXEL_ID', 'text', 'Ex: 123456789012345')}
+                    {renderText('VITE_META_PIXEL_ID', 'text', 'Ex: 123456789012345, 987654321098765')}
                     {renderText('VITE_TIKTOK_PIXEL_ID', 'text', 'Ex: CXXXXXXXXXXXXXXX')}
                   </div>
                 </div>

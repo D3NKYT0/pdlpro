@@ -500,3 +500,115 @@ def test_celery_task_flushes_and_purges(client, graph):
 
     assert result == {"sent": 1, "failed": 0, "skipped": "", "purged": 1}
     assert not ConversionEventOutbox.objects.filter(event_id="pv.old-000001").exists()
+
+
+# --- Vários pixels (pixel treinado alimentando um pixel novo) -----------------------------
+
+TWO_PIXELS = override_settings(
+    VITE_META_PIXEL_ID="111111111111111, 222222222222222",
+    META_CAPI_ACCESS_TOKEN="EAAB-shared-token",
+    META_CAPI_TEST_EVENT_CODE="",
+    META_CAPI_DELIVERY="queue",
+)
+
+
+@pytest.mark.django_db
+def test_each_event_is_queued_once_per_pixel(client):
+    with TWO_PIXELS:
+        response = client.post(EVENTS, _event(), format="json")
+        again = client.post(EVENTS, _event(), format="json")
+
+    assert response.json()["queued"] is True
+    assert again.json()["reason"] == "duplicate"
+    rows = ConversionEventOutbox.objects.order_by("pixel_id")
+    assert [row.pixel_id for row in rows] == ["111111111111111", "222222222222222"]
+    assert {row.event_id for row in rows} == {"pv.0b6c3b0e-1111"}
+
+
+@pytest.mark.django_db
+def test_flush_sends_one_request_per_pixel_with_same_event_id(client, graph):
+    with TWO_PIXELS:
+        client.post(EVENTS, _event(), format="json")
+        result = _flush()
+
+    assert result.sent == 2
+    urls = sorted(call["url"] for call in graph.calls)
+    assert urls == [
+        "https://graph.facebook.com/v26.0/111111111111111/events",
+        "https://graph.facebook.com/v26.0/222222222222222/events",
+    ]
+    assert {call["body"]["access_token"] for call in graph.calls} == {"EAAB-shared-token"}
+    assert {call["body"]["data"][0]["event_id"] for call in graph.calls} == {"pv.0b6c3b0e-1111"}
+    assert all("test_event_code" not in call["body"] for call in graph.calls)
+
+
+@pytest.mark.django_db
+def test_tokens_are_paired_by_position(client, graph):
+    with override_settings(
+        VITE_META_PIXEL_ID="111111111111111,222222222222222",
+        META_CAPI_ACCESS_TOKEN="EAAB-token-a,EAAB-token-b",
+        META_CAPI_DELIVERY="queue",
+    ):
+        client.post(EVENTS, _event(), format="json")
+        _flush()
+
+    tokens = {call["url"].split("/")[-2]: call["body"]["access_token"] for call in graph.calls}
+    assert tokens == {"111111111111111": "EAAB-token-a", "222222222222222": "EAAB-token-b"}
+
+
+@pytest.mark.django_db
+def test_mismatched_token_count_disables_the_api(client):
+    with override_settings(
+        VITE_META_PIXEL_ID="111111111111111,222222222222222,333333333333333",
+        META_CAPI_ACCESS_TOKEN="EAAB-token-a,EAAB-token-b",
+        META_CAPI_DELIVERY="queue",
+    ):
+        response = client.post(EVENTS, _event(), format="json")
+
+    assert response.json()["reason"] == "disabled"
+    assert ConversionEventOutbox.objects.count() == 0
+
+
+@pytest.mark.django_db
+def test_failure_on_one_pixel_does_not_block_the_other(client, monkeypatch):
+    calls = []
+
+    def fake_urlopen(request, timeout=None):
+        calls.append(request.full_url)
+        if "222222222222222" in request.full_url:
+            payload = json.dumps({"error": {"code": 190, "message": "Invalid OAuth access token"}}).encode()
+            raise HTTPError(request.full_url, 400, "error", Message(), BytesIO(payload))
+        return _Response(json.dumps({"events_received": 1}).encode())
+
+    monkeypatch.setattr(meta_gateway, "urlopen", fake_urlopen)
+    with TWO_PIXELS:
+        client.post(EVENTS, _event(), format="json")
+        result = _flush()
+
+    assert (result.sent, result.failed) == (1, 1)
+    status = dict(ConversionEventOutbox.objects.values_list("pixel_id", "status"))
+    assert status == {"111111111111111": "sent", "222222222222222": "failed"}
+
+
+@pytest.mark.django_db
+def test_events_for_a_removed_pixel_stop_retrying(client, graph):
+    with TWO_PIXELS:
+        client.post(EVENTS, _event(), format="json")
+    with META_ON:  # configuração passou a ter só o pixel 123456789012345
+        result = _flush()
+
+    assert result.failed == 2
+    assert graph.calls == []
+    assert set(ConversionEventOutbox.objects.values_list("status", flat=True)) == {"failed"}
+    assert set(ConversionEventOutbox.objects.values_list("last_error", flat=True)) == {"pixel_not_configured"}
+
+
+@pytest.mark.django_db
+def test_server_purchase_goes_to_every_pixel(client, user):
+    client.force_authenticate(user)
+    with TWO_PIXELS:
+        client.post(STATE, {"marketing_consent": True, "fbp": FBP}, format="json")
+        _publish(HookNames.PAYMENT_SETTLED, _settled(user))
+
+    rows = ConversionEventOutbox.objects.filter(event_name="Purchase")
+    assert sorted(rows.values_list("pixel_id", flat=True)) == ["111111111111111", "222222222222222"]

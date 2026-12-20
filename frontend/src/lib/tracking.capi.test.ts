@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   initTracking,
   newEventId,
+  parseMetaPixelIds,
   readCookie,
   resetTrackingForTesting,
   setMetaServerRelay,
@@ -152,5 +153,41 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
     document.cookie = '_fbc=fb.1.1700000000000.Abc; path=/'
     expect(readCookie('_fbc')).toBe('fb.1.1700000000000.Abc')
     expect(readCookie('_missing')).toBe('')
+  })
+
+  it('parses several pixel ids without duplicates', () => {
+    expect(parseMetaPixelIds(' 111111111111111, 222222222222222;111111111111111\n<script>')).toEqual([
+      '111111111111111',
+      '222222222222222',
+    ])
+    expect(parseMetaPixelIds(undefined)).toEqual([])
+  })
+
+  it('initializes every configured pixel once and fires one event to all of them', () => {
+    resetTrackingForTesting()
+    delete (window as any).fbq
+    initTracking({ VITE_META_PIXEL_ID: '111111111111111,222222222222222' })
+    const fbq = window.fbq as any
+    const queued = () => (fbq.queue as unknown[][]).map((args) => Array.from(args))
+    setMetaServerRelay(relay)
+
+    expect(queued().filter((args) => args[0] === 'init')).toEqual([
+      ['init', '111111111111111'],
+      ['init', '222222222222222'],
+    ])
+
+    trackDownload('Client')
+    const downloads = queued().filter((args) => args[1] === 'DownloadClient')
+    expect(downloads).toHaveLength(1)
+    expect(relay).toHaveBeenCalledTimes(1)
+    expect(relay.mock.calls[0][0].event_id).toBe((downloads[0][3] as { eventID: string }).eventID)
+
+    // Reconfigurar com um pixel a mais inicia só o novo.
+    initTracking({ VITE_META_PIXEL_ID: '111111111111111,222222222222222,333333333333333' })
+    expect(queued().filter((args) => args[0] === 'init').map((args) => args[1])).toEqual([
+      '111111111111111',
+      '222222222222222',
+      '333333333333333',
+    ])
   })
 })

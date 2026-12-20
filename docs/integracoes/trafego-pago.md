@@ -207,13 +207,32 @@ com o mesmo `event_id`, e a Meta deduplica as duas cópias.
 
 | Variável | Padrão | Uso |
 | --- | --- | --- |
-| `META_CAPI_ACCESS_TOKEN` | vazio | Liga a Conversions API (exige `VITE_META_PIXEL_ID`) |
+| `META_CAPI_ACCESS_TOKEN` | vazio | Liga a Conversions API (exige `VITE_META_PIXEL_ID`). Um token para todos os pixels ou um por pixel, separados por vírgula |
 | `META_CAPI_TEST_EVENT_CODE` | vazio | Envia os eventos para "Testar eventos" |
 | `META_CAPI_DELIVERY` | `thread` | `thread`: envia após o commit numa thread do processo, sem Redis. `inline`: envia na própria requisição. `queue`: só grava; envio por `flush_meta_events` |
 | `META_GRAPH_API_VERSION` | `v26.0` | Versão da Graph API |
 | `META_CAPI_TIMEOUT` | `5` | Tempo limite (s) de cada lote |
 | `THROTTLE_TRACKING_EVENT` | `120/min` | Limite de eventos por IP/usuário |
 | `META_CAPI_FLUSH_ENABLED` | `true` | Agenda `apps.marketing.tasks.flush_meta_events` no Celery beat (a cada minuto) |
+
+### Vários pixels (pixel treinado alimentando um pixel novo)
+
+A Meta não transfere o aprendizado de um pixel para outro. O que dá para fazer é mandar os
+mesmos eventos para os dois ao mesmo tempo: o pixel novo passa a receber todo o volume e
+treina mais rápido, mas não herda o histórico.
+
+- Em **Meta Pixel ID**, separe os IDs por vírgula: `111111111111111, 222222222222222`.
+  O navegador inicia todos e cada `fbq('track', …)` vai para todos, com o mesmo `eventID`.
+- Em **token da Conversions API**, use **um token** (de um usuário do sistema com acesso aos
+  dois pixels) ou **um token por pixel, na mesma ordem** dos IDs. Quantidades diferentes
+  desligam a Conversions API e o **Testar conexão** acusa o erro.
+- A fila grava uma cópia do evento por pixel e envia um lote por pixel. Falha num pixel não
+  atrasa o outro. Eventos de um pixel retirado da configuração viram falha final
+  (`pixel_not_configured`). No admin, a fila tem filtro por pixel.
+- O `META_CAPI_TEST_EVENT_CODE` vale para todos os pixels; valide um de cada vez em
+  "Testar eventos".
+- Alternativa sem código: compartilhar o pixel treinado com a conta de anúncios do cliente no
+  Business Manager e usar os públicos e lookalikes dele.
 
 ### Como funciona
 

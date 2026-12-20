@@ -32,10 +32,10 @@ class MarketingProfileAdmin(PDLModelAdmin):
 class ConversionEventOutboxAdmin(PDLModelAdmin):
     """Auditoria da fila da Conversions API: o que foi enviado, o que falhou e por quê."""
 
-    list_display = ("event_name", "event_id", "status", "attempts", "last_error", "created_at", "sent_at")
-    list_filter = ("status", "event_name")
+    list_display = ("pixel_id", "event_name", "event_id", "status", "attempts", "last_error", "created_at", "sent_at")
+    list_filter = ("status", "event_name", "pixel_id")
     search_fields = ("event_id",)
-    readonly_fields = ("event_name", "event_id", "payload", "status", "attempts", "last_error", "sent_at")
+    readonly_fields = ("pixel_id", "event_name", "event_id", "payload", "status", "attempts", "last_error", "sent_at")
 
     def has_add_permission(self, request):
         return False

@@ -5466,8 +5466,16 @@ msgid "A Conversions API exige o VITE_META_PIXEL_ID."
 msgstr "La Conversions API requiere VITE_META_PIXEL_ID."
 
 #: apps/marketing
-msgid "VITE_META_PIXEL_ID deve conter apenas números."
-msgstr "VITE_META_PIXEL_ID debe contener solo números."
+msgid "VITE_META_PIXEL_ID deve conter apenas números (vários pixels separados por vírgula)."
+msgstr "VITE_META_PIXEL_ID debe contener solo números (varios píxeles separados por comas)."
+
+#: apps/marketing
+msgid "Pixel"
+msgstr "Píxel"
+
+#: apps/marketing
+msgid "Informe um token para todos os pixels ou um token por pixel, na mesma ordem dos Pixel IDs."
+msgstr "Indica un token para todos los píxeles o un token por píxel, en el mismo orden que los Pixel IDs."
 
 #: apps/marketing
 msgid "Meta Conversions API: cópia servidor dos eventos do Pixel com deduplicação por event_id, consentimento de marketing e origem (UTMs) da conta do jogador."

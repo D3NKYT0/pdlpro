@@ -123,6 +123,15 @@ export function metaBrowserSignals(path?: string): Pick<MetaServerEvent, 'event_
   }
 }
 
+/** IDs de pixel da Meta: aceita vários separados por vírgula, ponto e vírgula ou espaço. */
+export function parseMetaPixelIds(value?: string): string[] {
+  const ids: string[] = []
+  for (const item of String(value || '').split(/[\s,;]+/)) {
+    if (/^[A-Za-z0-9_-]{1,40}$/.test(item) && !ids.includes(item)) ids.push(item)
+  }
+  return ids
+}
+
 function metaReady(consented?: boolean): boolean {
   return Boolean((consented ?? hasMarketingConsent()) && activeConfig?.metaPixelId && typeof window !== 'undefined' && typeof window.fbq === 'function')
 }
@@ -381,9 +390,12 @@ function loadMarketingPixels(config: TrackingConfig) {
       } else {
         window.fbq('consent', 'revoke')
       }
-      if (!initializedMetaIds.has(config.metaPixelId)) {
-        window.fbq('init', config.metaPixelId)
-        initializedMetaIds.add(config.metaPixelId)
+      // Vários pixels: cada `fbq('track', …)` sem ID vai para todos os pixels iniciados,
+      // com o mesmo eventID. Assim um pixel novo recebe o volume de um pixel já treinado.
+      for (const pixelId of parseMetaPixelIds(config.metaPixelId)) {
+        if (initializedMetaIds.has(pixelId)) continue
+        window.fbq('init', pixelId)
+        initializedMetaIds.add(pixelId)
       }
     }
   }

@@ -99,3 +99,20 @@ def test_custom_data_is_whitelisted_and_bounded():
     assert sanitize_custom_data({"value": 10**9}) == {}
     assert sanitize_custom_data({"value": 10}) == {"value": 10.0, "currency": "BRL"}
     assert sanitize_custom_data({"currency": "real"}) == {}
+
+
+def test_pixel_ids_and_tokens_are_parsed_and_paired():
+    from apps.marketing.domain.entities import MetaPixel
+    from apps.marketing.domain.pixels import pair_pixels, parse_pixel_ids
+
+    assert parse_pixel_ids(" 111111111111111 ;222222222222222\n111111111111111, abc ") == [
+        "111111111111111",
+        "222222222222222",
+    ]
+    pixels, error = pair_pixels("111111111111111,222222222222222", "tok")
+    assert error == ""
+    assert pixels == (MetaPixel("111111111111111", "tok"), MetaPixel("222222222222222", "tok"))
+    assert pair_pixels("111111111111111,222222222222222", "a,b")[0][1] == MetaPixel("222222222222222", "b")
+    assert pair_pixels("111111111111111", "a,b") == ((), "tokens_mismatch")
+    assert pair_pixels("", "tok") == ((), "")
+    assert pair_pixels("111111111111111", "") == ((), "")

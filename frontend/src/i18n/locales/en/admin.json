@@ -1476,7 +1476,7 @@
       "pixelsHint": "Numeric pixel IDs for tracking paid media ad campaigns on Facebook, Instagram, and TikTok.",
       "capiEyebrow": "Server",
       "capiTitle": "Meta Conversions API",
-      "capiHint": "Also sends Pixel events from the server, with hashed email and name, so data is not lost to ad blockers or iOS. Generate the token in Meta Events Manager. Use the test code only while validating in Test events and clear it afterwards."
+      "capiHint": "Also sends Pixel events from the server, with hashed email and name, so data is not lost to ad blockers or iOS. Generate the token in Meta Events Manager. Use the test code only while validating in Test events and clear it afterwards. Several pixels: separate the Pixel IDs with commas and use one token for all or one token per pixel, in the same order. Every event goes to all pixels."
     },
     "denkynho": {
       "eyebrow": "Assistant",

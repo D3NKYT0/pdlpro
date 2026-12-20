@@ -653,3 +653,23 @@ def test_meta_capi_token_is_secret_and_probe_requires_pixel(api, superuser, host
     probe = api.post(reverse("staff-integrations-test", kwargs={"section": "analytics"}), {}, format="json")
     assert probe.json()["ok"] is True
     assert probe.json()["details"]["meta_capi_test_mode"] is True
+
+
+@pytest.mark.django_db
+def test_meta_probe_accepts_several_pixels_and_checks_token_pairing(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    probe_url = reverse("staff-integrations-test", kwargs={"section": "analytics"})
+    api.patch(
+        endpoint,
+        {"VITE_META_PIXEL_ID": "111111111111111, 222222222222222", "META_CAPI_ACCESS_TOKEN": "tok-a,tok-b,tok-c"},
+        format="json",
+    )
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is False
+    assert probe["details"]["meta_pixel_count"] == 2
+    assert probe["details"]["meta_capi_token_count"] == 3
+
+    api.patch(endpoint, {"META_CAPI_ACCESS_TOKEN": "tok-shared"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is True

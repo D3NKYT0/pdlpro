@@ -38,7 +38,7 @@ class MarketingProfile(BaseModel):
 
 
 class ConversionEventOutbox(BaseModel):
-    """Fila de saída dos eventos da Conversions API (um registro por ``event_name`` + ``event_id``).
+    """Fila de saída da Conversions API: um registro por pixel + ``event_name`` + ``event_id``.
 
     ``payload`` já está no formato da Graph API, com dados pessoais em hash SHA-256. A fila
     permite reenviar falhas de rede e auditar o que foi entregue.
@@ -49,6 +49,7 @@ class ConversionEventOutbox(BaseModel):
         SENT = "sent", _("Enviado")
         FAILED = "failed", _("Falhou")
 
+    pixel_id = models.CharField(_("Pixel"), max_length=20, db_index=True, default="")
     event_name = models.CharField(_("Evento"), max_length=50, db_index=True)
     event_id = models.CharField(_("ID do evento"), max_length=100)
     payload = models.JSONField(default=dict)
@@ -63,8 +64,10 @@ class ConversionEventOutbox(BaseModel):
         verbose_name = _("Evento da Conversions API")
         verbose_name_plural = _("Eventos da Conversions API")
         constraints = [
-            models.UniqueConstraint(fields=["event_name", "event_id"], name="marketing_outbox_unique_event"),
+            models.UniqueConstraint(
+                fields=["pixel_id", "event_name", "event_id"], name="marketing_outbox_unique_event"
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.event_name} {self.event_id}"
+        return f"{self.pixel_id} {self.event_name} {self.event_id}"
