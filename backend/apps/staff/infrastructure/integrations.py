@@ -141,6 +141,31 @@ def _reset_lineage_engine() -> None:
         pass
 
 
+def _sync_lineage_gateway() -> None:
+    """Recompõe o container quando o painel liga/desliga o banco do jogo ou troca o módulo.
+
+    O ServerProvider escolhe o gateway (MySQL ou nulo) e o catálogo de queries ao compor o
+    container. Sem recompor, um banco ativado só pelo painel continuaria no gateway nulo até
+    alguém editar o .env. Quando o modo não mudou, basta descartar o pool para usar host,
+    senha e TLS novos.
+    """
+
+    try:
+        from apps.server.infrastructure.provider import (
+            built_lineage_mode,
+            current_lineage_mode,
+        )
+        from common.di.bootstrap import DependencyInjection
+
+        built = built_lineage_mode()
+        if built is not None and built != current_lineage_mode():
+            DependencyInjection.build()
+            return
+    except Exception:  # noqa: BLE001, S110
+        pass
+    _reset_lineage_engine()
+
+
 def _reconfigure_sentry() -> None:
     try:
         from core.settings.monitoring import configure_error_monitoring
@@ -183,7 +208,7 @@ class DjangoRuntimeSettingsApplier(IRuntimeSettingsApplier):
             elif key in defaults:
                 setattr(settings, key, defaults[key])
         if section == SECTION_LINEAGE:
-            _reset_lineage_engine()
+            _sync_lineage_gateway()
         if section == SECTION_OAUTH:
             site = str(getattr(settings, "HCAPTCHA_SITE_KEY", "") or "").strip()
             secret = str(getattr(settings, "HCAPTCHA_SECRET_KEY", "") or "").strip()

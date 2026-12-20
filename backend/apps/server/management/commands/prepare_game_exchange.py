@@ -3,6 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.server.domain.exceptions import ExchangeReceiptsPermissionError
 from apps.server.domain.gateways import ILineageGateway
+from apps.staff.infrastructure.integrations import bootstrap_integration_overlay
 from common.di.bootstrap import DependencyInjection
 
 
@@ -29,6 +30,7 @@ class Command(BaseCommand):
     help = "Cria a tabela de recibos idempotentes no banco do jogo; não modifica personagens ou itens."
 
     def handle(self, *args, **options):
+        bootstrap_integration_overlay()
         if not settings.LINEAGE_DB_ENABLED:
             raise CommandError(
                 "Ative LINEAGE_DB_ENABLED e configure o banco do jogo antes de preparar recibos."

@@ -95,7 +95,7 @@ ganchos `IHookBus`, recursos `ext.<id>.<slug>`).
 
 `ILineageGateway` isola a aplicação do schema do servidor:
 
-1. `ServerProvider` lê `LINEAGE_DB_ENABLED`.
+1. `ServerProvider` lê `LINEAGE_DB_ENABLED` e `LINEAGE_QUERY_MODULE` já com o overlay das Integrações do painel. Quando o painel muda um desses valores, o overlay recompõe o container (`DependencyInjection.build()`); o middleware HTTP e o sinal `task_prerun` do Celery aplicam o overlay em cada processo.
 2. Desabilitado: registra `NullLineageGateway`, mantendo status por socket e respostas sem banco do jogo.
 3. Habilitado: carrega o `LineageQueryCatalog` selecionado e registra `SqlAlchemyLineageGateway`.
 4. O catálogo usa consultas conhecidas em `queries/<módulo>/` do core e, se

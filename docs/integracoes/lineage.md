@@ -33,6 +33,12 @@ LINEAGE_DB_ENABLED=true
 LINEAGE_QUERY_MODULE=lucerav2
 ```
 
+Também é possível ligar o banco e escolher o módulo em **Admin → Integrações → Lineage**.
+O valor salvo no painel vale sobre o `.env` e sobrevive às atualizações: o backend, o
+ASGI e o Celery o aplicam sozinhos, sem editar o `.env` nem recriar containers. Ao ligar,
+desligar ou trocar o módulo pelo painel, o container de dependências é recomposto com o
+gateway e o catálogo certos.
+
 O transporte até o MySQL é escolhido no `.env`: `LINEAGE_DB_SSL=false` mantém o TCP
 atual (sem TLS); `LINEAGE_DB_SSL=true` cifra o canal. O guia com certificados, volume
 Docker e quando usar cada opção está em [TLS no MySQL do Lineage 2](lineage-mysql-ssl.md).

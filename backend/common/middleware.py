@@ -308,12 +308,17 @@ class IntegrationOverlayMiddleware:
                 from apps.staff.infrastructure.integrations import (
                     DjangoRuntimeSettingsApplier,
                 )
+                from common.di.bootstrap import DependencyInjection
 
                 container = getattr(request, "container", None)
                 if container is not None and container.is_registered(IRuntimeSettingsApplier):
-                    container.resolve(IRuntimeSettingsApplier).refresh_if_stale()
+                    refreshed = container.resolve(IRuntimeSettingsApplier).refresh_if_stale()
                 else:
-                    DjangoRuntimeSettingsApplier().refresh_if_stale()
+                    refreshed = DjangoRuntimeSettingsApplier().refresh_if_stale()
+                if refreshed and container is not None:
+                    # O overlay pode ter recomposto o container (banco do jogo ligado pelo
+                    # painel); esta requisição passa a usar a raiz nova.
+                    request.container = DependencyInjection.root().create_scope()
             except Exception:  # noqa: BLE001, S110
                 pass
         return self.get_response(request)
