@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { serverApi } from '../../services/api'
 import { ComingSoonPage } from '../../pages/ComingSoonPage'
 import { BannerModal } from '../public/BannerModal'
+import { sagaHomeMemoriesStyle } from '../../lib/pageStyles'
 
 export function PublicLayout() {
   useDefaultTheme()
@@ -18,14 +19,15 @@ export function PublicLayout() {
   const presentation = useLocalizedPresentation(theme.presentation)
   const { pathname } = useLocation()
   const info = useQuery({ queryKey: ['server-info'], queryFn: serverApi.info })
-  const launchGate = pathname === '/' && Boolean(info.data?.coming_soon)
+  const homeMemories = sagaHomeMemoriesStyle(theme)
+  const launchGate = pathname === '/' && info.data?.coming_soon && !homeMemories
   const landingAlias = pathname === '/home'
 
   if (pathname === '/' && info.isPending) {
     return null
   }
 
-  if (landingAlias && info.data && !info.data.coming_soon) {
+  if (landingAlias && info.data && !info.data.coming_soon && !homeMemories) {
     return <Navigate to="/" replace />
   }
 

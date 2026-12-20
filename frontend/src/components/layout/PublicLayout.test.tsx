@@ -5,10 +5,11 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { serverApi } from '../../services/api'
+import { useTheme } from '../../theme/ThemeProvider'
 import { PublicLayout } from './PublicLayout'
 
 vi.mock('../../theme/useDefaultTheme', () => ({ useDefaultTheme: () => undefined }))
-vi.mock('../../theme/ThemeProvider', () => ({ useTheme: () => ({ presentation: null }) }))
+vi.mock('../../theme/ThemeProvider', () => ({ useTheme: vi.fn() }))
 vi.mock('../../services/domain/server.service', () => ({ serverApi: { info: vi.fn(), status: vi.fn() } }))
 vi.mock('./SiteNav', () => ({ SiteNav: () => <nav>Site nav</nav> }))
 vi.mock('./SiteFooter', () => ({ SiteFooter: () => <footer>Site footer</footer> }))
@@ -30,6 +31,7 @@ function mount(path = '/') {
 }
 
 beforeEach(() => {
+  vi.mocked(useTheme).mockReturnValue({ presentation: null } as never)
   vi.mocked(serverApi.info).mockResolvedValue({
     name: 'Imperium',
     description: 'Reino',
@@ -68,6 +70,21 @@ it('mantém a landing acessível em /home durante o Coming Soon', async () => {
   expect(await screen.findByRole('heading', { name: 'Landing' })).toBeVisible()
   expect(screen.getByText('Site nav')).toBeVisible()
   expect(screen.queryByLabelText('Contagem regressiva do lançamento')).not.toBeInTheDocument()
+})
+
+it.each([
+  ['/', 'Home normal'],
+  ['/home', 'Landing'],
+])('no Saga integrado, abre a home com o menu em %s mesmo com Coming Soon ativo', async (path, title) => {
+  vi.mocked(useTheme).mockReturnValue({
+    id: 'saga',
+    assets: { 'images/home/launch/port.jpg': '/saga/porto.jpg' },
+    pages: { comingSoon: { style: 'memories', scenes: [{ id: 'dion', asset: 'images/dion.jpg' }] } },
+  } as never)
+  mount(path)
+  expect(await screen.findByRole('heading', { name: title })).toBeVisible()
+  expect(screen.getByText('Site nav')).toBeVisible()
+  expect(screen.queryByText('Contagem oficial')).not.toBeInTheDocument()
 })
 
 it('redireciona /home para a home quando o Coming Soon está desligado', async () => {
