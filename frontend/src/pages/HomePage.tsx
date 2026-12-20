@@ -2,7 +2,7 @@ import { useLocalizedPresentation } from '../theme/useLocalizedPresentation'
 import { useResourceControls } from '../contexts/ResourceControlsContext'
 import { MicroResource } from '../components/programs/MicroResource'
 import { useQuery } from '@tanstack/react-query'
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { resolveHomeIdentity } from '../lib/site-metadata'
@@ -16,6 +16,9 @@ import { CatalogHomePage, isGemwright, isVesperlyn, resolveTemplateId } from '..
 import { PdlHeroEmblem } from '../components/PdlSymbol'
 import { ThemeHeroVideo } from '../components/ThemeHeroVideo'
 import { PublicSupporters } from '../components/programs/PublicSupporters'
+import { SagaHomeCountdown, SagaHomeScenes } from '../components/comingSoon/SagaHomeLaunch'
+import { useLaunchCountdown } from '../components/comingSoon/launch'
+import { sagaHomeMemoriesStyle } from '../lib/pageStyles'
 
 function clanInitial(name: string) {
   return (name.trim()[0] || '?').toUpperCase()
@@ -23,6 +26,39 @@ function clanInitial(name: string) {
 
 function sectionArt(image: string) {
   return { '--section-art': `url(${themeImage(image)})` } as CSSProperties
+}
+
+function HomeHero({ name, description, launchAt }: { name: string; description: string; launchAt?: string | null }) {
+  const { t } = useTranslation('public')
+  const theme = useTheme()
+  const memories = useMemo(() => sagaHomeMemoriesStyle(theme), [theme])
+  const target = memories && launchAt && Number.isFinite(Date.parse(launchAt)) ? launchAt : null
+  const countdown = useLaunchCountdown(target)
+  const active = memories && target && !countdown.finished
+  const ending = active && Date.parse(target) - Date.now() <= 1000
+  const packageDescription = theme.metadata?.site?.description?.trim() || theme.description?.trim()
+  const translateDescription = active && packageDescription?.toLowerCase() === description.trim().toLowerCase()
+  const tagline = translateDescription ? t('sagaHomeLaunch.tagline', { defaultValue: description }) : description
+
+  return (
+    <section className={`h${active ? ' saga-home-launch-active' : ''}${ending ? ' saga-home-launch-ending' : ''}`}>
+      <ThemeHeroVideo />
+      {active && <SagaHomeScenes style={memories} />}
+      <div className="h-logo"><PdlHeroEmblem /></div>
+      <h1>{name}</h1>
+      <p className="hero-description">"{tagline}"</p>
+      {active && <SagaHomeCountdown target={target} timeZone={memories.timeZone} countdown={countdown} />}
+      <div className="h-link">
+        <Link to="/downloads">{t('home.downloadGame')}</Link>
+        <Link to="/register">{t('home.createMaster')}</Link>
+      </div>
+      <div className="h-scroll">
+        <a href="#features">
+          <img src={themeImage('icons/scroll.png')} alt="" />
+        </a>
+      </div>
+    </section>
+  )
 }
 
 function DefaultHomePage() {
@@ -129,21 +165,7 @@ function DefaultHomePage() {
 
   return (
     <div data-theme-part="home">
-      <section className="h">
-        <ThemeHeroVideo />
-        <div className="h-logo"><PdlHeroEmblem /></div>
-        <h1>{serverName}</h1>
-        <p className="hero-description">"{serverDescription}"</p>
-        <div className="h-link">
-          <Link to="/downloads">{t('home.downloadGame')}</Link>
-          <Link to="/register">{t('home.createMaster')}</Link>
-        </div>
-        <div className="h-scroll">
-          <a href="#features">
-            <img src={themeImage('icons/scroll.png')} alt="" />
-          </a>
-        </div>
-      </section>
+      <HomeHero name={serverName} description={serverDescription} launchAt={info.data?.coming_soon ? info.data.coming_soon_at : null} />
 
       <section className="f home-features" id="features">
         <div className="f-title title container">

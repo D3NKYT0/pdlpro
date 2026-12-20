@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contentApi, programsApi, serverApi } from '../services/api'
+import i18n from '../i18n'
 import { HomePage } from './HomePage'
 
 vi.mock('../theme/ThemeProvider', () => ({
@@ -21,8 +22,7 @@ vi.mock('../services/domain/server.service', () => ({
   serverApi: { status: vi.fn(), rankings: vi.fn(), info: vi.fn() },
 }))
 
-function mount() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function mount(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -50,6 +50,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -107,6 +108,84 @@ it('no tema saga a home clássica fica só com o fundo, sem o guardião flutuant
   expect(document.querySelector('.f .character')).not.toBeInTheDocument()
   expect(document.querySelector('.trailer-section')?.getAttribute('style')).toContain('home/cinematic-clean.jpg')
   expect(document.querySelector('.trailer-section')?.getAttribute('style')).not.toContain('cinematic-elf')
+})
+
+const packageTagline = 'Lineage 2 Interlude 20x. Espírito clássico, aventuras sem fim.'
+
+async function mountSagaOpening(comingSoon: boolean, launchAt: string | null, description = packageTagline) {
+  const { useTheme } = await import('../theme/ThemeProvider')
+  vi.mocked(useTheme).mockReturnValue({
+    id: 'saga',
+    assets: { 'images/home/launch/port.jpg': '/porto.jpg', 'images/video.mp4': '/porto.mp4' },
+    metadata: { site: { description: packageTagline } },
+    pages: { comingSoon: { style: 'memories', scenes: [{ id: 'valakas', asset: 'images/valakas.jpg' }] } },
+  } as never)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  client.setQueryData(['server-info'], { coming_soon: comingSoon, coming_soon_at: launchAt, site_description_customized: true, description })
+  mount(client)
+}
+
+it('dissolve a última cena e volta ao vídeo original na hora da abertura, sem recarregar', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2027-03-06T20:59:58.500Z'))
+  await mountSagaOpening(true, '2027-03-06T21:00:00Z')
+  expect(screen.getByRole('timer')).toBeVisible()
+  expect(document.querySelector('.saga-home-scenes')).toBeInTheDocument()
+  const video = document.querySelector('.h video')
+  act(() => vi.advanceTimersByTime(500))
+  expect(document.querySelector('.h')).toHaveClass('saga-home-launch-ending')
+  act(() => vi.advanceTimersByTime(999))
+  expect(screen.getByRole('timer')).toBeVisible()
+  act(() => vi.advanceTimersByTime(1))
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(document.querySelector('.saga-home-scenes')).not.toBeInTheDocument()
+  expect(document.querySelector('.h video')).toBe(video)
+  expect(video).toHaveAttribute('src', '/porto.mp4')
+})
+
+it.each([
+  [true, packageTagline.toUpperCase(), 'Espíritu clásico'],
+  [true, 'Mensaje especial del administrador', 'Mensaje especial del administrador'],
+  [false, packageTagline, packageTagline],
+] as const)('traduz somente o slogan padrão durante a abertura (%s, %s)', async (active, configured, expected) => {
+  const original = structuredClone(i18n.getResourceBundle('es', 'public'))
+  const previousLanguage = i18n.language
+  try {
+    i18n.addResourceBundle('es', 'public', { sagaHomeLaunch: { tagline: 'Espíritu clásico' } }, true, true)
+    await i18n.changeLanguage('es')
+    await mountSagaOpening(active, '2099-03-06T21:00:00Z', configured)
+    expect(document.querySelector('.hero-description')).toHaveTextContent(expected)
+  } finally {
+    i18n.removeResourceBundle('es', 'public')
+    i18n.addResourceBundle('es', 'public', original)
+    await act(() => i18n.changeLanguage(previousLanguage))
+  }
+})
+
+it('recalcula a data quando o visitante volta depois da abertura', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2027-03-06T20:00:00Z'))
+  await mountSagaOpening(true, '2027-03-06T21:00:00Z')
+  expect(screen.getByRole('timer')).toBeVisible()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  act(() => document.dispatchEvent(new Event('visibilitychange')))
+  vi.setSystemTime(new Date('2027-03-06T21:05:00Z'))
+  hidden.mockReturnValue(false)
+  act(() => document.dispatchEvent(new Event('visibilitychange')))
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(document.querySelector('.h video')).toHaveAttribute('src', '/porto.mp4')
+})
+
+it.each([
+  [false, '2099-03-06T21:00:00Z'],
+  [true, '2020-03-06T21:00:00Z'],
+  [true, 'invalid'],
+  [true, null],
+] as const)('abre diretamente a cena do mar com modo %s e data %s', async (mode, date) => {
+  await mountSagaOpening(mode, date)
+  expect(document.querySelector('.h video')).toHaveAttribute('src', '/porto.mp4')
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(document.querySelector('.saga-home-scenes')).not.toBeInTheDocument()
 })
 
 it('aplica cenários próprios às demais alas da página inicial', async () => {
