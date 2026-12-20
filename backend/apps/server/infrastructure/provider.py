@@ -106,6 +106,23 @@ from common.di.lifetime import Lifetime
 from common.di.provider import AppProvider
 from extensions.loader import lineage_query_roots
 
+_built_lineage_mode: tuple[bool, str] | None = None
+
+
+def current_lineage_mode() -> tuple[bool, str]:
+    """Modo do banco do jogo nas settings atuais: (habilitado, módulo de queries)."""
+
+    return (
+        bool(getattr(settings, "LINEAGE_DB_ENABLED", False)),
+        str(getattr(settings, "LINEAGE_QUERY_MODULE", "lucerav2") or "lucerav2"),
+    )
+
+
+def built_lineage_mode() -> tuple[bool, str] | None:
+    """Modo usado na última composição do container (``None`` se ainda não foi montado)."""
+
+    return _built_lineage_mode
+
 
 class ServerProvider(AppProvider):
     """Registra portas, adaptadores e casos de uso do módulo server.
@@ -118,10 +135,14 @@ class ServerProvider(AppProvider):
     def register(self, container: Container) -> None:
         container.register(IBossCatalog, DjangoBossCatalog, lifetime=Lifetime.SCOPED)
         container.register(INpcCatalog, XmlNpcCatalog, lifetime=Lifetime.SCOPED)
-        if settings.LINEAGE_DB_ENABLED:
-            # O catálogo é carregado no boot; alterações nos arquivos .sql exigem recarregar o processo.
+        global _built_lineage_mode
+        enabled, query_module = current_lineage_mode()
+        _built_lineage_mode = (enabled, query_module)
+        if enabled:
+            # O catálogo é carregado ao compor o container. Quando o painel muda o banco do jogo
+            # (ligado/desligado ou módulo), o overlay de integrações recompõe o container.
             catalog = LineageQueryCatalog.load(
-                getattr(settings, "LINEAGE_QUERY_MODULE", "lucerav2"),
+                query_module,
                 extra_roots=lineage_query_roots(),
             )
             container.register(LineageQueryCatalog, instance=catalog, lifetime=Lifetime.SINGLETON)

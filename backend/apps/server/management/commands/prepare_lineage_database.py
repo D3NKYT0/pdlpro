@@ -9,6 +9,7 @@ from apps.server.domain.gateways import ILineageGateway
 from apps.server.management.commands.prepare_game_exchange import (
     receipts_permission_message,
 )
+from apps.staff.infrastructure.integrations import bootstrap_integration_overlay
 from common.di.bootstrap import DependencyInjection
 
 
@@ -41,6 +42,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        bootstrap_integration_overlay()
         if not getattr(settings, "LINEAGE_DB_ENABLED", False):
             raise CommandError(
                 "Ative LINEAGE_DB_ENABLED e configure o banco do jogo antes de preparar as colunas."

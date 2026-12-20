@@ -8,6 +8,12 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.10.8] - 2026-12-20
+
+### Corrigido
+
+- O banco do jogo ligado em **Admin → Integrações → Lineage** passa a valer sem editar o `.env`. Antes, o backend escolhia a conexão no boot só pelo `.env` (`LINEAGE_DB_ENABLED=false`) e ficava no modo sem banco mesmo com o painel ligado, o que obrigava a gravar `LINEAGE_DB_ENABLED` e `LINEAGE_QUERY_MODULE` no `.env` e recriar os containers após cada atualização. Agora ligar, desligar ou trocar o módulo pelo painel recompõe a conexão na hora, no backend, no ASGI e no Celery, e os comandos `prepare_lineage_database` e `prepare_game_exchange` também leem o painel.
+
 ## [2.10.7] - 2026-12-20
 
 ### Corrigido
