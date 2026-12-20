@@ -31,6 +31,16 @@ A ativação sem data de lançamento é rejeitada pela API. A exceção ao login
 
 ## Comportamento público
 
+### Abertura integrada à home do Saga
+
+No tema clássico Saga a partir do pacote 1.1.22, as rotas `/` e `/home` usam o banner da própria home. O pacote declara as cenas em `pages.comingSoon` no estilo `memories` e fornece o pôster do porto no slot `images/home/launch/port.jpg`. O frontend precisa incluir o suporte à abertura integrada.
+
+Com **Ativar Coming Soon** ligado e uma data futura em **Painel → Administração → Coming Soon**, o banner exibe as memórias, a data e a contagem. O menu, os botões e as seções da home continuam acessíveis. Na hora marcada, inclusive em uma aba já aberta, o banner volta ao vídeo do porto. Uma visita após a abertura, com o modo desligado ou sem data válida já recebe a home habitual.
+
+Esta mudança visual usa a data do painel. As configurações de acesso para login e criação de contas continuam sob controle da equipe. Para testar a virada, use uma data próxima em homologação, acompanhe uma aba aberta e visite novamente o domínio depois do horário.
+
+### Página de lançamento separada nos demais temas
+
 1. Visitantes em `/` veem a tela full-bleed com contagem regressiva.
 2. A landing permanece em `/home` (com chrome público). Sem Coming Soon, `/home`
    redireciona para `/`.
