@@ -42,6 +42,14 @@ export function comingSoonMusic(theme: Pick<ApiTheme, 'pages'> | null | undefine
   return theme?.pages?.comingSoon?.music || null
 }
 
+/** The classic Saga home opts in by supplying its port scene in the theme package. */
+export function sagaHomeMemoriesStyle(theme: ApiTheme): ComingSoonMemoriesStyle | null {
+  if (theme.id !== 'saga' || theme.presentation?.renderer || !theme.assets?.['images/home/launch/port.jpg']) {
+    return null
+  }
+  return comingSoonMemoriesStyle(theme)
+}
+
 /** Âncoras fixas do estilo `guide`; independentes do idioma. */
 export const INFO_GUIDE_ANCHORS = {
   root: 'geral',
