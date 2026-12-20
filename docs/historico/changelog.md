@@ -147,6 +147,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 - Catálogo `eternity` para contas, personagens, inventário, rankings e informações do mundo no schema Eternity.
 
+### Adicionado
+
+- O tema Saga pode integrar as memórias e a contagem de inauguração ao banner da home. Ao atingir a data configurada no painel, a página volta ao vídeo do porto automaticamente.
+
 ## [2.8.4] - 2026-11-14
 
 ### Adicionado
