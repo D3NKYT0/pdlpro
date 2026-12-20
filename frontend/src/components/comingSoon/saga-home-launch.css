@@ -1,0 +1,166 @@
+/* The regular Saga hero sits beneath the fixed nav. Give its launch variant
+   a dedicated viewport below the public header, using the header's breakpoints. */
+html.pdl-public[data-pdl-theme="saga"] .main-content:has([data-theme-part="home"] > .saga-home-launch-active) {
+  --saga-launch-header: 82px;
+  padding-top: var(--saga-launch-header);
+}
+@media (max-width: 1100px) {
+  html.pdl-public[data-pdl-theme="saga"] .main-content:has([data-theme-part="home"] > .saga-home-launch-active) {
+    --saga-launch-header: 72px;
+  }
+}
+.h.saga-home-launch-active {
+  box-sizing: border-box;
+  height: auto;
+  min-height: calc(100svh - var(--saga-launch-header, 82px));
+  padding: clamp(28px, 4vh, 60px) 3% clamp(68px, 9vh, 104px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.h.saga-home-launch-active .h-logo { margin: 0 0 clamp(12px, 2.5vh, 24px); }
+.h.saga-home-launch-active .pdl-emblem-stage { width: clamp(108px, 19vh, 190px); height: auto; aspect-ratio: 1; }
+.h.saga-home-launch-active .pdl-emblem-symbol { width: 78%; height: 78%; }
+.h.saga-home-launch-active > h1 { margin: 0; }
+.h.saga-home-launch-active .hero-description { margin: .55rem 0 0; text-shadow: 0 1px 6px #100e0b; }
+.h.saga-home-launch-active .h-link { margin: 0 auto 12px; }
+
+.h.saga-home-launch-active > .saga-home-scenes {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  pointer-events: none;
+  transition: opacity .8s ease;
+}
+.h.saga-home-launch-ending > .saga-home-scenes { opacity: 0; }
+.saga-home-scenes > :is(img, picture),
+.saga-home-scenes picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.saga-home-scenes > :is(img, picture) {
+  opacity: 0;
+  mix-blend-mode: plus-lighter;
+  transition: opacity 1.35s ease-in-out;
+}
+.saga-home-scenes > .is-shown { opacity: 1; }
+.saga-home-scenes::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(7 12 16 / .65), transparent 23%, transparent 84%, rgb(9 13 18 / .12)),
+    radial-gradient(ellipse at 50% 52%, rgb(8 13 19 / .48), rgb(8 13 19 / .21) 49%, rgb(8 13 19 / .14) 78%);
+}
+
+/* The original nameplate is at x=594, y=594 in the 1600 × 850 raid picture. */
+.saga-home-scenes img[data-scene="barakiel"] {
+  --raid-width: max(162cqw, 228cqh);
+  --raid-x: 15cqw;
+  --raid-y: 50cqh;
+  width: var(--raid-width);
+  height: auto;
+  max-width: none;
+  inset: auto;
+  left: clamp(calc(100cqw - var(--raid-width)), calc(var(--raid-x) - var(--raid-width) * .37125), 0px);
+  top: clamp(calc(100cqh - var(--raid-width) * .53125), calc(var(--raid-y) - var(--raid-width) * .37125), 0px);
+}
+
+.h.saga-home-launch-active > .saga-home-scene-nav {
+  position: absolute;
+  inset: auto clamp(16px, 3.2vw, 64px) clamp(12px, 2.5vh, 28px) auto;
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  color: var(--theme-text, #fff8ec);
+  font-size: clamp(.95rem, 1.3vw, 1.25rem);
+  text-shadow: 0 1px 5px #080707, 0 2px 12px #080707;
+}
+.saga-home-scene-buttons {
+  display: flex;
+  border: 1px solid color-mix(in srgb, var(--theme-accent-bright, #e6c67e) 56%, transparent);
+  background: rgb(13 15 15 / .8);
+}
+.saga-home-scene-buttons .btn.ui-button {
+  display: grid;
+  place-items: center;
+  padding: .65rem;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  color: var(--theme-accent-bright, #f7e0a9);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.saga-home-scene-buttons .ui-button + .ui-button { border-inline-start: 1px solid rgb(221 191 130 / .35); }
+.saga-home-scene-buttons .ui-button:is(:hover, :focus-visible) { background: #4f422e; }
+.saga-home-scene-buttons svg { width: 1rem; height: 1rem; }
+
+.saga-home-countdown {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.1vw, 32px);
+  padding: 12px clamp(20px, 3.3vw, 50px);
+  margin: clamp(14px, 2.6vh, 26px) 0;
+  color: #fff6dc;
+  background: linear-gradient(90deg, transparent, rgb(12 15 17 / .78) 10%, rgb(15 17 18 / .86) 50%, rgb(12 15 17 / .78) 90%, transparent);
+  text-shadow: 0 1px 3px #15110c;
+}
+.saga-home-countdown::before, .saga-home-countdown::after {
+  content: "";
+  position: absolute;
+  inset-inline: 3%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d9b77777 28%, #ead29da3 50%, #d9b77777 72%, transparent);
+}
+.saga-home-countdown::before { top: 0; }
+.saga-home-countdown::after { bottom: 0; }
+.saga-home-countdown__date { text-align: start; white-space: nowrap; }
+.saga-home-countdown time > *, .saga-home-countdown__clock :is(b, small) { display: block; }
+.saga-home-countdown time strong { margin: 4px 0 2px; font-size: clamp(19px, 1.75vw, 25px); font-weight: 400; line-height: 1.1; }
+.saga-home-countdown time span { font-size: .8rem; }
+.saga-home-countdown__clock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(2.5rem, 1fr));
+  gap: clamp(5px, 1.1vw, 17px);
+  padding-inline-start: clamp(15px, 2.1vw, 30px);
+  border-inline-start: 1px solid rgb(226 193 117 / .4);
+}
+.saga-home-countdown__clock b { font-size: clamp(22px, 2vw, 31px); line-height: 1.05; font-variant-numeric: tabular-nums; font-weight: 400; }
+.saga-home-countdown__clock small, .saga-home-countdown__label { color: #f1d899; text-transform: uppercase; letter-spacing: .09em; font-size: .7rem; }
+
+@media (min-width: 601px) and (max-aspect-ratio: 1/1) {
+  .saga-home-scenes img[data-scene="barakiel"] {
+    --raid-width: max(162cqw, 236cqh);
+    --raid-x: 20cqw;
+    --raid-y: calc(50cqh + 270px);
+  }
+}
+@media (max-width: 600px) {
+  .h.saga-home-launch-active { min-height: calc(100svh - 72px); padding: 30px 3% 84px; }
+  .h.saga-home-launch-active .h-link { flex-direction: row; max-width: 420px; gap: 6px; }
+  .h.saga-home-launch-active .h-link a { flex: 1; min-width: 0; margin: 0; height: auto; min-height: 48px; padding: 9px 12px; }
+  .h.saga-home-launch-active > .saga-home-scene-nav { inset-inline: 3%; justify-content: center; gap: .5rem; }
+  .saga-home-countdown { flex-direction: column; gap: .6rem; width: min(100%, 355px); }
+  .saga-home-countdown__date { text-align: center; }
+  .saga-home-countdown__clock { padding: 0; border: 0; }
+  .saga-home-scenes img[data-scene="barakiel"] {
+    --raid-width: max(1300px, 242cqh);
+    --raid-x: max(22cqw, calc(var(--raid-width) * .04 + 9px));
+    --raid-y: calc(50cqh + 211px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h.saga-home-launch-active > .saga-home-scenes, .saga-home-scenes > :is(img, picture) { transition: none; }
+}

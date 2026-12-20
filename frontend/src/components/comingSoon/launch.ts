@@ -10,11 +10,12 @@ export const UNIT_KEYS = ['days', 'hours', 'mins', 'secs'] as const
 
 /** Recalcula a diferença a cada chamada; nunca fica negativo. */
 export function countdownValue(target: string | null | undefined, now = Date.now()): CountdownValue {
-  if (!target) {
+  const deadline = target ? Date.parse(target) : NaN
+  if (!Number.isFinite(deadline)) {
     return { days: '--', hours: '--', mins: '--', secs: '--', finished: false }
   }
-  const remaining = Math.max(0, Date.parse(target) - now)
-  const total = Math.floor(remaining / 1000)
+  const remaining = Math.max(0, deadline - now)
+  const total = Math.ceil(remaining / 1000)
   const pad = (value: number) => String(Math.max(0, value)).padStart(2, '0')
   return {
     days: pad(Math.floor(total / 86400)),
@@ -26,14 +27,28 @@ export function countdownValue(target: string | null | undefined, now = Date.now
 }
 
 export function useLaunchCountdown(target: string | null | undefined) {
-  const [value, setValue] = useState(() => countdownValue(target))
+  const [clock, setClock] = useState(() => ({ target, now: Date.now() }))
   useEffect(() => {
-    setValue(countdownValue(target))
-    if (!target) return undefined
-    const timer = window.setInterval(() => setValue(countdownValue(target)), 1000)
-    return () => window.clearInterval(timer)
+    const deadline = target ? Date.parse(target) : NaN
+    if (!Number.isFinite(deadline)) return
+    let timer: number
+    const sync = () => {
+      window.clearTimeout(timer)
+      const now = Date.now()
+      setClock({ target, now })
+      const remaining = deadline - now
+      if (remaining > 0 && !document.hidden) {
+        timer = window.setTimeout(sync, remaining % 1000 || 1000)
+      }
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
   }, [target])
-  return value
+  return countdownValue(target, clock.target === target ? clock.now : Date.now())
 }
 
 const GENERIC_TITLES = new Set(['em breve', 'coming soon', 'próximamente', 'proximamente'])
