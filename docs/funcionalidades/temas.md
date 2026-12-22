@@ -375,6 +375,9 @@ configuração do servidor (admin + `metadados.json`) e entram por interpolaçã
 | `pages.comingSoon.background` | caminho lógico em `assets` | Fundo fixo da página: a imagem fica parada e o conteúdo rola por cima, com véu escuro para leitura |
 | `pages.comingSoon.music` | asset `.mp3` em `assets` | Trilha em loop, iniciada pelo clique (ou Esc) no banner da Coming Soon; botão de som no topo liga/desliga. Vale para os estilos `classic` e `memories` |
 | `pages.comingSoon.placement` | `page` (padrão) \| `home` | `home`: com Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, em vez da página de Coming Soon. Só vale para a home clássica (sem `presentation.renderer` nem template de catálogo); nos demais casos `/` continua na página de Coming Soon |
+| `pages.comingSoon.actions[]` | 0–3 itens `{ id, to }` | Botões no lugar de Entrar/Downloads (estilos `classic` e `memories`). `[]` esconde os botões. Texto em `public.comingSoonActions.<id>`; `to` segue a regra de links de `pages.home` |
+| `pages.comingSoon.precision` | `days` \| `hours` \| `mins` \| `secs` (padrão) | Menor unidade do relógio na página e na faixa da home; `days` mostra só os dias |
+| `pages.comingSoon.openBannerHours` | 0–72 (padrão 0) | Com `placement: "home"`, a faixa mostra "O servidor está aberto!" por essas horas depois da hora marcada, em vez de sumir |
 | `pages.home.hero.emblem` | `true` (padrão) \| `false` | `false` esconde o emblema acima do nome do servidor na home clássica |
 | `pages.home.hero.align` | `center` (padrão) \| `start` | Alinha nome, slogan, contagem e botões do topo à esquerda |
 | `pages.home.actions[]` | 1–3 itens `{ id, to }` | Botões do topo no lugar de Baixar/Criar conta. Texto em `public.homeClassic.actions.<id>` |

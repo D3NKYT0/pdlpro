@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { LanguageSwitcher } from '../components/i18n/LanguageSwitcher'
 import { InfoSections } from '../components/info/InfoSections'
-import { Button, ButtonLink } from '../components/ui/Button'
+import { Button } from '../components/ui/Button'
 import { serverApi } from '../services/api'
 import type { ApiServerInfo } from '../services/api'
 import { themeAsset, themeImage, themeLandingHeroImage, themeVideo } from '../theme/assets'
@@ -16,12 +16,13 @@ import {
   resolveHeroSlogan,
   resolveHeroSubtitle,
   resolveHeroTitle,
-  UNIT_KEYS,
+  visibleUnits,
   useLaunchCountdown,
 } from '../components/comingSoon/launch'
 import { ComingSoonMemories } from '../components/comingSoon/ComingSoonMemories'
 import { LaunchParticles } from '../components/comingSoon/LaunchParticles'
-import { comingSoonMemoriesStyle, comingSoonMusic } from '../lib/pageStyles'
+import { comingSoonMemoriesStyle, comingSoonMusic, comingSoonOptions } from '../lib/pageStyles'
+import { LaunchActions } from '../components/comingSoon/LaunchActions'
 import { LaunchMusicToggle } from '../components/comingSoon/LaunchMusicToggle'
 import { useLaunchMusic } from '../components/comingSoon/useLaunchMusic'
 import { useTheme } from '../theme/ThemeProvider'
@@ -199,7 +200,9 @@ export function ComingSoonPage({ info }: { info: ApiServerInfo }) {
 
 function ClassicComingSoonPage({ info }: { info: ApiServerInfo }) {
   const { t } = useTranslation('public')
-  const musicAsset = comingSoonMusic(useTheme())
+  const theme = useTheme()
+  const musicAsset = comingSoonMusic(theme)
+  const options = comingSoonOptions(theme)
   const music = useLaunchMusic(musicAsset ? themeAsset(musicAsset) : null)
   const title = resolveHeroTitle(info, t('comingSoon.kickerWaiting'))
   const slogan = resolveHeroSlogan(info, title)
@@ -370,7 +373,7 @@ function ClassicComingSoonPage({ info }: { info: ApiServerInfo }) {
                 </div>
               ) : (
                 <div className="launch-gate__countdown" aria-label={t('comingSoon.countdownLabel')}>
-                  {UNIT_KEYS.map((key, index) => (
+                  {visibleUnits(options.precision).map((key, index) => (
                     <div key={key} className="launch-gate__unit">
                       {index > 0 ? <span className="launch-gate__sep" aria-hidden="true">:</span> : null}
                       <div className={`launch-gate__block${key === 'secs' && ticking ? ' is-tick' : ''}`}>
@@ -382,14 +385,11 @@ function ClassicComingSoonPage({ info }: { info: ApiServerInfo }) {
                 </div>
               )}
 
-              <div className={`launch-gate__actions${finished ? ' is-emphasis' : ''}`}>
-                <ButtonLink to={ENTER_PATH} size="lg" onClick={cinematic.begin}>
-                  {t('nav.signIn')}
-                </ButtonLink>
-                <ButtonLink to="/downloads" variant="secondary" size="md" className="launch-gate__secondary">
-                  {t('nav.download')}
-                </ButtonLink>
-              </div>
+              <LaunchActions
+                actions={options.actions}
+                className={`launch-gate__actions${finished ? ' is-emphasis' : ''}`}
+                onEnter={cinematic.begin}
+              />
 
               <span className="launch-gate__panel-ornament is-bottom" aria-hidden="true" />
             </div>

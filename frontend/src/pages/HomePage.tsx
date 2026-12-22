@@ -16,8 +16,9 @@ import { CatalogHomePage, isGemwright, isVesperlyn, resolveTemplateId } from '..
 import { PdlHeroEmblem } from '../components/PdlSymbol'
 import { ThemeHeroVideo } from '../components/ThemeHeroVideo'
 import { HomeOpeningCountdown } from '../components/comingSoon/HomeOpeningCountdown'
-import { classicHomeStyle, isExternalThemeLink, launchCountdownOnHome } from '../lib/pageStyles'
-import type { ThemeClassicHomeLink, ThemeClassicHomeSection } from '../services/api'
+import { classicHomeStyle, comingSoonOptions, launchCountdownOnHome } from '../lib/pageStyles'
+import type { ThemeClassicHomeSection } from '../services/api'
+import { ThemeLink } from '../components/themes/ThemeLink'
 import { PublicSupporters } from '../components/programs/PublicSupporters'
 import './home-classic.css'
 
@@ -29,18 +30,11 @@ function sectionArt(image: string) {
   return { '--section-art': `url(${themeImage(image)})` } as CSSProperties
 }
 
-/** Link declarado pelo tema: `https://` abre em nova aba; o resto navega no SPA. */
-function ThemeLink({ link, children, className }: { link: Pick<ThemeClassicHomeLink, 'to'>; children: ReactNode; className?: string }) {
-  if (isExternalThemeLink(link.to)) {
-    return <a className={className} href={link.to} target="_blank" rel="noreferrer">{children}</a>
-  }
-  return <Link className={className} to={link.to}>{children}</Link>
-}
-
 function DefaultHomePage() {
   const { t, i18n } = useTranslation('public')
   const theme = useTheme()
   const homeStyle = classicHomeStyle(theme)
+  const comingSoonOpts = comingSoonOptions(theme)
   const language = contentLang(i18n.language)
   const resources = useQuery({ queryKey: ['resources'], queryFn: programsApi.resources, staleTime: 15000 })
   const isWikiEnabled = !resources.data?.some((r) => r.code === 'wiki' && !r.enabled)
@@ -417,7 +411,12 @@ function DefaultHomePage() {
         <h1>{serverName}</h1>
         <p className="hero-description">"{serverDescription}"</p>
         {launchCountdownOnHome(theme) && info.data?.coming_soon && info.data.coming_soon_at && (
-          <HomeOpeningCountdown target={info.data.coming_soon_at} timeZone={theme.pages?.comingSoon?.timeZone} />
+          <HomeOpeningCountdown
+            target={info.data.coming_soon_at}
+            timeZone={theme.pages?.comingSoon?.timeZone}
+            precision={comingSoonOpts.precision}
+            openBannerHours={comingSoonOpts.openBannerHours}
+          />
         )}
         <div className="h-link">
           {homeStyle.actions ? homeStyle.actions.map((action) => (

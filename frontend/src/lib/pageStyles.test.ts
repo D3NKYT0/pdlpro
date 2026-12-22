@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiTheme } from '../services/api'
-import { classicHomeStyle, comingSoonMemoriesStyle, comingSoonMusic, guideRates, infoGuideStyle, isExternalThemeLink, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
+import { classicHomeStyle, comingSoonMemoriesStyle, comingSoonOptions, comingSoonMusic, guideRates, infoGuideStyle, isExternalThemeLink, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
 
 const categories = [
   { id: 'general', icon: 'compass' as const, items: ['fairPlay'], aliases: ['geral'] },
@@ -126,5 +126,20 @@ describe('classicHomeStyle', () => {
     expect(isExternalThemeLink('https://discord.gg/x')).toBe(true)
     expect(isExternalThemeLink('/downloads')).toBe(false)
     expect(isExternalThemeLink('http://x.dev')).toBe(false)
+  })
+})
+
+describe('comingSoonOptions', () => {
+  it('padrão: botões do core, segundos e sem aviso', () => {
+    expect(comingSoonOptions(null)).toEqual({ actions: null, precision: 'secs', openBannerHours: 0 })
+  })
+  it('respeita lista vazia, limita botões e horas e ignora precisão desconhecida', () => {
+    const options = comingSoonOptions({ pages: { comingSoon: {
+      style: 'classic', actions: [], precision: 'weeks', openBannerHours: 500,
+    } } } as never)
+    expect(options).toEqual({ actions: [], precision: 'secs', openBannerHours: 72 })
+    expect(comingSoonOptions({ pages: { comingSoon: { style: 'classic', precision: 'mins', openBannerHours: 5,
+      actions: [1, 2, 3, 4].map((n) => ({ id: `a${n}`, to: '/x' })) } } } as never))
+      .toMatchObject({ precision: 'mins', openBannerHours: 5, actions: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] })
   })
 })

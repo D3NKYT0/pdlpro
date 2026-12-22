@@ -90,6 +90,12 @@ export interface ThemeComingSoonPresentation {
    * entre o slogan e os botões. Omitido ou `page` mantém a página de Coming Soon em `/`.
    */
   placement?: 'page' | 'home'
+  /** 0–3 botões no lugar de Entrar/Downloads (`[]` esconde todos); textos em `public:comingSoonActions.<id>`. */
+  actions?: ThemeClassicHomeLink[]
+  /** Menor unidade do relógio: `days` mostra só dias; padrão `secs`. Vale para as três contagens. */
+  precision?: 'days' | 'hours' | 'mins' | 'secs'
+  /** Horas (0–72) que a faixa da home mostra "servidor aberto" depois da hora marcada; padrão 0. */
+  openBannerHours?: number
 }
 
 export interface ThemePresentation {

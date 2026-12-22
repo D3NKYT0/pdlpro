@@ -7,6 +7,13 @@ import type { ApiServerInfo } from '../../services/api'
 export type CountdownValue = { days: string; hours: string; mins: string; secs: string; finished: boolean }
 
 export const UNIT_KEYS = ['days', 'hours', 'mins', 'secs'] as const
+export type CountdownUnit = (typeof UNIT_KEYS)[number]
+
+/** Unidades exibidas, de `days` até a precisão pedida pelo tema (padrão: segundos). */
+export function visibleUnits(precision: CountdownUnit | null | undefined = 'secs'): readonly CountdownUnit[] {
+  const end = UNIT_KEYS.indexOf(precision ?? 'secs')
+  return end < 0 ? UNIT_KEYS : UNIT_KEYS.slice(0, end + 1)
+}
 
 /** Recalcula a diferença a cada chamada; nunca fica negativo. */
 export function countdownValue(target: string | null | undefined, now = Date.now()): CountdownValue {

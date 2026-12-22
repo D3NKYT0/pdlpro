@@ -7,11 +7,12 @@ import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { InfoGuide } from '../info/InfoGuide'
 import { InfoSections } from '../info/InfoSections'
 import { BannerModal } from '../public/BannerModal'
-import { Button, ButtonLink } from '../ui/Button'
+import { Button } from '../ui/Button'
 import { serverApi } from '../../services/api'
 import type { ApiServerInfo } from '../../services/api'
 import { formatLaunchDate } from '../../lib/formatters'
-import { comingSoonMusic, infoGuideStyle, type ComingSoonMemoriesStyle } from '../../lib/pageStyles'
+import { comingSoonMusic, comingSoonOptions, infoGuideStyle, type ComingSoonMemoriesStyle } from '../../lib/pageStyles'
+import { LaunchActions } from './LaunchActions'
 import { themeAsset } from '../../theme/assets'
 import { useTheme } from '../../theme/ThemeProvider'
 import {
@@ -19,7 +20,7 @@ import {
   resolveHeroSlogan,
   resolveHeroSubtitle,
   resolveHeroTitle,
-  UNIT_KEYS,
+  visibleUnits,
   useLaunchCountdown,
 } from './launch'
 import { LaunchMusicToggle } from './LaunchMusicToggle'
@@ -41,6 +42,7 @@ function prefersReducedMotion() {
 export function ComingSoonMemories({ info, style }: { info: ApiServerInfo; style: ComingSoonMemoriesStyle }) {
   const { t } = useTranslation('public')
   const theme = useTheme()
+  const options = comingSoonOptions(theme)
   const guide = infoGuideStyle(theme)
   const musicAsset = comingSoonMusic(theme)
   const music = useLaunchMusic(musicAsset ? themeAsset(musicAsset) : null)
@@ -143,7 +145,7 @@ export function ComingSoonMemories({ info, style }: { info: ApiServerInfo; style
                 role="group"
                 aria-label={launch ? t('comingSoonMemories.countdownGroup', { date: launch.date }) : t('comingSoon.countdownLabel')}
               >
-                {UNIT_KEYS.map((key) => (
+                {visibleUnits(options.precision).map((key) => (
                   <div key={key} className="launch-memories__unit" aria-hidden="true">
                     <span className="launch-memories__value">{countdown[key]}</span>
                     <span className="launch-memories__label">{unitLabels[key]}</span>
@@ -152,10 +154,7 @@ export function ComingSoonMemories({ info, style }: { info: ApiServerInfo; style
               </div>
             )}
 
-            <div className="launch-memories__actions">
-              <ButtonLink to="/login">{t('nav.signIn')}</ButtonLink>
-              <ButtonLink to="/downloads" variant="secondary">{t('nav.download')}</ButtonLink>
-            </div>
+            <LaunchActions actions={options.actions} className="launch-memories__actions" compact />
 
             {socialLinks.length > 0 ? (
               <div className="launch-gate__socials launch-memories__socials" role="navigation" aria-label={t('comingSoon.socialsLabel')}>
