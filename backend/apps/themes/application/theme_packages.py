@@ -363,6 +363,7 @@ INFO_STYLES = ("classic", "guide")
 INFO_GUIDE_ICONS = ("compass", "sparkles", "swords", "trophy", "coins", "shield", "book", "crown")
 COMING_SOON_STYLES = ("classic", "memories")
 COMING_SOON_PLACEMENTS = ("page", "home")
+COUNTDOWN_PRECISIONS = ("days", "hours", "mins", "secs")
 CLASSIC_HOME_SECTIONS = ("features", "wiki", "clans", "rankings", "trailer", "community")
 CLASSIC_RANKING_TABS = ("pvp", "pk", "adena", "clans", "level", "olympiad")
 HTTPS_LINK_RE = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{2,5})?(?:/[^\s\\<>\"']*)?$")
@@ -409,6 +410,23 @@ def _unique_choices(value, label: str, choices: tuple[str, ...]) -> list[str]:
     return value
 
 
+def _link_items(value, label: str, assets: dict, *, minimum: int, with_asset: bool = False) -> None:
+    """Lista de até 3 links `{ id, to[, asset] }` com ids em slug, sem repetir."""
+
+    if not isinstance(value, list) or not minimum <= len(value) <= 3:
+        raise ValidationDomainError(f"{label} precisa ter entre {minimum} e 3 itens.")
+    seen: set[str] = set()
+    for index, raw in enumerate(value):
+        item_label = f"{label}[{index}]"
+        item = _object(raw, item_label, {"id", "to", "asset"} if with_asset else {"id", "to"})
+        if not isinstance(item["id"], str) or not SLUG_RE.fullmatch(item["id"]) or item["id"] in seen:
+            raise ValidationDomainError(f"{item_label}.id é inválido ou repetido.")
+        seen.add(item["id"])
+        _theme_link(item["to"], f"{item_label}.to")
+        if with_asset:
+            _declared_asset(item["asset"], f"{item_label}.asset", assets)
+
+
 def _validate_classic_home(value, assets: dict) -> None:
     """Ajustes da home clássica: botões, destaques, ordem das seções e abas do ranking.
 
@@ -422,23 +440,10 @@ def _validate_classic_home(value, assets: dict) -> None:
             raise ValidationDomainError("pages.home.hero.emblem precisa ser true ou false.")
         if "align" in hero and hero["align"] not in ("center", "start"):
             raise ValidationDomainError("pages.home.hero.align precisa ser center ou start.")
-    for key, limit in (("actions", 3), ("features", 3)):
-        if key not in home:
-            continue
-        items = home[key]
-        if not isinstance(items, list) or not 1 <= len(items) <= limit:
-            raise ValidationDomainError(f"pages.home.{key} precisa ter entre 1 e {limit} itens.")
-        seen: set[str] = set()
-        for index, raw in enumerate(items):
-            label = f"pages.home.{key}[{index}]"
-            required = {"id", "to", "asset"} if key == "features" else {"id", "to"}
-            item = _object(raw, label, required)
-            if not isinstance(item["id"], str) or not SLUG_RE.fullmatch(item["id"]) or item["id"] in seen:
-                raise ValidationDomainError(f"{label}.id é inválido ou repetido.")
-            seen.add(item["id"])
-            _theme_link(item["to"], f"{label}.to")
-            if key == "features":
-                _declared_asset(item["asset"], f"{label}.asset", assets)
+    if "actions" in home:
+        _link_items(home["actions"], "pages.home.actions", assets, minimum=1)
+    if "features" in home:
+        _link_items(home["features"], "pages.home.features", assets, minimum=1, with_asset=True)
     if "sections" in home:
         _unique_choices(home["sections"], "pages.home.sections", CLASSIC_HOME_SECTIONS)
     if "rankingTabs" in home:
@@ -495,7 +500,10 @@ def _validate_coming_soon_style(value, assets: dict) -> None:
     da abertura (home clássica); omitido ou `page` mantém a página dedicada.
     """
 
-    coming_soon = _object(value, "pages.comingSoon", {"style"}, {"scenes", "timeZone", "background", "music", "autoplay", "placement"})
+    coming_soon = _object(
+        value, "pages.comingSoon", {"style"},
+        {"scenes", "timeZone", "background", "music", "autoplay", "placement", "actions", "precision", "openBannerHours"},
+    )
     if coming_soon["style"] not in COMING_SOON_STYLES:
         raise ValidationDomainError("pages.comingSoon.style precisa ser classic ou memories.")
     if "timeZone" in coming_soon:
@@ -504,6 +512,12 @@ def _validate_coming_soon_style(value, assets: dict) -> None:
             raise ValidationDomainError("pages.comingSoon.timeZone precisa ser um fuso IANA.")
     if "placement" in coming_soon and coming_soon["placement"] not in COMING_SOON_PLACEMENTS:
         raise ValidationDomainError("pages.comingSoon.placement precisa ser page ou home.")
+    if "actions" in coming_soon:
+        _link_items(coming_soon["actions"], "pages.comingSoon.actions", assets, minimum=0)
+    if "precision" in coming_soon and coming_soon["precision"] not in COUNTDOWN_PRECISIONS:
+        raise ValidationDomainError("pages.comingSoon.precision precisa ser days, hours, mins ou secs.")
+    if "openBannerHours" in coming_soon:
+        _int_range(coming_soon["openBannerHours"], "pages.comingSoon.openBannerHours", 0, 72)
     if "autoplay" in coming_soon and coming_soon["autoplay"] not in ("respect-motion", "always"):
         raise ValidationDomainError("pages.comingSoon.autoplay precisa ser respect-motion ou always.")
     if "background" in coming_soon:

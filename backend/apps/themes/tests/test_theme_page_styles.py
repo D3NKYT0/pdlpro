@@ -157,6 +157,23 @@ def test_classic_home_options_are_published_to_the_public_theme(api, admin, tmp_
     assert api.get("/api/v1/public/theme/").data["pages"]["home"] == CLASSIC_HOME
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("coming_soon", [
+    {"style": "classic", "actions": [], "precision": "days", "openBannerHours": 0},
+    {
+        "style": "memories", "scenes": MEMORIES["scenes"], "precision": "mins", "openBannerHours": 72,
+        "actions": [{"id": "pre-register", "to": "/register"}, {"id": "discord", "to": "https://discord.gg/x"}],
+    },
+])
+def test_coming_soon_actions_precision_and_open_banner_are_published(api, admin, tmp_path, settings, coming_soon):
+    settings.MEDIA_ROOT = tmp_path
+    installed = _install(api, admin, _with(comingSoon=coming_soon))
+    assert installed.status_code == 201, installed.data
+    api.post(f"/api/v1/staff/themes/{installed.data['package_id']}/activate/", {}, format="json")
+    api.force_authenticate(None)
+    assert api.get("/api/v1/public/theme/").data["pages"]["comingSoon"] == coming_soon
+
+
 def _guide(**changes):
     value = copy.deepcopy(GUIDE)
     value.update(changes)
@@ -222,6 +239,14 @@ def _memories(**changes):
         {"home": {"hero": {"emblem": "no"}}},
         {"home": {"hero": {"align": "right"}}},
         {"home": {"banner": True}},
+        {"comingSoon": {"style": "classic", "actions": [{"id": "a", "to": "/x"}] * 4}},
+        {"comingSoon": {"style": "classic", "actions": [{"id": "join", "to": "data:text/html,x"}]}},
+        {"comingSoon": {"style": "classic", "actions": {"id": "join", "to": "/login"}}},
+        {"comingSoon": {"style": "classic", "precision": "weeks"}},
+        {"comingSoon": {"style": "classic", "openBannerHours": 73}},
+        {"comingSoon": {"style": "classic", "openBannerHours": -1}},
+        {"comingSoon": {"style": "classic", "openBannerHours": "24"}},
+        {"comingSoon": {"style": "classic", "openBannerHours": True}},
         {"unknown": {"style": "guide"}},
     ],
 )

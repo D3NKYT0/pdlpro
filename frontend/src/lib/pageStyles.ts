@@ -92,6 +92,29 @@ export function comingSoonMemoriesStyle(
   }
 }
 
+export type ComingSoonOptions = {
+  /** `null` mantém Entrar/Downloads; lista vazia esconde os botões. */
+  actions: ThemeClassicHomeLink[] | null
+  precision: 'days' | 'hours' | 'mins' | 'secs'
+  openBannerHours: number
+}
+
+const PRECISIONS = ['days', 'hours', 'mins', 'secs'] as const
+
+/** Botões, precisão do relógio e aviso pós-abertura declarados em `pages.comingSoon`. */
+export function comingSoonOptions(theme: Pick<ApiTheme, 'pages'> | null | undefined): ComingSoonOptions {
+  const comingSoon = theme?.pages?.comingSoon
+  const actions = Array.isArray(comingSoon?.actions)
+    ? comingSoon.actions.filter((item) => item.id && item.to).slice(0, 3)
+    : null
+  const hours = Number(comingSoon?.openBannerHours ?? 0)
+  return {
+    actions,
+    precision: PRECISIONS.find((value) => value === comingSoon?.precision) ?? 'secs',
+    openBannerHours: Number.isFinite(hours) ? Math.min(72, Math.max(0, Math.floor(hours))) : 0,
+  }
+}
+
 /** Trilha da Coming Soon declarada pelo tema, independente do estilo da página. */
 export function comingSoonMusic(theme: Pick<ApiTheme, 'pages'> | null | undefined): string | null {
   return theme?.pages?.comingSoon?.music || null

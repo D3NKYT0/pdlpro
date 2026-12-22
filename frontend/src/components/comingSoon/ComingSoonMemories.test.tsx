@@ -390,3 +390,19 @@ it('autoplay always do tema troca mesmo com movimento reduzido e ponteiro na gal
   advance(10000)
   expect(caption()).toBe('Era só mais um spoil…')
 })
+
+it('aplica botões e precisão declarados em pages.comingSoon', () => {
+  vi.mocked(useTheme).mockReturnValue({
+    presentation: null,
+    pages: { comingSoon: { style: 'memories', precision: 'days', actions: [{ id: 'trailer', to: 'https://youtube.com/@saga' }] } },
+  } as never)
+  try {
+    mount()
+    const actions = document.querySelector('.launch-memories__actions') as HTMLElement
+    expect(actions.querySelectorAll('a')).toHaveLength(1)
+    expect(actions.querySelector('a')).toHaveAttribute('href', 'https://youtube.com/@saga')
+    expect(document.querySelectorAll('.launch-memories__value')).toHaveLength(1)
+  } finally {
+    vi.mocked(useTheme).mockReturnValue({ presentation: null, pages: null } as never)
+  }
+})

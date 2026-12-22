@@ -36,3 +36,22 @@ it('datas inválidas e anteriores mantêm o banner sem contagem', () => {
   view.rerender(<HomeOpeningCountdown target={target} timeZone={zone} />)
   expect(view.container).toBeEmptyDOMElement()
 })
+
+it('precision e aviso de servidor aberto seguem as opções do tema', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(Date.parse(target) - 3_600_000 - 1500)
+  render(<HomeOpeningCountdown target={target} timeZone={zone} precision="hours" openBannerHours={2} />)
+  expect(screen.getByRole('timer').querySelectorAll('b')).toHaveLength(2)
+  act(() => vi.advanceTimersByTime(3_600_000 + 1500))
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('O servidor está aberto!')
+  act(() => vi.advanceTimersByTime(2 * 3_600_000))
+  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+})
+
+it('com o aviso já vencido na abertura da página nada aparece', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(Date.parse(target) + 3 * 3_600_000)
+  const view = render(<HomeOpeningCountdown target={target} timeZone={zone} openBannerHours={2} />)
+  expect(view.container).toBeEmptyDOMElement()
+})
