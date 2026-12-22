@@ -361,11 +361,93 @@ def test_install_sh_preserves_existing_env(tmp_path: Path):
     assert _read_env(env_file, "SECRET_KEY") == "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     assert _read_env(env_file, "DB_PASSWORD") == "StrongProductionPass1"
     assert _read_env(env_file, "DOMAIN") == "painel.example.com"
+    # Sem --bind-address/--port a atualização mantém a rede que o proxy já usa.
+    assert _read_env(env_file, "APP_BIND_ADDRESS") == "127.0.0.1"
+    assert _read_env(env_file, "APP_HTTP_PORT") == "9090"
     assert _read_env(env_file, "PDL_BACKEND_IMAGE") == "ghcr.io/d3nkyt0/pdlpro/backend:2.4.0"
     assert (tls_dir / "ca.pem").read_text(encoding="utf-8").endswith("MINHA-CA\n")
     compose = (dest / "docker-compose.prod.yml").read_text(encoding="utf-8")
     assert compose.count(LINEAGE_TLS_MOUNT) == 3
     assert f"# {LINEAGE_TLS_MOUNT}" not in compose
+
+
+def _run_local_install(tmp_path: Path, dest_arg: str, *extra_args: str, cwd: Path | None = None):
+    artifacts = pdl_release.pack_release(root=REPO_ROOT, output_dir=tmp_path / "dist", version="2.4.0")
+    return subprocess.run(
+        [
+            _bash(),
+            _bash_path(REPO_ROOT / "packaging" / "install.sh"),
+            "--version",
+            "2.4.0",
+            "--dir",
+            dest_arg,
+            "--domain",
+            "painel.example.com",
+            "--yes",
+            "--no-start",
+            "--skip-docker",
+            "--skip-checksum",
+            *extra_args,
+        ],
+        env={
+            **_clean_env(),
+            "PDL_RELEASE_BUNDLE": artifacts["bundle"].resolve().as_posix(),
+            "PDL_SKIP_DOCKER": "1",
+            "PDL_SKIP_CHECKSUM": "1",
+            "PDL_CONFIG_BACKUP_DIR": _bash_path(tmp_path / "backups"),
+        },
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def test_install_sh_update_applies_network_options_only_when_given(tmp_path: Path):
+    dest = tmp_path / "install"
+    dest.mkdir()
+    (dest / ".env").write_text(
+        "SECRET_KEY=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+        "DB_PASSWORD=StrongProductionPass1\n"
+        "DOMAIN=painel.example.com\n"
+        "APP_BIND_ADDRESS=127.0.0.1\n"
+        "APP_HTTP_PORT=18080\n",
+        encoding="utf-8",
+    )
+
+    kept = _run_local_install(tmp_path, _bash_path(dest))
+    assert kept.returncode == 0, kept.stdout + kept.stderr
+    assert _read_env(dest / ".env", "APP_BIND_ADDRESS") == "127.0.0.1"
+    assert _read_env(dest / ".env", "APP_HTTP_PORT") == "18080"
+
+    changed = _run_local_install(tmp_path, _bash_path(dest), "--port", "18081")
+    assert changed.returncode == 0, changed.stdout + changed.stderr
+    assert _read_env(dest / ".env", "APP_BIND_ADDRESS") == "127.0.0.1"
+    assert _read_env(dest / ".env", "APP_HTTP_PORT") == "18081"
+
+
+def test_install_sh_first_install_uses_default_network(tmp_path: Path):
+    dest = tmp_path / "install"
+
+    result = _run_local_install(tmp_path, _bash_path(dest))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _read_env(dest / ".env", "APP_BIND_ADDRESS") == "0.0.0.0"
+    assert _read_env(dest / ".env", "APP_HTTP_PORT") == "8080"
+
+
+@pytest.mark.parametrize("relative", ["painel", "./painel"])
+def test_install_sh_accepts_a_relative_install_dir(tmp_path: Path, relative: str):
+    workdir = tmp_path / "work"
+    workdir.mkdir()
+
+    result = _run_local_install(tmp_path, relative, cwd=workdir)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (workdir / "painel" / "setup.sh").is_file()
+    assert _read_env(workdir / "painel" / ".env", "DOMAIN") == "painel.example.com"
+    assert not (workdir / "painel" / "painel").exists()
 
 
 def _run_update_over_running_install(tmp_path: Path, *extra_args: str) -> tuple[subprocess.CompletedProcess[str], list[str], Path]:

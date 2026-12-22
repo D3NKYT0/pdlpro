@@ -340,6 +340,19 @@ it.each([
   expect(screen.getByRole('heading', { name: 'Alterar nickname' })).toBeVisible()
 })
 
+it.each([
+  ['CHANGE_NICKNAME', 'Alterar nickname', 'Alterar sexo'],
+  ['CHANGE_SEX', 'Alterar sexo', 'Alterar nickname'],
+] as const)('oculta %s quando a equipe desativa o serviço', async (code, hidden, kept) => {
+  const available = ['CHANGE_NICKNAME', 'CHANGE_SEX', 'UNSTUCK', 'LINK_SLOT'].filter((item) => item !== code)
+  vi.mocked(lineageApi.servicePrices).mockResolvedValue({ CHANGE_NICKNAME: '10', CHANGE_SEX: '10', UNSTUCK: '0', LINK_SLOT: '10', available })
+  mount()
+  expect(await screen.findByRole('heading', { name: 'Hero', level: 1 })).toBeVisible()
+  await waitFor(() => expect(screen.queryByRole('heading', { name: hidden })).not.toBeInTheDocument())
+  expect(screen.queryByRole('button', { name: hidden })).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: kept })).toBeVisible()
+})
+
 it('esconde equipamentos e bag sem consultar o inventário quando o módulo está desligado', async () => {
   mount(['inventory'])
   expect(await screen.findByRole('heading', { name: 'Hero', level: 1 })).toBeVisible()

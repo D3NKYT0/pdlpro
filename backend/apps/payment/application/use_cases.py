@@ -18,6 +18,7 @@ from apps.payment.domain.entities import (
     REVERSAL_STATUSES,
     PaymentOrderEntity,
     ProcessResult,
+    payment_method_from_raw,
 )
 from apps.payment.domain.exceptions import (
     InvalidPaymentAmountError,
@@ -101,8 +102,9 @@ class GetPaymentCatalogUseCase(UseCase[None, dict]):
         settlement_code = next((c["code"] for c in catalog_currencies if c["settlement"]), "BRL")
 
         packages = []
-        for row in self._wallets.list_active_coin_packages():
-            preview = self._bonus_policy.preview(row["coins"])
+        rows = self._wallets.list_active_coin_packages()
+        previews = self._bonus_policy.preview_many([row["coins"] for row in rows])
+        for row, preview in zip(rows, previews, strict=True):
             prices_dict = {
                 curr: str(amt)
                 for curr, amt in (row.get("prices") or {}).items()
@@ -370,7 +372,9 @@ class CancelPaymentOrderInput:
 
 class CancelPaymentOrderUseCase(UseCase[CancelPaymentOrderInput, PaymentOrderEntity]):
     """Cancela localmente um pedido pending ou processing após verificar o proprietário. Não
-    solicita cancelamento ao provedor externo.
+    solicita cancelamento ao provedor externo: se a cobrança já criada for aprovada depois, a
+    confirmação do provedor ainda liquida o pedido (ver ``SettlePaymentUseCase``), de modo que
+    o pagamento nunca fica sem crédito.
 
     Uso: resolva pelo container e chame ``execute(data)`` com ``CancelPaymentOrderInput``. O
     retorno é ``PaymentOrderEntity``.
@@ -404,9 +408,12 @@ class SettlePaymentInput:
     order_id: UUID
     user_id: UUID | None = None
     allow_methods: tuple[str, ...] | None = None
-    # Referência confirmada pelo provedor. Só ela permite liquidar um pedido ``failed``: uma
-    # tentativa anterior aprovada tardiamente precisa ser creditada, nunca descartada.
+    # Referência confirmada pelo provedor. Só ela permite liquidar um pedido ``failed`` ou
+    # ``cancelled``: uma cobrança aprovada tardiamente precisa ser creditada, nunca descartada.
     external_id: str = ""
+    # Meio efetivo informado pelo provedor (ex.: ``pix``), usado nas regras de bônus. Vazio
+    # usa o método do pedido.
+    payment_method: str = ""
 
 
 class SettlePaymentUseCase(UseCase[SettlePaymentInput, PaymentOrderEntity]):
@@ -414,6 +421,13 @@ class SettlePaymentUseCase(UseCase[SettlePaymentInput, PaymentOrderEntity]):
     confirmado é devolvido sem novo crédito nesta execução. Use somente após confirmação
     confiável do provedor ou no fluxo mock; user_id opcional restringe o proprietário e
     allow_methods restringe os métodos aceitos.
+
+    O bônus segue as mesmas regras do simulador da equipe: meio de pagamento efetivo (PIX) e
+    primeira recarga real do jogador. O dono do pedido fica bloqueado durante a decisão, então
+    duas liquidações simultâneas concedem o adicional de primeira recarga uma única vez.
+
+    Pedidos ``failed`` ou ``cancelled`` só são liquidados com ``external_id`` que pertença ao
+    pedido (aprovação tardia de cobrança já criada no provedor).
 
     Uso: resolva pelo container e chame ``execute(data)`` com ``SettlePaymentInput``. O retorno
     é ``PaymentOrderEntity``.
@@ -448,7 +462,7 @@ class SettlePaymentUseCase(UseCase[SettlePaymentInput, PaymentOrderEntity]):
                 settled = order
             else:
                 late_approval = (
-                    order.status == "failed"
+                    order.status in {"failed", "cancelled"}
                     and bool(data.external_id)
                     and self._attempts.owns_external_id(order.id, data.external_id)
                 )
@@ -456,8 +470,20 @@ class SettlePaymentUseCase(UseCase[SettlePaymentInput, PaymentOrderEntity]):
                     raise PaymentAlreadyConfirmedError() if order.status == "confirmed" else PaymentNotPendingError()
                 if data.allow_methods is not None and order.method not in data.allow_methods:
                     raise PaymentMethodUnavailableError("Este pedido não pode ser confirmado manualmente.")
+                if late_approval and order.status == "cancelled":
+                    logger.warning(
+                        "Pedido %s cancelado pelo jogador foi aprovado pelo provedor (%s); creditando.",
+                        order.id,
+                        data.external_id,
+                    )
                 coins = floor_coins(order.coins)
-                preview = self._bonus_policy.preview(coins)
+                self._orders.lock_owner(order.user_id)
+                preview = self._bonus_policy.preview(
+                    coins,
+                    payment_method=data.payment_method or order.method,
+                    is_first_purchase=order.method != "mock"
+                    and not self._orders.has_confirmed_purchase(order.user_id, exclude_order_id=order.id),
+                )
                 wallet = self._wallets.get_or_create(order.user_id)
                 self._wallets.credit(
                     wallet.id,
@@ -618,7 +644,12 @@ class ProcessPaymentUseCase(UseCase[ProcessPaymentInput, dict]):
             previous = gateway.fetch_by_external_id(attempt.external_id)
             if previous is not None and previous.status == "approved" and previous.refunded_amount <= 0:
                 settled = self._settle.execute(
-                    SettlePaymentInput(order_id=order.id, user_id=data.user_id, external_id=attempt.external_id)
+                    SettlePaymentInput(
+                        order_id=order.id,
+                        user_id=data.user_id,
+                        external_id=attempt.external_id,
+                        payment_method=payment_method_from_raw(previous.raw),
+                    )
                 )
                 return {"order": settled, "result": previous}
             if previous is None or previous.status not in {"rejected", *REVERSAL_STATUSES}:
@@ -657,7 +688,12 @@ class ProcessPaymentUseCase(UseCase[ProcessPaymentInput, dict]):
             )
         if approved:
             order = self._settle.execute(
-                SettlePaymentInput(order_id=order.id, user_id=data.user_id, external_id=result.external_id)
+                SettlePaymentInput(
+                    order_id=order.id,
+                    user_id=data.user_id,
+                    external_id=result.external_id,
+                    payment_method=payment_method_from_raw(result.raw),
+                )
             )
         elif rejected:
             with self._unit_of_work:
@@ -754,7 +790,12 @@ class GetPaymentStatusUseCase(UseCase[GetPaymentStatusInput, PaymentOrderEntity]
             return order
         if result.status == "approved" and result.refunded_amount <= 0:
             return self._settle.execute(
-                SettlePaymentInput(order_id=order.id, user_id=data.user_id, external_id=result.external_id)
+                SettlePaymentInput(
+                    order_id=order.id,
+                    user_id=data.user_id,
+                    external_id=result.external_id,
+                    payment_method=payment_method_from_raw(result.raw),
+                )
             )
         if result.status in {"rejected", "approved", *REVERSAL_STATUSES}:
             with self._unit_of_work:
@@ -827,6 +868,8 @@ class ApplyGatewayPaymentInput:
     # Outras referências do mesmo pagamento (ex.: PaymentIntent de uma Checkout Session),
     # registradas para que estornos e disputas posteriores encontrem o pedido.
     aliases: tuple[str, ...] = ()
+    # Meio efetivo informado pelo provedor (ex.: ``pix``), repassado às regras de bônus.
+    payment_method: str = ""
 
 
 class ApplyGatewayPaymentUseCase(UseCase[ApplyGatewayPaymentInput, PaymentOrderEntity | None]):
@@ -872,7 +915,9 @@ class ApplyGatewayPaymentUseCase(UseCase[ApplyGatewayPaymentInput, PaymentOrderE
             return None
         if not data.approved:
             return order
-        settled = self._settle.execute(SettlePaymentInput(order_id=order.id, external_id=data.external_id))
+        settled = self._settle.execute(
+            SettlePaymentInput(order_id=order.id, external_id=data.external_id, payment_method=data.payment_method)
+        )
         aliases = [alias for alias in (data.external_id, *data.aliases) if alias]
         if aliases and settled.status == "confirmed":
             with self._unit_of_work:

@@ -10,7 +10,7 @@ import { rankingPortrait } from '../../components/rankings/rankingsFormat'
 import { ButtonLink } from '../../components/ui/Button'
 import { ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import type { ApiNews, ApiRankingEntry, ThemeFeatureItem, ThemeRankingTab, ThemeStatItem } from '../../services/api'
-import type { CountdownValue } from './useTemplateHome'
+import { useCountdown } from './useTemplateHome'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 type StatusRow = { players_online: number; game_online: boolean }
@@ -29,15 +29,17 @@ export function statLabel(
   return item.value || '—'
 }
 
+/** Relógio do tema: o intervalo de 1 s vive aqui, então só o relógio re-renderiza. */
 export function CountdownGrid({
   label,
-  value,
+  target,
   t,
 }: {
   label: string
-  value: CountdownValue
+  target: string
   t: TFunction
 }) {
+  const value = useCountdown(target)
   return (
     <div className="tpl-countdown" aria-label={label}>
       <p className="tpl-countdown__label">{label}</p>

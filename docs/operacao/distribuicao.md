@@ -231,7 +231,10 @@ acima, a partir da pasta da instalação.
 ## Atualizar
 
 Backup → rode o instalador de novo no **mesmo diretório**. Sem `--version` ele
-instala a latest. O `.env` existente é preservado; só as imagens mudam. Os
+instala a latest. O `.env` existente é preservado; só as imagens mudam.
+Sem `--bind-address`/`--port` (`-BindAddress`/`-Port` no Windows), o endereço e a
+porta já gravados em `APP_BIND_ADDRESS`/`APP_HTTP_PORT` são mantidos; informe as
+opções só para trocar a rede que o proxy usa. Os
 containers são recriados uma única vez, já com as imagens novas; com
 `--no-start`, o configurador recria na hora os serviços em execução para
 aplicar o `.env`, e a troca de versão fica para o próximo `./setup.sh install
