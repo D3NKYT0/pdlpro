@@ -15,6 +15,8 @@ import { ClubHomePage } from '../components/themes/ClubTheme'
 import { CatalogHomePage, isGemwright, isVesperlyn, resolveTemplateId } from '../theme/templates'
 import { PdlHeroEmblem } from '../components/PdlSymbol'
 import { ThemeHeroVideo } from '../components/ThemeHeroVideo'
+import { HomeOpeningCountdown } from '../components/comingSoon/HomeOpeningCountdown'
+import { launchCountdownOnHome } from '../lib/pageStyles'
 import { PublicSupporters } from '../components/programs/PublicSupporters'
 
 /** Posições pedidas à API (o máximo público): a contagem da home só é exata abaixo disso. */
@@ -145,6 +147,9 @@ function DefaultHomePage() {
         <div className="h-logo"><PdlHeroEmblem /></div>
         <h1>{serverName}</h1>
         <p className="hero-description">"{serverDescription}"</p>
+        {launchCountdownOnHome(theme) && info.data?.coming_soon && info.data.coming_soon_at && (
+          <HomeOpeningCountdown target={info.data.coming_soon_at} timeZone={theme.pages?.comingSoon?.timeZone} />
+        )}
         <div className="h-link">
           <Link to="/downloads">{t('home.downloadGame')}</Link>
           <Link to="/register">{t('home.createMaster')}</Link>

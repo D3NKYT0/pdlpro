@@ -61,16 +61,18 @@ export type LaunchDateParts = { date: string; time: string; zone: string }
  * Data de abertura em destaque (ex.: `06 MAR 2027`, `18:00`, `GMT-3`) no idioma ativo.
  * `timeZone` (IANA) fixa o fuso anunciado; sem ele usa o fuso do navegador.
  */
-export function formatLaunchDate(value: string | null | undefined, timeZone?: string | null): LaunchDateParts | null {
+export function formatLaunchDate(
+  value: string | null | undefined, timeZone?: string | null, monthStyle: 'short' | 'long' = 'short',
+): LaunchDateParts | null {
   if (!value) return null
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return null
   const zoneOption = timeZone ? { timeZone } : {}
   let parts: Intl.DateTimeFormatPart[]
   try {
-    parts = new Intl.DateTimeFormat(intlLocale(), { ...zoneOption, day: '2-digit', month: 'short', year: 'numeric' }).formatToParts(date)
+    parts = new Intl.DateTimeFormat(intlLocale(), { ...zoneOption, day: '2-digit', month: monthStyle, year: 'numeric' }).formatToParts(date)
   } catch {
-    return formatLaunchDate(value, null)
+    return formatLaunchDate(value, null, monthStyle)
   }
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? ''
   const month = part('month').replace(/\.$/, '').toLocaleUpperCase(intlLocale())
@@ -79,7 +81,8 @@ export function formatLaunchDate(value: string | null | undefined, timeZone?: st
     new Intl.DateTimeFormat('en-US', { ...zoneOption, timeZoneName: 'shortOffset' })
       .formatToParts(date)
       .find((item) => item.type === 'timeZoneName')?.value ?? ''
-  return { date: `${part('day')} ${month} ${part('year')}`, time, zone }
+  const formatted = monthStyle === 'long' ? parts.map(item => item.value).join('') : `${part('day')} ${month} ${part('year')}`
+  return { date: formatted, time, zone }
 }
 
 /** Números de relatório; a escala decimal vem de quem chama. */

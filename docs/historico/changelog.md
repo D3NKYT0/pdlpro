@@ -10,6 +10,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não publicado]
 
+### Adicionado
+
+- Opção de tema `pages.comingSoon.placement: "home"`: com o Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, no lugar da página de Coming Soon. A faixa some sozinha na hora marcada. Desligada por padrão; temas sem a opção não mudam.
+
 ### Corrigido
 
 - Pagamento aprovado pelo provedor depois de o jogador cancelar o pedido no painel passa a ser creditado uma única vez, em vez de ficar cobrado e sem moedas. Só vale para a cobrança que pertence ao pedido.
@@ -24,6 +28,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - Deploy e atualização reaplicam os overlays registrados em `PDL_COMPOSE_OVERLAYS` (como o Ollama), em vez de removê-los como órfãos. `configure-production --denkynho-provider ollama` registra o overlay.
 - A vitrine de recargas lê preços, faixas de bônus e campanha uma vez por requisição, sem crescer em consultas com o catálogo.
 - Os temas de catálogo deixam de re-renderizar a home a cada segundo: o relógio do Warhorn atualiza só a si mesmo.
+- A contagem da Coming Soon arredonda os segundos para cima e sincroniza ao voltar para a aba, sem pular nem atrasar o último segundo.
 
 ## [2.11.0] - 2026-12-20
 

@@ -85,6 +85,11 @@ export interface ThemeComingSoonPresentation {
   autoplay?: 'respect-motion' | 'always'
   /** Asset `.mp3` tocado em loop após o clique no banner da Coming Soon (vale para qualquer estilo). */
   music?: string
+  /**
+   * `home`: com o Coming Soon ligado, `/` mostra a home clássica com a contagem da abertura
+   * entre o slogan e os botões. Omitido ou `page` mantém a página de Coming Soon em `/`.
+   */
+  placement?: 'page' | 'home'
 }
 
 export interface ThemePresentation {

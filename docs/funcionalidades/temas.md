@@ -374,6 +374,7 @@ configuração do servidor (admin + `metadados.json`) e entram por interpolaçã
 | `pages.comingSoon.autoplay` | `respect-motion` (padrão) \| `always` | `always` troca as cenas a cada 5 s mesmo com movimento reduzido e sem pausar no ponteiro/foco; Pausar e aba oculta continuam valendo |
 | `pages.comingSoon.background` | caminho lógico em `assets` | Fundo fixo da página: a imagem fica parada e o conteúdo rola por cima, com véu escuro para leitura |
 | `pages.comingSoon.music` | asset `.mp3` em `assets` | Trilha em loop, iniciada pelo clique (ou Esc) no banner da Coming Soon; botão de som no topo liga/desliga. Vale para os estilos `classic` e `memories` |
+| `pages.comingSoon.placement` | `page` (padrão) \| `home` | `home`: com Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, em vez da página de Coming Soon. Só vale para a home clássica (sem `presentation.renderer` nem template de catálogo); nos demais casos `/` continua na página de Coming Soon |
 
 ```json
 {
@@ -448,6 +449,12 @@ Textos no locale do pacote (namespace `public`); chaves ausentes caem no id da l
   `.mp3` (outros formatos de áudio continuam bloqueados) dentro dos limites de 16 MB por arquivo e
   32 MB por pacote. Confirme a licença da trilha antes de publicar.
 - A Coming Soon `memories` repete as brasas subindo da abertura clássica sobre o fundo.
+- Com `pages.comingSoon.placement: "home"`, `/` e `/home` exibem a página inicial durante a
+  pré-abertura. A faixa usa a data de **Administração → Coming Soon**, o `timeZone` acima e o
+  idioma do visitante, e desaparece sozinha ao chegar a hora. Cores pelos tokens `--theme-text`,
+  `--theme-accent`, `--theme-accent-bright` e `--theme-bg-deep`. As permissões de cadastro e
+  login do painel continuam valendo; a opção só troca o que aparece em `/`. Exemplo:
+  `"pages": { "comingSoon": { "style": "classic", "placement": "home", "timeZone": "America/Sao_Paulo" } }`.
 - Folhas estruturais remapeáveis: `css/pages/info-guide.css` e
   `css/pages/coming-soon-memories.css` (cores pelos tokens `--theme-*`).
 

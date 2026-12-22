@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { serverApi } from '../../services/api'
 import { ComingSoonPage } from '../../pages/ComingSoonPage'
 import { BannerModal } from '../public/BannerModal'
+import { launchCountdownOnHome } from '../../lib/pageStyles'
 
 export function PublicLayout() {
   useDefaultTheme()
@@ -18,7 +19,7 @@ export function PublicLayout() {
   const presentation = useLocalizedPresentation(theme.presentation)
   const { pathname } = useLocation()
   const info = useQuery({ queryKey: ['server-info'], queryFn: serverApi.info })
-  const launchGate = pathname === '/' && Boolean(info.data?.coming_soon)
+  const launchGate = pathname === '/' && Boolean(info.data?.coming_soon) && !launchCountdownOnHome(theme)
   const landingAlias = pathname === '/home'
 
   if (pathname === '/' && info.isPending) {

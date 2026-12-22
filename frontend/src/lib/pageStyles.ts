@@ -14,6 +14,18 @@ export type ComingSoonMemoriesStyle = {
   autoplay: 'respect-motion' | 'always'
 }
 
+/**
+ * `pages.comingSoon.placement: "home"`: com o Coming Soon ligado, `/` abre a home clássica
+ * com a contagem da abertura no lugar da página dedicada. Vale só para a home clássica
+ * (sem renderer nem template de catálogo), que é onde a faixa existe.
+ */
+export function launchCountdownOnHome(
+  theme: Pick<ApiTheme, 'pages' | 'presentation' | 'selected_template'> | null | undefined,
+): boolean {
+  if (theme?.pages?.comingSoon?.placement !== 'home') return false
+  return !theme.selected_template && !theme.presentation?.renderer
+}
+
 export function infoGuideStyle(theme: Pick<ApiTheme, 'pages'> | null | undefined): InfoGuideStyle | null {
   const info = theme?.pages?.info
   if (info?.style !== 'guide') return null

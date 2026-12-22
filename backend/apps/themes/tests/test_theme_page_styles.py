@@ -124,6 +124,17 @@ def test_classic_styles_need_no_content(api, admin, tmp_path, settings):
     assert installed.status_code == 201, installed.data
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("placement", ["page", "home"])
+def test_coming_soon_placement_is_published_to_the_public_theme(api, admin, tmp_path, settings, placement):
+    settings.MEDIA_ROOT = tmp_path
+    installed = _install(api, admin, _with(comingSoon={"style": "classic", "placement": placement}))
+    assert installed.status_code == 201, installed.data
+    api.post(f"/api/v1/staff/themes/{installed.data['package_id']}/activate/", {}, format="json")
+    api.force_authenticate(None)
+    assert api.get("/api/v1/public/theme/").data["pages"]["comingSoon"]["placement"] == placement
+
+
 def _guide(**changes):
     value = copy.deepcopy(GUIDE)
     value.update(changes)
@@ -170,6 +181,8 @@ def _memories(**changes):
         {"comingSoon": _memories(timeZone="GMT-3; drop")},
         {"comingSoon": _memories(background="images/missing.jpg")},
         {"comingSoon": _memories(autoplay="sometimes")},
+        {"comingSoon": {"style": "classic", "placement": "banner"}},
+        {"comingSoon": {"style": "classic", "placement": True}},
         {"unknown": {"style": "guide"}},
     ],
 )

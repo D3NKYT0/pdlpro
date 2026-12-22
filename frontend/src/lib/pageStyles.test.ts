@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiTheme } from '../services/api'
-import { comingSoonMemoriesStyle, comingSoonMusic, guideRates, infoGuideStyle, resolveInfoGuideHash } from './pageStyles'
+import { comingSoonMemoriesStyle, comingSoonMusic, guideRates, infoGuideStyle, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
 
 const categories = [
   { id: 'general', icon: 'compass' as const, items: ['fairPlay'], aliases: ['geral'] },
@@ -82,5 +82,19 @@ describe('comingSoonMusic', () => {
     expect(comingSoonMusic(theme(null))).toBeNull()
     expect(comingSoonMusic(theme({ comingSoon: { style: 'classic', music: 'audio/dion.mp3' } }))).toBe('audio/dion.mp3')
     expect(comingSoonMusic(theme({ comingSoon: { style: 'memories', scenes: [] } }))).toBeNull()
+  })
+})
+
+describe('launchCountdownOnHome', () => {
+  const home = { comingSoon: { style: 'classic', placement: 'home' } } as ApiTheme['pages']
+  it('liga só com placement home na home clássica', () => {
+    expect(launchCountdownOnHome({ pages: home, presentation: null, selected_template: null } as never)).toBe(true)
+    expect(launchCountdownOnHome({ pages: { comingSoon: { style: 'classic', placement: 'page' } }, presentation: null } as never)).toBe(false)
+    expect(launchCountdownOnHome({ pages: null, presentation: null } as never)).toBe(false)
+    expect(launchCountdownOnHome(null)).toBe(false)
+  })
+  it('não liga com renderer ou template de catálogo, onde a faixa não existe', () => {
+    expect(launchCountdownOnHome({ pages: home, presentation: { renderer: 'vesperlyn' } } as never)).toBe(false)
+    expect(launchCountdownOnHome({ pages: home, presentation: null, selected_template: 'warhorn' } as never)).toBe(false)
   })
 })
