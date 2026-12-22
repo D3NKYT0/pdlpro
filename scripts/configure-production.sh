@@ -520,6 +520,17 @@ if ! grep -Fxq "DENKYNHO_EMBEDDINGS_ENABLED" <<< "$existing_keys"; then
   set_env_value DENKYNHO_EMBEDDINGS_ENABLED false
 fi
 [[ -n "$denkynho_provider" ]] && set_env_value DENKYNHO_LLM_PROVIDER "$denkynho_provider"
+# Ollama local roda no overlay Compose: registre-o para que deploy e atualização o reapliquem.
+if [[ "$denkynho_provider" == "ollama" || "$denkynho_provider" == "remote" ]]; then
+  kept_overlays=()
+  for overlay in $(read_env_value PDL_COMPOSE_OVERLAYS | tr ',' ' '); do
+    [[ "$overlay" == "docker-compose.ollama.yml" ]] || kept_overlays+=("$overlay")
+  done
+  [[ "$denkynho_provider" == "ollama" ]] && kept_overlays+=("docker-compose.ollama.yml")
+  if [[ "$denkynho_provider" == "ollama" ]] || env_has_key PDL_COMPOSE_OVERLAYS; then
+    set_env_value PDL_COMPOSE_OVERLAYS "${kept_overlays[*]}"
+  fi
+fi
 [[ -n "$denkynho_enabled" ]] && set_env_value DENKYNHO_LLM_ENABLED "$denkynho_enabled"
 [[ -n "$denkynho_embeddings" ]] && set_env_value DENKYNHO_EMBEDDINGS_ENABLED "$denkynho_embeddings"
 [[ -n "$denkynho_model" ]] && set_env_value DENKYNHO_LLM_MODEL "$denkynho_model"

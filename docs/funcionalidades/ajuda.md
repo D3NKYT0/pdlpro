@@ -170,6 +170,8 @@ Para produção, use o arquivo de produção como base, sem o Compose de desenvo
 docker compose -f docker-compose.prod.yml -f docker-compose.ollama.yml up -d --build
 ```
 
+Para que `./setup.sh deploy`, a atualização pelo instalador e os demais comandos de operação mantenham o overlay (sem ele, `--remove-orphans` remove `ollama` e `ollama_init`), registre-o no `.env` com `PDL_COMPOSE_OVERLAYS=docker-compose.ollama.yml`. `./setup.sh configure-production --denkynho-provider ollama` grava essa chave; `--denkynho-provider remote` a remove.
+
 Não é obrigatório combinar o overlay Ollama com produção. Se a VPS não tiver CPU e memória para o Qwen 4B, use `DENKYNHO_LLM_PROVIDER=remote` ou deixe a geração desligada. O overlay continua disponível para quem quiser Ollama no mesmo Compose.
 
 O serviço `ollama` executa o runtime 0.33.3 em CPU. `ollama_init` baixa `qwen3.5:4b` (aproximadamente 3,4 GB) e precisa terminar com sucesso antes de o backend iniciar. `DENKYNHO_LLM_MODEL` permite selecionar outra tag local; mantenha a mesma seleção nos comandos posteriores. A primeira execução precisa de internet para baixar imagens, pesos e embeddings. Downloads de pesos já presentes são reaproveitados.

@@ -17,6 +17,9 @@ import { PdlHeroEmblem } from '../components/PdlSymbol'
 import { ThemeHeroVideo } from '../components/ThemeHeroVideo'
 import { PublicSupporters } from '../components/programs/PublicSupporters'
 
+/** Posições pedidas à API (o máximo público): a contagem da home só é exata abaixo disso. */
+const CLAN_COUNT_LIMIT = 50
+
 function clanInitial(name: string) {
   return (name.trim()[0] || '?').toUpperCase()
 }
@@ -45,7 +48,15 @@ function DefaultHomePage() {
     queryFn: () => contentApi.wiki(undefined, language),
     enabled: Boolean(resources.data) && isWikiEnabled,
   })
-  const clans = useQuery({ queryKey: ['rankings', 'clans'], queryFn: () => serverApi.rankings('clans') })
+  const clansOn = displayOn('rankings-clans')
+  const clans = useQuery({
+    queryKey: ['rankings', 'clans', CLAN_COUNT_LIMIT],
+    queryFn: () => serverApi.rankings('clans', CLAN_COUNT_LIMIT),
+    enabled: clansOn,
+  })
+  const clanCount = clans.isError || !clans.data
+    ? '—'
+    : clans.data.length >= CLAN_COUNT_LIMIT ? `${CLAN_COUNT_LIMIT}+` : String(clans.data.length)
   const discord = info.data?.discord_url || (import.meta.env.VITE_DISCORD_URL as string | undefined)
   const trailerId = info.data?.trailer_youtube_id || (import.meta.env.VITE_TRAILER_YOUTUBE_ID as string | undefined) || 'Mm19W1PKMFQ'
   const [trailerPlaying, setTrailerPlaying] = useState(false)
@@ -82,7 +93,7 @@ function DefaultHomePage() {
     { to: '/rankings?tab=clans', label: t('home.rankTabClans'), icon: 'fa-shield-halved' },
     { to: '/rankings?tab=level', label: t('home.rankTabLevel'), icon: 'fa-star' },
     { to: '/rankings?tab=olympiad', label: t('home.rankTabOlympiad'), icon: 'fa-trophy' },
-  ]
+  ].filter((item) => displayOn(`rankings-${item.to.split('tab=')[1]}`))
 
   const features = [
     {
@@ -220,7 +231,7 @@ function DefaultHomePage() {
         </section>
       ) : null}
 
-      <section className="home-clans" id="top-clans" style={sectionArt('home/clans-v2.webp')}>
+      {clansOn ? <section className="home-clans" id="top-clans" style={sectionArt('home/clans-v2.webp')}>
         <div className="title container">
           <span>
             <img src={themeImage('icons/text.png')} alt="" />
@@ -286,7 +297,7 @@ function DefaultHomePage() {
             <Link to="/rankings?tab=clans">{t('home.clansSeeRankings')}</Link>
           </div>
         )}
-      </section>
+      </section> : null}
 
       <section className="home-rankings" style={sectionArt('home/rankings-v2.webp')}>
         <div className="title container">
@@ -313,10 +324,12 @@ function DefaultHomePage() {
             <strong>{status.data?.players_online ?? 0}</strong>
             <span>{t('home.statOnline')}</span>
           </div></MicroResource>
-          <div>
-            <strong>{clans.data?.length ?? 0}</strong>
-            <span>{t('home.statClans')}</span>
-          </div>
+          {clansOn ? (
+            <div>
+              <strong>{clanCount}</strong>
+              <span>{t('home.statClans')}</span>
+            </div>
+          ) : null}
           <div>
             <strong>24/7</strong>
             <span>{t('home.statUptime')}</span>

@@ -45,6 +45,24 @@ class IPaymentOrderRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def lock_owner(self, user_id: UUID) -> None:
+        """Bloqueia o dono dos pedidos até o fim do UnitOfWork.
+
+        Serializa liquidações simultâneas do mesmo jogador, para que regras que dependem do
+        histórico (como o bônus de primeira recarga) sejam decididas uma de cada vez.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
+    def has_confirmed_purchase(self, user_id: UUID, *, exclude_order_id: UUID | None = None) -> bool:
+        """Indica se o jogador já tem uma recarga real confirmada (simulações ``mock`` não contam).
+
+        Pedidos estornados depois de confirmados continuam contando: o bônus de primeira
+        recarga não volta a ficar disponível após um reembolso.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def order_rows(self, user_id: UUID):
         """Iterável ordenado dos pedidos do usuário para paginação na apresentação.
 

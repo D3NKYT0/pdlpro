@@ -408,3 +408,88 @@ def test_configure_production_defers_recreation_when_a_deploy_follows(tmp_path: 
     assert not [line for line in commands if line.startswith("up ")]
     assert "Recriando" not in output
     assert "deploy" in output.lower()
+
+
+def test_configure_production_registers_and_removes_the_ollama_overlay(tmp_path: Path):
+    env_file = tmp_path / ".env"
+    env_file.write_text(_production_stub(), encoding="utf-8")
+
+    enabled = _run_configure(env_file, tmp_path / "backups", "-y", "--denkynho-provider", "ollama")
+    assert enabled.returncode == 0, enabled.stdout + enabled.stderr
+    assert _read(env_file, "PDL_COMPOSE_OVERLAYS") == "docker-compose.ollama.yml"
+
+    again = _run_configure(env_file, tmp_path / "backups", "-y", "--denkynho-provider", "ollama")
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert _read(env_file, "PDL_COMPOSE_OVERLAYS") == "docker-compose.ollama.yml"
+    assert _count(env_file, "PDL_COMPOSE_OVERLAYS") == 1
+
+    remote = _run_configure(
+        env_file,
+        tmp_path / "backups",
+        "-y",
+        "--denkynho-provider",
+        "remote",
+        "--denkynho-api-url",
+        "https://api.groq.com/openai/v1",
+        "--denkynho-model",
+        "openai/gpt-oss-20b",
+    )
+    assert remote.returncode == 0, remote.stdout + remote.stderr
+    assert _read(env_file, "PDL_COMPOSE_OVERLAYS") == ""
+
+
+def _compose_args(tmp_path: Path, overlays: str, function: str) -> subprocess.CompletedProcess[str]:
+    env_file = tmp_path / ".env"
+    env_file.write_text(f"PDL_COMPOSE_OVERLAYS={overlays}\n", encoding="utf-8")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    log = tmp_path / "docker.log"
+    docker = bin_dir / "docker"
+    docker.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "{_bash_path(log)}"\n', encoding="utf-8")
+    docker.chmod(0o755)
+    script = f"""
+set -euo pipefail
+source "{COMMON_SH.as_posix()}"
+{function} up -d --remove-orphans
+"""
+    return subprocess.run(
+        [_bash(), "-c", script],
+        env={**os.environ, "PDL_ENV_FILE": _bash_path(env_file), "PATH": f"{_bash_path(bin_dir)}:{os.environ['PATH']}"},
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+
+
+def _compose_files(tmp_path: Path) -> list[str]:
+    args = (tmp_path / "docker.log").read_text(encoding="utf-8").splitlines()
+    return [Path(args[index + 1]).name for index, value in enumerate(args) if value == "-f"]
+
+
+@pytest.mark.parametrize(
+    ("function", "base"),
+    [("production_compose", "docker-compose.prod.yml"), ("compose", "docker-compose.yml")],
+)
+def test_compose_reapplies_registered_overlays(tmp_path: Path, function: str, base: str):
+    result = _compose_args(tmp_path, "docker-compose.ollama.yml", function)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _compose_files(tmp_path) == [base, "docker-compose.ollama.yml"]
+
+
+def test_compose_without_overlays_uses_only_the_base_file(tmp_path: Path):
+    result = _compose_args(tmp_path, "", "production_compose")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert _compose_files(tmp_path) == ["docker-compose.prod.yml"]
+
+
+@pytest.mark.parametrize("overlay", ["../etc/passwd.yml", "docker-compose.inexistente.yml"])
+def test_compose_rejects_invalid_or_missing_overlay(tmp_path: Path, overlay: str):
+    result = _compose_args(tmp_path, overlay, "production_compose")
+
+    assert result.returncode != 0
+    assert "PDL_COMPOSE_OVERLAYS" in result.stdout + result.stderr
+    assert not (tmp_path / "docker.log").exists()
