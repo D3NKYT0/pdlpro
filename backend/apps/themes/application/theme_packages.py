@@ -363,6 +363,9 @@ INFO_STYLES = ("classic", "guide")
 INFO_GUIDE_ICONS = ("compass", "sparkles", "swords", "trophy", "coins", "shield", "book", "crown")
 COMING_SOON_STYLES = ("classic", "memories")
 COMING_SOON_PLACEMENTS = ("page", "home")
+CLASSIC_HOME_SECTIONS = ("features", "wiki", "clans", "rankings", "trailer", "community")
+CLASSIC_RANKING_TABS = ("pvp", "pk", "adena", "clans", "level", "olympiad")
+HTTPS_LINK_RE = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{2,5})?(?:/[^\s\\<>\"']*)?$")
 ITEM_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")
 FOCUS_RE = re.compile(r"^\d{1,3}% \d{1,3}%$")
 TIME_ZONE_RE = re.compile(r"^[A-Za-z]+(?:/[A-Za-z0-9_+-]+){0,2}$")
@@ -378,11 +381,68 @@ def _declared_asset(value, label: str, assets: dict) -> str:
 def _validate_pages(value, assets: dict) -> None:
     """Estilos opcionais por página, independentes do renderer da home."""
 
-    pages = _object(value, "pages", set(), {"info", "comingSoon"})
+    pages = _object(value, "pages", set(), {"info", "comingSoon", "home"})
+    if "home" in pages:
+        _validate_classic_home(pages["home"], assets)
     if "info" in pages:
         _validate_info_style(pages["info"], assets)
     if "comingSoon" in pages:
         _validate_coming_soon_style(pages["comingSoon"], assets)
+
+
+def _theme_link(value, label: str) -> str:
+    """Rota interna do PDL ou endereço `https://` (sem outros esquemas)."""
+
+    link = _text(value, label, limit=300)
+    if link.startswith("https://"):
+        if not HTTPS_LINK_RE.fullmatch(link):
+            raise ValidationDomainError(f"{label} precisa ser uma rota interna ou um endereço https válido.")
+        return link
+    return _route(link, label)
+
+
+def _unique_choices(value, label: str, choices: tuple[str, ...]) -> list[str]:
+    if not isinstance(value, list) or not 1 <= len(value) <= len(choices):
+        raise ValidationDomainError(f"{label} precisa ser uma lista de 1 a {len(choices)} itens.")
+    if any(not isinstance(item, str) or item not in choices for item in value) or len(set(value)) != len(value):
+        raise ValidationDomainError(f"{label} aceita apenas, sem repetir: {', '.join(choices)}.")
+    return value
+
+
+def _validate_classic_home(value, assets: dict) -> None:
+    """Ajustes da home clássica: botões, destaques, ordem das seções e abas do ranking.
+
+    Os textos ficam nos locales do pacote (`public.homeClassic.*`); aqui só a estrutura.
+    """
+
+    home = _object(value, "pages.home", set(), {"hero", "actions", "features", "sections", "rankingTabs"})
+    if "hero" in home:
+        hero = _object(home["hero"], "pages.home.hero", set(), {"emblem", "align"})
+        if "emblem" in hero and not isinstance(hero["emblem"], bool):
+            raise ValidationDomainError("pages.home.hero.emblem precisa ser true ou false.")
+        if "align" in hero and hero["align"] not in ("center", "start"):
+            raise ValidationDomainError("pages.home.hero.align precisa ser center ou start.")
+    for key, limit in (("actions", 3), ("features", 3)):
+        if key not in home:
+            continue
+        items = home[key]
+        if not isinstance(items, list) or not 1 <= len(items) <= limit:
+            raise ValidationDomainError(f"pages.home.{key} precisa ter entre 1 e {limit} itens.")
+        seen: set[str] = set()
+        for index, raw in enumerate(items):
+            label = f"pages.home.{key}[{index}]"
+            required = {"id", "to", "asset"} if key == "features" else {"id", "to"}
+            item = _object(raw, label, required)
+            if not isinstance(item["id"], str) or not SLUG_RE.fullmatch(item["id"]) or item["id"] in seen:
+                raise ValidationDomainError(f"{label}.id é inválido ou repetido.")
+            seen.add(item["id"])
+            _theme_link(item["to"], f"{label}.to")
+            if key == "features":
+                _declared_asset(item["asset"], f"{label}.asset", assets)
+    if "sections" in home:
+        _unique_choices(home["sections"], "pages.home.sections", CLASSIC_HOME_SECTIONS)
+    if "rankingTabs" in home:
+        _unique_choices(home["rankingTabs"], "pages.home.rankingTabs", CLASSIC_RANKING_TABS)
 
 
 def _validate_info_style(value, assets: dict) -> None:

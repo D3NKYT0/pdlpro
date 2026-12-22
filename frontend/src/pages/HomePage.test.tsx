@@ -290,3 +290,59 @@ it('no tema builtin usa o copy de marketing traduzível, não o nome do pacote',
   expect(screen.getByText(/Onde Lendas Nascem/)).toBeVisible()
   expect(screen.queryByText('PDL Classic')).not.toBeInTheDocument()
 })
+
+const CLASSIC_HOME = {
+  hero: { emblem: false, align: 'start' },
+  actions: [
+    { id: 'play-now', to: '/register' },
+    { id: 'discord', to: 'https://discord.gg/saga' },
+  ],
+  features: [{ id: 'siege', to: 'https://wiki.example/siege', asset: 'images/siege.webp' }],
+  sections: ['rankings', 'features'],
+  rankingTabs: ['olympiad', 'pvp'],
+}
+
+it('aplica os ajustes de pages.home na home clássica', async () => {
+  const { default: i18n } = await import('../i18n')
+  i18n.addResourceBundle('pt', 'public', {
+    homeClassic: {
+      actions: { 'play-now': 'Jogue agora', discord: 'Entre no Discord' },
+      features: { siege: { title: 'Cerco semanal', blurb: 'Todo sábado às 20h' } },
+    },
+  }, true, true)
+  const { useTheme } = await import('../theme/ThemeProvider')
+  vi.mocked(useTheme).mockReturnValue({ presentation: null, pages: { home: CLASSIC_HOME } } as never)
+  mount()
+
+  const hero = (await screen.findByRole('link', { name: 'Jogue agora' })).closest('section')
+  expect(hero).toHaveAttribute('data-hero-align', 'start')
+  expect(hero?.querySelector('.h-logo')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Jogue agora' })).toHaveAttribute('href', '/register')
+  const discord = screen.getByRole('link', { name: 'Entre no Discord' })
+  expect(discord).toHaveAttribute('href', 'https://discord.gg/saga')
+  expect(discord).toHaveAttribute('target', '_blank')
+  expect(screen.queryByRole('link', { name: /Baixe o Jogo/i })).not.toBeInTheDocument()
+
+  const feature = screen.getByRole('link', { name: /Cerco semanal/ })
+  expect(feature).toHaveAttribute('href', 'https://wiki.example/siege')
+  expect(feature).toHaveTextContent('Todo sábado às 20h')
+  expect(feature.closest('.f-list')?.children).toHaveLength(1)
+
+  const order = [...document.querySelectorAll('[data-theme-part="home"] > section')].map((node) => node.className)
+  expect(order).toEqual(['h', 'home-rankings', 'f home-features'])
+  expect(document.querySelector('.trailer-section')).toBeNull()
+  expect(document.querySelector('.home-clans')).toBeNull()
+
+  const tiles = [...document.querySelectorAll('.ranking-tile')].map((node) => node.getAttribute('href'))
+  expect(tiles).toEqual(['/rankings?tab=olympiad', '/rankings?tab=pvp'])
+})
+
+it('sem a seção de destaques a seta do topo some', async () => {
+  const { useTheme } = await import('../theme/ThemeProvider')
+  vi.mocked(useTheme).mockReturnValue({ presentation: null, pages: { home: { sections: ['clans'] } } } as never)
+  mount()
+  await screen.findByRole('link', { name: /Baixe o Jogo/i })
+  expect(document.querySelector('.h-scroll')).toBeNull()
+  expect(document.querySelector('.home-clans')).not.toBeNull()
+  expect(document.querySelector('.h-logo')).not.toBeNull()
+})

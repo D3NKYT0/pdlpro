@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiTheme } from '../services/api'
-import { comingSoonMemoriesStyle, comingSoonMusic, guideRates, infoGuideStyle, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
+import { classicHomeStyle, comingSoonMemoriesStyle, comingSoonMusic, guideRates, infoGuideStyle, isExternalThemeLink, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
 
 const categories = [
   { id: 'general', icon: 'compass' as const, items: ['fairPlay'], aliases: ['geral'] },
@@ -96,5 +96,35 @@ describe('launchCountdownOnHome', () => {
   it('não liga com renderer ou template de catálogo, onde a faixa não existe', () => {
     expect(launchCountdownOnHome({ pages: home, presentation: { renderer: 'vesperlyn' } } as never)).toBe(false)
     expect(launchCountdownOnHome({ pages: home, presentation: null, selected_template: 'warhorn' } as never)).toBe(false)
+  })
+})
+
+describe('classicHomeStyle', () => {
+  it('sem pages.home mantém o padrão do core', () => {
+    expect(classicHomeStyle(null)).toEqual({
+      emblem: true, align: 'center', actions: null, features: null,
+      sections: ['features', 'wiki', 'clans', 'rankings', 'trailer', 'community'],
+      rankingTabs: ['pvp', 'pk', 'adena', 'clans', 'level', 'olympiad'],
+    })
+  })
+  it('descarta valores desconhecidos, repetidos e excedentes', () => {
+    const style = classicHomeStyle({ pages: { home: {
+      hero: { emblem: false, align: 'start' },
+      actions: [1, 2, 3, 4].map((n) => ({ id: `a${n}`, to: '/x' })),
+      features: [{ id: 'f', to: '/x', asset: '' }],
+      sections: ['shop', 'trailer', 'trailer'],
+      rankingTabs: ['karma'],
+    } } } as never)
+    expect(style.emblem).toBe(false)
+    expect(style.align).toBe('start')
+    expect(style.actions).toHaveLength(3)
+    expect(style.features).toBeNull()
+    expect(style.sections).toEqual(['trailer'])
+    expect(style.rankingTabs).toHaveLength(6)
+  })
+  it('isExternalThemeLink só reconhece https', () => {
+    expect(isExternalThemeLink('https://discord.gg/x')).toBe(true)
+    expect(isExternalThemeLink('/downloads')).toBe(false)
+    expect(isExternalThemeLink('http://x.dev')).toBe(false)
   })
 })

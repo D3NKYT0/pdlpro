@@ -135,6 +135,28 @@ def test_coming_soon_placement_is_published_to_the_public_theme(api, admin, tmp_
     assert api.get("/api/v1/public/theme/").data["pages"]["comingSoon"]["placement"] == placement
 
 
+CLASSIC_HOME = {
+    "hero": {"emblem": False, "align": "start"},
+    "actions": [
+        {"id": "play-now", "to": "/register"},
+        {"id": "discord", "to": "https://discord.gg/saga"},
+    ],
+    "features": [{"id": "siege", "to": "/info#pvp", "asset": "images/logo.png"}],
+    "sections": ["trailer", "features", "rankings"],
+    "rankingTabs": ["pvp", "olympiad"],
+}
+
+
+@pytest.mark.django_db
+def test_classic_home_options_are_published_to_the_public_theme(api, admin, tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    installed = _install(api, admin, _with(home=CLASSIC_HOME))
+    assert installed.status_code == 201, installed.data
+    api.post(f"/api/v1/staff/themes/{installed.data['package_id']}/activate/", {}, format="json")
+    api.force_authenticate(None)
+    assert api.get("/api/v1/public/theme/").data["pages"]["home"] == CLASSIC_HOME
+
+
 def _guide(**changes):
     value = copy.deepcopy(GUIDE)
     value.update(changes)
@@ -183,6 +205,23 @@ def _memories(**changes):
         {"comingSoon": _memories(autoplay="sometimes")},
         {"comingSoon": {"style": "classic", "placement": "banner"}},
         {"comingSoon": {"style": "classic", "placement": True}},
+        {"home": {"actions": []}},
+        {"home": {"actions": [{"id": "a", "to": "/x"}] * 4}},
+        {"home": {"actions": [{"id": "play", "to": "javascript:alert(1)"}]}},
+        {"home": {"actions": [{"id": "play", "to": "http://example.com"}]}},
+        {"home": {"actions": [{"id": "play", "to": "//evil.example"}]}},
+        {"home": {"actions": [{"id": "play", "to": "https://evil.example/<script>"}]}},
+        {"home": {"actions": [{"id": "play", "to": "/a"}, {"id": "play", "to": "/b"}]}},
+        {"home": {"actions": [{"id": "play", "to": "/a", "style": "gold"}]}},
+        {"home": {"features": [{"id": "pvp", "to": "/info", "asset": "images/missing.png"}]}},
+        {"home": {"features": [{"id": "pvp", "to": "/info"}]}},
+        {"home": {"sections": ["features", "features"]}},
+        {"home": {"sections": ["shop"]}},
+        {"home": {"sections": []}},
+        {"home": {"rankingTabs": ["pvp", "karma"]}},
+        {"home": {"hero": {"emblem": "no"}}},
+        {"home": {"hero": {"align": "right"}}},
+        {"home": {"banner": True}},
         {"unknown": {"style": "guide"}},
     ],
 )
