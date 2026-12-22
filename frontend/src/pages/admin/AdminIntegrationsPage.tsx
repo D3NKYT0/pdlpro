@@ -1,4 +1,5 @@
 import { PaymentDescriptionField } from '../../components/admin/PaymentDescriptionField'
+import { MetaPixelList } from '../../components/admin/integrations/MetaPixelList'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Field } from '../../components/ui/Field'
@@ -1022,10 +1023,12 @@ export function AdminIntegrationsPage() {
                 description={t('integrations.analytics.pixelsHint')}
               >
                 <div className="admin-integrations-stack">
-                  <div className="account-form-fields">
-                    {renderText('VITE_META_PIXEL_ID', 'text', 'Ex: 123456789012345, 987654321098765')}
-                    {renderText('VITE_TIKTOK_PIXEL_ID', 'text', 'Ex: CXXXXXXXXXXXXXXX')}
-                  </div>
+                  <MetaPixelList
+                    value={String(draft.VITE_META_PIXEL_ID ?? '')}
+                    onChange={(value) => setField('VITE_META_PIXEL_ID', value)}
+                    disabled={save.isPending}
+                  />
+                  {renderText('VITE_TIKTOK_PIXEL_ID', 'text', 'Ex: CXXXXXXXXXXXXXXX')}
                 </div>
               </SectionCard>
               <SectionCard

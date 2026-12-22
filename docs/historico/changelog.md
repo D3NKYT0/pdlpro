@@ -10,6 +10,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não publicado]
 
+### Alterado
+
+- Admin → Integrações → Analytics & Pixels: os pixels da Meta são cadastrados numa lista do painel, com **Adicionar pixel** e remoção por linha, em vez de um campo com IDs separados por vírgula. A tela recusa ID inválido ou repetido; o valor salvo e o rastreamento não mudam.
+
 ### Corrigido
 
 - A vitrine de apoiadores e afiliados da home segue o visual do tema: título com kicker, cartões e caixa de vazio iguais aos das outras seções e botões do site, em vez do cartão genérico do painel com textos empilhados.

@@ -1476,7 +1476,19 @@
       "pixelsHint": "IDs numéricos de píxel para seguimiento de campañas de publicidad en Facebook, Instagram y TikTok.",
       "capiEyebrow": "Servidor",
       "capiTitle": "Meta Conversions API",
-      "capiHint": "Envía los eventos del Píxel también desde el servidor, con correo y nombre en hash, para no perder datos por bloqueadores o iOS. Genera el token en el Administrador de eventos de Meta. Usa el código de prueba solo mientras validas en Probar eventos y bórralo después. Varios píxeles: separa los Pixel IDs con comas y usa un token para todos o un token por píxel, en el mismo orden. Cada evento va a todos los píxeles."
+      "capiHint": "También envía los eventos del Pixel desde el servidor, con correo y nombre en hash, para no perder datos por adblock o iOS. Genera el token en el Administrador de eventos de Meta. Usa el código de prueba solo mientras validas en Probar eventos y bórralo después. Con varios píxeles en la lista, un token de usuario del sistema con acceso a todos cubre la lista entera.",
+      "metaPixels": {
+        "id": "Pixel ID",
+        "actions": "Acciones",
+        "empty": "No hay píxeles registrados.",
+        "addLabel": "Nuevo Pixel ID",
+        "addHint": "Solo números, como aparece en el Administrador de eventos de Meta. Cada evento va a todos los píxeles de la lista.",
+        "add": "Agregar píxel",
+        "remove": "Quitar píxel {{id}}",
+        "invalid": "El Pixel ID debe tener solo números (5 a 20 dígitos).",
+        "duplicate": "Este píxel ya está en la lista.",
+        "invalidSaved": "formato inválido, quítalo y regístralo de nuevo"
+      }
     },
     "denkynho": {
       "eyebrow": "Asistente",

@@ -1476,7 +1476,19 @@
       "pixelsHint": "Numeric pixel IDs for tracking paid media ad campaigns on Facebook, Instagram, and TikTok.",
       "capiEyebrow": "Server",
       "capiTitle": "Meta Conversions API",
-      "capiHint": "Also sends Pixel events from the server, with hashed email and name, so data is not lost to ad blockers or iOS. Generate the token in Meta Events Manager. Use the test code only while validating in Test events and clear it afterwards. Several pixels: separate the Pixel IDs with commas and use one token for all or one token per pixel, in the same order. Every event goes to all pixels."
+      "capiHint": "Also sends Pixel events from the server, with hashed email and name, so data is not lost to adblock or iOS. Generate the token in Meta Events Manager. Use the test code only while validating in Test events and delete it afterwards. With several pixels in the list, one system user token with access to all of them covers the whole list.",
+      "metaPixels": {
+        "id": "Pixel ID",
+        "actions": "Actions",
+        "empty": "No pixels registered.",
+        "addLabel": "New Pixel ID",
+        "addHint": "Numbers only, as shown in Meta Events Manager. Every event goes to all pixels in the list.",
+        "add": "Add pixel",
+        "remove": "Remove pixel {{id}}",
+        "invalid": "The Pixel ID must contain only numbers (5 to 20 digits).",
+        "duplicate": "This pixel is already in the list.",
+        "invalidSaved": "invalid format, remove it and add it again"
+      }
     },
     "denkynho": {
       "eyebrow": "Assistant",
