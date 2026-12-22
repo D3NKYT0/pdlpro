@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '../../ui/Button'
 import { Field } from '../../ui/Field'
+import type { ApiIntegrationPixelToken } from '../../../services/api'
 
 const SEPARATORS = /[\s,;]+/
 
@@ -31,11 +32,17 @@ export function splitPixelIds(raw: string): string[] {
  * rastreamento leem como lista. Cada evento vai para todos os IDs. Na Meta, a ordem é a usada
  * para parear tokens da Conversions API.
  */
-export function PixelIdList({ platform, value, onChange, disabled = false }: {
+export function PixelIdList({ platform, value, onChange, disabled = false, tokens }: {
   platform: PixelPlatform
   value: string
   onChange: (value: string) => void
   disabled?: boolean
+  /** Só na Meta: token da Conversions API de cada pixel (estado salvo + o que foi digitado). */
+  tokens?: {
+    saved: ApiIntegrationPixelToken[]
+    drafts: Record<string, string>
+    onChange: (pixelId: string, token: string) => void
+  }
 }) {
   const { t } = useTranslation('admin')
   const { setting, pattern: PIXEL_ID, placeholder } = PIXEL_PLATFORMS[platform]
@@ -60,6 +67,19 @@ export function PixelIdList({ platform, value, onChange, disabled = false }: {
     add()
   }
 
+  const renderToken = (id: string) => {
+    if (!tokens) return null
+    const saved = tokens.saved.find(item => item.pixel_id === id)
+    const placeholder = !saved?.configured
+      ? t('integrations.analytics.pixelList.tokenEmpty')
+      : saved.shared
+        ? t('integrations.analytics.pixelList.tokenShared', { fingerprint: saved.fingerprint })
+        : t('integrations.analytics.pixelList.tokenSaved', { fingerprint: saved.fingerprint })
+    return <input type="password" autoComplete="new-password" disabled={disabled}
+      aria-label={t('integrations.analytics.pixelList.tokenFor', { id })} placeholder={placeholder}
+      value={tokens.drafts[id] ?? ''} onChange={event => tokens.onChange(id, event.target.value)} />
+  }
+
   return <div className="admin-integrations-stack" data-theme-part="pixel-id-list">
     <h4 id={titleId}>{t(`integrations.fields.${setting}`)}</h4>
     {ids.length ? <div className="ui-table-container">
@@ -68,6 +88,7 @@ export function PixelIdList({ platform, value, onChange, disabled = false }: {
           <tr>
             <th>#</th>
             <th>{t('integrations.analytics.pixelList.id')}</th>
+            {tokens ? <th>{t('integrations.analytics.pixelList.token')}</th> : null}
             <th>{t('integrations.analytics.pixelList.actions')}</th>
           </tr>
         </thead>
@@ -75,6 +96,7 @@ export function PixelIdList({ platform, value, onChange, disabled = false }: {
           {ids.map((id, index) => <tr key={id}>
             <td>{index + 1}</td>
             <td><strong>{id}</strong>{PIXEL_ID.test(id) ? null : <span className="muted"> · {t('integrations.analytics.pixelList.invalidSaved')}</span>}</td>
+            {tokens ? <td>{renderToken(id)}</td> : null}
             <td>
               <Button type="button" size="sm" variant="danger" disabled={disabled}
                 aria-label={t('integrations.analytics.pixelList.remove', { id })} onClick={() => remove(id)}>

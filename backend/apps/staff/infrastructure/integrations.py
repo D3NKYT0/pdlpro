@@ -14,7 +14,7 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.marketing.domain.pixels import split_values
+from apps.marketing.domain.pixels import split_tokens, split_values
 from apps.server.application.site_identity import current_project_display_name
 from apps.server.domain.repositories import IIndexConfigRepository
 from apps.server.domain.site_metadata import IPackagedSiteMetadata
@@ -559,7 +559,7 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         }
 
         meta_ids = split_values(meta)
-        capi_tokens = split_values(capi_token)
+        capi_tokens = split_tokens(capi_token)
         details["meta_pixel_count"] = len(meta_ids)
         details["meta_capi_token_count"] = len(capi_tokens)
         gtag_ids = split_values(gtag)

@@ -8,6 +8,12 @@ from typing import Any
 from django.conf import settings
 from django.utils.translation import gettext as _
 
+from apps.marketing.domain.pixels import (
+    rebuild_capi_tokens,
+    split_tokens,
+    split_values,
+    tokens_by_pixel,
+)
 from apps.staff.domain.integrations import (
     BOOL_KEYS,
     CHOICE_KEYS,
@@ -16,6 +22,7 @@ from apps.staff.domain.integrations import (
     INT_KEYS,
     LIST_KEYS,
     MASKED_PUBLIC_KEYS,
+    META_PIXEL_TOKENS_KEY,
     SECRET_KEYS,
     SECTION_ANALYTICS,
     SECTION_DENKYNHO,
@@ -106,6 +113,34 @@ def _effective(section_data: dict[str, Any], key: str) -> Any:
     return _env_default(key)
 
 
+META_PIXEL_KEY = "VITE_META_PIXEL_ID"
+META_TOKEN_KEY = "META_CAPI_ACCESS_TOKEN"
+
+
+def _text(value: Any) -> str:
+    return "" if value is None else str(value).strip()
+
+
+def _meta_token_items(section_data: dict[str, Any], token_text: str) -> list[dict[str, Any]]:
+    """Estado do token de cada pixel da Meta, sem expor o token (só fingerprint)."""
+
+    pixel_ids = _text(_effective(section_data, META_PIXEL_KEY))
+    paired = tokens_by_pixel(pixel_ids, token_text)
+    shared = len(split_tokens(token_text)) == 1
+    items: list[dict[str, Any]] = []
+    for pixel_id in split_values(pixel_ids):
+        token = paired.get(pixel_id, "")
+        items.append(
+            {
+                "pixel_id": pixel_id,
+                "configured": bool(token),
+                "fingerprint": fingerprint(token) if token else "",
+                "shared": bool(token) and shared,
+            }
+        )
+    return items
+
+
 def _field_status(section_data: dict[str, Any], key: str) -> FieldStatus:
     value = _effective(section_data, key)
     if key in SECRET_KEYS:
@@ -115,6 +150,7 @@ def _field_status(section_data: dict[str, Any], key: str) -> FieldStatus:
             key=key,
             configured=configured,
             fingerprint=fingerprint(text) if configured else "",
+            items=_meta_token_items(section_data, text.strip()) if key == META_TOKEN_KEY else None,
         )
     if key in MASKED_PUBLIC_KEYS:
         text = "" if value is None else str(value)
@@ -161,6 +197,63 @@ def _merge_patch(current: dict[str, Any], patch: dict[str, Any], allowed: tuple[
             next_data.pop(key, None)
             continue
         next_data[key] = _coerce_value(key, raw)
+    return next_data
+
+
+def _pixel_token_overrides(raw: Any) -> dict[str, str]:
+    """Valida ``{pixel_id: token}``; vazio mantém o token, ``__CLEAR__`` tira o token do pixel."""
+
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValidationDomainError(_("Payload inválido."))
+    overrides: dict[str, str] = {}
+    for pixel_id, token in raw.items():
+        text = _text(token)
+        if not text:
+            continue
+        if text == CLEAR_SENTINEL:
+            overrides[str(pixel_id).strip()] = ""
+            continue
+        if any(char in text for char in " ,;\t\n"):
+            raise ValidationDomainError(_("O token da Conversions API não pode ter espaço, vírgula ou ponto e vírgula."))
+        overrides[str(pixel_id).strip()] = text
+    return overrides
+
+
+def _rebuild_meta_tokens(
+    current: dict[str, Any],
+    merged: dict[str, Any],
+    patch: dict[str, Any],
+    overrides: dict[str, str],
+) -> dict[str, Any]:
+    """Mantém o token de cada pixel ao editar a lista e aplica os tokens digitados por pixel."""
+
+    raw_general = patch.get(META_TOKEN_KEY)
+    general: str | None = None
+    if isinstance(raw_general, str) and raw_general.strip():
+        general = "" if raw_general.strip() == CLEAR_SENTINEL else raw_general.strip()
+    token, missing = rebuild_capi_tokens(
+        _text(_effective(current, META_PIXEL_KEY)),
+        _text(_effective(current, META_TOKEN_KEY)),
+        _text(_effective(merged, META_PIXEL_KEY)),
+        general=general,
+        overrides=overrides,
+    )
+    if missing:
+        raise ValidationDomainError(
+            _(
+                "Falta o token da Conversions API dos pixels %(ids)s. "
+                "Informe um token em cada pixel ou um token para todos."
+            )
+            % {"ids": ", ".join(missing)}
+        )
+    if token is None or (token == "" and general == ""):
+        return merged
+    if token == _text(_effective(merged, META_TOKEN_KEY)):
+        return merged
+    next_data = dict(merged)
+    next_data[META_TOKEN_KEY] = token
     return next_data
 
 
@@ -217,8 +310,14 @@ class PatchIntegrationSectionUseCase(UseCase[PatchIntegrationSectionInput, Integ
             raise ValidationDomainError(_("Seção inválida."))
         if not isinstance(command.patch, dict):
             raise ValidationDomainError(_("Payload inválido."))
+        patch = dict(command.patch)
+        overrides = {}
+        if section == SECTION_ANALYTICS:
+            overrides = _pixel_token_overrides(patch.pop(META_PIXEL_TOKENS_KEY, None))
         current = self._store.load_section(section)
-        merged = _merge_patch(current, command.patch, SECTION_KEYS[section])
+        merged = _merge_patch(current, patch, SECTION_KEYS[section])
+        if section == SECTION_ANALYTICS:
+            merged = _rebuild_meta_tokens(current, merged, patch, overrides)
         self._store.save_section(section, merged, actor_id=command.actor_id)
         self._applier.apply_section(section)
         return GetIntegrationsStatusUseCase(self._store, self._applier).execute()

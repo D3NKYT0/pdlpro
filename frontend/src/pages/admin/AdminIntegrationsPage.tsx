@@ -511,6 +511,7 @@ export function AdminIntegrationsPage() {
   const [tab, setTab] = useSearchParamTab(INTEGRATION_TABS, 'payments')
   const [drafts, setDrafts] = useState<Record<IntegrationSectionId, Draft>>(EMPTY_DRAFTS)
   const [clears, setClears] = useState<Record<string, boolean>>({})
+  const [metaTokens, setMetaTokens] = useState<Record<string, string>>({})
 
   const status = useQuery({
     queryKey: ['staff-integrations'],
@@ -530,6 +531,7 @@ export function AdminIntegrationsPage() {
       observability: draftFromStatus(status.data, 'observability'),
     })
     setClears({})
+    setMetaTokens({})
   }, [status.data])
 
   const save = useMutation({
@@ -604,6 +606,10 @@ export function AdminIntegrationsPage() {
     for (const [key, marked] of Object.entries(clears)) {
       if (marked && (SECRET_KEYS.has(key) || MASKED_KEYS.has(key))) payload[key] = CLEAR
     }
+    if (tab === 'analytics') {
+      const pixelTokens = Object.fromEntries(Object.entries(metaTokens).map(([id, token]) => [id, token.trim()]).filter(([, token]) => token))
+      if (Object.keys(pixelTokens).length) payload.META_CAPI_PIXEL_TOKENS = pixelTokens
+    }
     save.mutate({ section: tab, payload })
   }
 
@@ -677,6 +683,11 @@ export function AdminIntegrationsPage() {
         value={String(draft[key] ?? '')}
         onChange={(value) => setField(key, value)}
         disabled={save.isPending}
+        tokens={platform === 'meta' ? {
+          saved: fields.META_CAPI_ACCESS_TOKEN?.items ?? [],
+          drafts: metaTokens,
+          onChange: (pixelId, token) => setMetaTokens((prev) => ({ ...prev, [pixelId]: token })),
+        } : undefined}
       />
     )
   }

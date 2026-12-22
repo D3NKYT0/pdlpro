@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 CLEAR_SENTINEL = "__CLEAR__"
+# Chave virtual do PATCH de analytics: {pixel_id: token} digitado na linha de cada pixel da Meta.
+META_PIXEL_TOKENS_KEY = "META_CAPI_PIXEL_TOKENS"
 
 SECTION_PAYMENTS = "payments"
 SECTION_LINEAGE = "lineage"
@@ -260,6 +262,8 @@ class FieldStatus:
     fingerprint: str = ""
     value: Any = None  # só campos não-secretos
     masked: str = ""  # preview mascarado para chaves públicas
+    # Só no token da Conversions API: estado por pixel (pixel_id, configured, fingerprint, shared).
+    items: list[dict[str, Any]] | None = None
 
 
 @dataclass(frozen=True)

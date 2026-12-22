@@ -96,6 +96,7 @@ export type {
   ApiSecretActionResult,
   ApiSecretsStatus,
   ApiIntegrationField,
+  ApiIntegrationPixelToken,
   ApiIntegrationProbeResult,
   ApiIntegrationSection,
   ApiIntegrationsStatus,

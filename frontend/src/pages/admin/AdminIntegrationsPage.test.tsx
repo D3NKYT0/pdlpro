@@ -433,6 +433,41 @@ describe('AdminIntegrationsPage', () => {
     await waitFor(() => expect(staffApi.saveIntegrationSection).toHaveBeenCalledWith('analytics', expect.objectContaining({ VITE_META_PIXEL_ID: '' })))
   })
 
+  it('informa o token da Conversions API ao lado de cada pixel, sem vírgulas e sem mostrar o token salvo', async () => {
+    const user = userEvent.setup()
+    const fixture = structuredClone(statusFixture) as any
+    Object.assign(fixture.analytics.fields.find((row: any) => row.key === 'VITE_META_PIXEL_ID'), { configured: true, value: '111111111111111,222222222222222' })
+    fixture.analytics.fields.push({
+      key: 'META_CAPI_ACCESS_TOKEN', configured: true, fingerprint: 'abc123def456', value: null, masked: '',
+      items: [
+        { pixel_id: '111111111111111', configured: true, fingerprint: 'abc123def456', shared: true },
+        { pixel_id: '222222222222222', configured: true, fingerprint: 'abc123def456', shared: true },
+      ],
+    })
+    vi.mocked(staffApi.integrationsStatus).mockResolvedValue(fixture as never)
+    renderPage('/panel/admin/integrations?tab=analytics')
+    const first = await screen.findByLabelText('Token da Conversions API do pixel 111111111111111')
+    const second = screen.getByLabelText('Token da Conversions API do pixel 222222222222222')
+    expect(first).toHaveAttribute('type', 'password')
+    expect(first).toHaveValue('')
+    expect(first).toHaveAttribute('placeholder', 'Usa o token para todos (abc123def456)')
+    await user.type(second, '  EAAB-own-token ')
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+    await waitFor(() => expect(staffApi.saveIntegrationSection).toHaveBeenCalledWith('analytics', expect.objectContaining({
+      META_CAPI_PIXEL_TOKENS: { '222222222222222': 'EAAB-own-token' },
+    })))
+    expect(vi.mocked(staffApi.saveIntegrationSection).mock.calls[0][1]).not.toHaveProperty('META_CAPI_ACCESS_TOKEN')
+  })
+
+  it('não manda tokens por pixel quando nenhum foi digitado', async () => {
+    const user = userEvent.setup()
+    renderPage('/panel/admin/integrations?tab=analytics')
+    await screen.findByLabelText(/^Novo Pixel ID da Meta/)
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+    await waitFor(() => expect(staffApi.saveIntegrationSection).toHaveBeenCalled())
+    expect(vi.mocked(staffApi.saveIntegrationSection).mock.calls[0][1]).not.toHaveProperty('META_CAPI_PIXEL_TOKENS')
+  })
+
   it('cadastra vários GA4 e pixels do TikTok em lista e salva separados por vírgula', async () => {
     const user = userEvent.setup()
     renderPage('/panel/admin/integrations?tab=analytics')

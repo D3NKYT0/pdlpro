@@ -233,7 +233,11 @@ treina mais rápido, mas não herda o histórico.
   continua sendo o formato do `.env`. O navegador inicia todos e cada `fbq('track', …)` vai
   para todos, com o mesmo `eventID`.
 - Em **token da Conversions API**, use **um token** (de um usuário do sistema com acesso aos
-  dois pixels) ou **um token por pixel, na mesma ordem** da lista (separados por vírgula no campo do token). Quantidades diferentes
+  dois pixels) ou **um token por pixel**, digitado na coluna **Token da Conversions API** da lista de
+  pixels. O token de um pixel tem prioridade sobre o token para todos. Ao reordenar ou remover
+  pixels, cada um mantém o seu token; um pixel novo herda o token para todos, e sem ele o
+  painel recusa salvar e aponta o pixel sem token. O `.env` continua aceitando a lista na
+  mesma ordem dos IDs, separada por vírgula. Quantidades diferentes
   desligam a Conversions API e o **Testar conexão** acusa o erro.
 - A fila grava uma cópia do evento por pixel e envia um lote por pixel. Falha num pixel não
   atrasa o outro. Eventos de um pixel retirado da configuração viram falha final
