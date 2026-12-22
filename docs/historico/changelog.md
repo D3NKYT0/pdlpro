@@ -8,6 +8,12 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Corrigido
+
+- A vitrine de apoiadores e afiliados da home segue o visual do tema: título com kicker, cartões e caixa de vazio iguais aos das outras seções e botões do site, em vez do cartão genérico do painel com textos empilhados.
+
 ## [2.12.0] - 2026-12-22
 
 ### Adicionado

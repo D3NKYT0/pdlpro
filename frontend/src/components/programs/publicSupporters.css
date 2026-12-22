@@ -1,15 +1,80 @@
-.public-supporters {
-  color: var(--theme-text);
-  margin-block: 3rem;
+/*
+ * Vitrine de apoiadores na landing. A moldura (seção, título, cartões, caixa de vazio)
+ * vem de `css/pages/home-extras.css`, remapeável pelo pacote; aqui só o encaixe local.
+ */
+.home-supporters .home-supporters-lead {
+  margin: 24px auto 0;
+  max-width: 640px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 18px;
+  font-weight: 300;
 }
 
-.public-supporters-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 1rem;
-  margin-top: 1.5rem;
+.home-supporters .home-supporters-state {
+  max-width: 560px;
+  margin: 48px auto 0;
 }
 
-.public-supporters img {
+.home-supporters .home-supporters-grid {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 22px;
+  margin: 60px auto 0;
+  padding: 0;
+}
+
+.home-supporter-inner {
+  min-height: 240px;
+  gap: 4px;
+}
+
+.home-supporter-avatar {
+  width: 80px;
+  height: 80px;
   object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--theme-accent-bright, var(--panel-gold-bright, #e6c77d)) 45%, transparent);
+}
+
+.home-supporter h3 {
+  margin-bottom: 18px;
+}
+
+.home-supporters .home-supporters-apply {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  margin: 48px auto 0;
+}
+
+.home-supporters .home-supporters-apply p {
+  margin: 0;
+  max-width: 560px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 15px;
+  font-weight: 300;
+}
+
+@media (max-width: 768px) {
+  .home-supporters .home-supporters-grid {
+    margin-top: 40px;
+    gap: 14px;
+  }
+
+  .home-supporters .home-supporters-lead {
+    font-size: 16px;
+    padding: 0 16px;
+  }
+
+  .home-supporter {
+    flex-basis: 100%;
+    max-width: 360px;
+  }
+
+  .home-supporter:hover {
+    transform: none;
+  }
 }

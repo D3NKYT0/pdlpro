@@ -18,6 +18,12 @@ conta. A equipe aprova ou rejeita em `/panel/admin/supporters`. Enquanto aguarda
 o candidato acompanha o estado e o parecer no painel. Sem aprovados, a chamada
 continua disponível para receber as primeiras candidaturas.
 
+A vitrine usa a moldura das seções inferiores da home do pacote ativo
+(`css/pages/home-extras.css`): título com kicker, cartões `.home-supporter` no
+mesmo recorte dos cartões de clã (brasão com a inicial quando não há imagem),
+caixa `.home-empty` para o vazio e botões com `appearance="image"`. Um pacote
+pode remapear essa folha para mudar o visual sem tocar no componente.
+
 Em **Admin → Apoiadores e comissões → Exibição e candidaturas**, o administrador
 controla o programa e seus recursos:
 
@@ -34,7 +40,7 @@ expõe e-mail, usuário, notas de revisão ou condições de comissão. O acesso
 
 Validação: `test_public_supporters.py` cobre privacidade, estados, desativação,
 autenticação e repetição. `PublicSupporters.test.tsx` cobre a regressão da faixa
-antiga, candidatura, vazio, carregamento, erro e controles administrativos;
+antiga, a moldura de seção do tema, candidatura, vazio, carregamento, erro e controles administrativos;
 os testes de login/cadastro verificam o retorno ao formulário.
 
 ## Onde gerenciar
