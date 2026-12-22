@@ -170,7 +170,7 @@ export function CatalogHomePage({
           <p className="tpl-kicker">{hero.kicker || t('templates.warRoom')}</p>
           <h1>{hero.title}</h1>
           <p>{hero.description}</p>
-          {siegeClock ? <CountdownGrid label={hero.countdownLabel} value={home.countdown} t={t} /> : null}
+          {siegeClock ? <CountdownGrid label={hero.countdownLabel} target={hero.countdownAt} t={t} /> : null}
           <div className="tpl-war__enlist">
             <ButtonLink to={hero.actionTo}>{hero.actionLabel}</ButtonLink>
             {hero.secondaryLabel && hero.secondaryTo ? (

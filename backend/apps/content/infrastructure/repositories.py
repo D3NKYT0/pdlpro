@@ -176,11 +176,19 @@ class DjangoContentCatalogRepository(IContentCatalogRepository):
     def get_published_wiki_by_slug(self, slug: str) -> WikiPage | None:
         return WikiPage.objects.filter(slug=slug, is_published=True).first()
 
-    def search_published_wiki(self, query: str, *, limit: int = 30) -> list[WikiPage]:
-        rows = WikiPage.objects.filter(is_published=True).filter(
-            Q(title__icontains=query) | Q(summary__icontains=query) | Q(body__icontains=query)
-        )
-        return list(rows[:limit])
+    def search_published_wiki(self, query: str, *, language: str = "pt", limit: int = 30) -> list[WikiPage]:
+        condition = Q()
+        for field in ("title", "summary", "body"):
+            if language in {"en", "es"}:
+                translated = f"{field}_{language}"
+                # Igual à exibição: tradução preenchida vale; vazia cai no texto base.
+                condition |= Q(**{f"{translated}__icontains": query})
+                condition |= Q(**{f"{field}__icontains": query}) & (
+                    Q(**{translated: ""}) | Q(**{f"{translated}__regex": r"^\s*$"})
+                )
+            else:
+                condition |= Q(**{f"{field}__icontains": query})
+        return list(WikiPage.objects.filter(is_published=True).filter(condition)[:limit])
 
     def list_published_calendar(self) -> list[CalendarEvent]:
         return list(CalendarEvent.objects.filter(is_published=True))

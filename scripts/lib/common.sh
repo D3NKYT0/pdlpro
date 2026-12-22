@@ -94,12 +94,32 @@ ensure_env_file() {
   warn ".env criado a partir de .env.example; revise segredos e configurações antes de produção"
 }
 
+# Overlays Compose ativos (ex.: docker-compose.ollama.yml), gravados em
+# PDL_COMPOSE_OVERLAYS no .env, separados por espaço ou vírgula. Todo comando que
+# passa por compose/production_compose os reaplica, então deploy e atualização não
+# tratam os serviços do overlay como órfãos.
+compose_overlay_args() {
+  # Preenche COMPOSE_OVERLAY_ARGS no shell atual (sem subshell, para que `die` interrompa).
+  local raw name path
+  COMPOSE_OVERLAY_ARGS=()
+  [[ -f "$ENV_FILE" ]] || return 0
+  raw="$(read_env_value PDL_COMPOSE_OVERLAYS | tr ',' ' ')"
+  for name in $raw; do
+    [[ "$name" =~ ^[A-Za-z0-9._-]+\.ya?ml$ && "$name" != .* ]] || die "PDL_COMPOSE_OVERLAYS inválido: ${name}"
+    path="${ROOT_DIR}/${name}"
+    [[ -f "$path" ]] || die "overlay Compose de PDL_COMPOSE_OVERLAYS não encontrado: ${name}"
+    COMPOSE_OVERLAY_ARGS+=(-f "$path")
+  done
+}
+
 compose() {
-  docker compose --project-directory "$ROOT_DIR" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
+  compose_overlay_args
+  docker compose --project-directory "$ROOT_DIR" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "${COMPOSE_OVERLAY_ARGS[@]}" "$@"
 }
 
 production_compose() {
-  docker compose --project-directory "$ROOT_DIR" --env-file "$ENV_FILE" -f "$PRODUCTION_COMPOSE_FILE" "$@"
+  compose_overlay_args
+  docker compose --project-directory "$ROOT_DIR" --env-file "$ENV_FILE" -f "$PRODUCTION_COMPOSE_FILE" "${COMPOSE_OVERLAY_ARGS[@]}" "$@"
 }
 
 production_is_active() {

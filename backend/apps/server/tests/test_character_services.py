@@ -209,3 +209,64 @@ def test_unstuck_custom_destination_requires_offline_character(api, player):
     char = gateway.seed_character("hero", "OnlineHero", online=True)
     result = api.post("/api/v1/customer/server/characters/unstuck/", {"login": "hero", "char_id": char.char_id}, format="json")
     assert result.status_code == 400
+
+
+def _funded_player_with_character(api, player, amount="100.00"):
+    api.force_authenticate(user=player)
+    api.post("/api/v1/customer/server/accounts/register/", {"password": "l2pass123"}, format="json")
+    char = _seed_character(player)
+    wallets = DependencyInjection.root().resolve(IWalletRepository)
+    wallet = wallets.get_or_create(player.id)
+    wallets.credit(wallet.id, Decimal(amount), origin="test", description="saldo de teste")
+    return char, wallets, wallet
+
+
+def _disable_service(code, price="3.00"):
+    from apps.server.infrastructure.models import ServicePrice
+
+    ServicePrice.objects.update_or_create(code=code, defaults={"name": code, "price": Decimal(price), "active": False})
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("code", "url", "payload"),
+    [
+        ("CHANGE_NICKNAME", "/api/v1/customer/server/characters/nickname/", {"name": "NovoHero"}),
+        ("CHANGE_SEX", "/api/v1/customer/server/characters/sex/", {"sex": "F"}),
+    ],
+)
+def test_disabled_character_service_is_hidden_and_not_charged(api, player, code, url, payload):
+    char, wallets, _wallet = _funded_player_with_character(api, player)
+    _disable_service(code)
+
+    listed = api.get("/api/v1/customer/server/services/")
+    assert listed.status_code == 200
+    assert code not in listed.data["available"]
+
+    response = api.post(url, {"login": "hero", "char_id": char.char_id, **payload}, format="json")
+    assert response.status_code == 400, response.data
+    assert response.data["error_code"] == "SERVICE_UNAVAILABLE"
+    assert wallets.get_or_create(player.id).balance == Decimal("100.00")
+
+
+@pytest.mark.django_db
+def test_disabled_link_slot_is_hidden_and_not_charged(api, player):
+    _funded_player_with_character(api, player)
+    _disable_service("LINK_SLOT")
+
+    listed = api.get("/api/v1/customer/server/services/")
+    assert "LINK_SLOT" not in listed.data["available"]
+
+    response = api.post("/api/v1/customer/server/accounts/slots/", {"quantity": 1}, format="json")
+    assert response.status_code == 400, response.data
+    assert response.data["error_code"] == "SERVICE_UNAVAILABLE"
+    wallets = DependencyInjection.root().resolve(IWalletRepository)
+    assert wallets.get_or_create(player.id).balance == Decimal("100.00")
+
+
+@pytest.mark.django_db
+def test_enabled_services_without_configuration_stay_available(api, player):
+    api.force_authenticate(user=player)
+    listed = api.get("/api/v1/customer/server/services/")
+    for code in ("CHANGE_NICKNAME", "CHANGE_SEX", "UNSTUCK", "LINK_SLOT"):
+        assert code in listed.data["available"]

@@ -254,9 +254,12 @@ class UpdatePanelSettingsUseCase(UseCase[dict, dict]):
         if row is None:
             row = self._index_config.new()
         row.slogan = str(data.get("slogan") or row.slogan or "")
-        row.name = str(data.get("name") or "")
-        row.description = str(data.get("description") or "")
-        row.chronicle = str(data.get("chronicle") or "")
+        # PUT parcial: chave ausente preserva o valor gravado.
+        for field in ("name", "description", "chronicle"):
+            if field in data:
+                setattr(row, field, str(data.get(field) or ""))
+            elif not getattr(row, field, None):
+                setattr(row, field, "")
         row.rates = data.get("rates") or row.rates or {}
         row.enchant = data.get("enchant") or row.enchant or {}
         row.max_level = int(data.get("max_level") or row.max_level or 80)
