@@ -1,0 +1,16 @@
+/* Ajustes da home clássica declarados em `pages.home` do tema. */
+.h[data-hero-align='start'] {
+  text-align: start;
+  padding-inline: max(24px, calc((100% - var(--public-container-width, 1200px)) / 2));
+}
+.h[data-hero-align='start'] .h-link { justify-content: flex-start; }
+.h[data-hero-align='start'] .hero-description { margin-inline: 0; }
+.h[data-hero-align='start'] .home-opening { margin-inline: 0; }
+.h[data-hero-align='start'] .h-link a:first-child { margin-inline-start: 0; }
+.h[data-hero-align='start'] .h-logo { justify-content: flex-start; }
+.h .h-link a:nth-child(3) {
+  background: var(--theme-button-secondary, url(/theme/default/images/button/2.png)) center / 100% 100% no-repeat;
+}
+@media (max-width: 900px) {
+  .h .h-link:has(> a:nth-child(3)) { flex-wrap: wrap; gap: 12px 0; }
+}

@@ -375,6 +375,12 @@ configuração do servidor (admin + `metadados.json`) e entram por interpolaçã
 | `pages.comingSoon.background` | caminho lógico em `assets` | Fundo fixo da página: a imagem fica parada e o conteúdo rola por cima, com véu escuro para leitura |
 | `pages.comingSoon.music` | asset `.mp3` em `assets` | Trilha em loop, iniciada pelo clique (ou Esc) no banner da Coming Soon; botão de som no topo liga/desliga. Vale para os estilos `classic` e `memories` |
 | `pages.comingSoon.placement` | `page` (padrão) \| `home` | `home`: com Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, em vez da página de Coming Soon. Só vale para a home clássica (sem `presentation.renderer` nem template de catálogo); nos demais casos `/` continua na página de Coming Soon |
+| `pages.home.hero.emblem` | `true` (padrão) \| `false` | `false` esconde o emblema acima do nome do servidor na home clássica |
+| `pages.home.hero.align` | `center` (padrão) \| `start` | Alinha nome, slogan, contagem e botões do topo à esquerda |
+| `pages.home.actions[]` | 1–3 itens `{ id, to }` | Botões do topo no lugar de Baixar/Criar conta. Texto em `public.homeClassic.actions.<id>` |
+| `pages.home.features[]` | 1–3 itens `{ id, to, asset }` | Cards de destaque no lugar dos três padrão. Textos em `public.homeClassic.features.<id>.title` e `.blurb` |
+| `pages.home.sections` | lista sem repetir de `features`, `wiki`, `clans`, `rankings`, `trailer`, `community` | Ordem das seções abaixo do topo; as que ficam fora da lista somem. Sem `features`, a seta do topo some |
+| `pages.home.rankingTabs` | lista sem repetir de `pvp`, `pk`, `adena`, `clans`, `level`, `olympiad` | Atalhos do ranking mostrados na home, na ordem |
 
 ```json
 {
@@ -449,6 +455,32 @@ Textos no locale do pacote (namespace `public`); chaves ausentes caem no id da l
   `.mp3` (outros formatos de áudio continuam bloqueados) dentro dos limites de 16 MB por arquivo e
   32 MB por pacote. Confirme a licença da trilha antes de publicar.
 - A Coming Soon `memories` repete as brasas subindo da abertura clássica sobre o fundo.
+- `pages.home` vale só para a home clássica (sem `presentation.renderer` nem template de
+  catálogo); os templates já têm `presentation.home.sections`. Campos omitidos mantêm o padrão.
+  `to` aceita rota interna (`/downloads`, `/info#pvp`) ou `https://`, que abre em nova aba;
+  outros esquemas são recusados na instalação. Os ids seguem o formato dos slugs (`play-now`).
+  Sem texto no locale, o botão mostra o próprio `id`. Exemplo:
+
+  ```json
+  "pages": {
+    "home": {
+      "hero": { "emblem": false, "align": "start" },
+      "actions": [
+        { "id": "play-now", "to": "/register" },
+        { "id": "discord", "to": "https://discord.gg/seu-servidor" }
+      ],
+      "features": [{ "id": "siege", "to": "/info#pvp", "asset": "images/home/siege.webp" }],
+      "sections": ["features", "rankings", "trailer", "community"],
+      "rankingTabs": ["pvp", "olympiad", "clans"]
+    }
+  }
+  ```
+
+  ```json
+  { "homeClassic": {
+      "actions": { "play-now": "Jogue agora", "discord": "Entre no Discord" },
+      "features": { "siege": { "title": "Cerco semanal", "blurb": "Todo sábado às 20h" } } } }
+  ```
 - Com `pages.comingSoon.placement: "home"`, `/` e `/home` exibem a página inicial durante a
   pré-abertura. A faixa usa a data de **Administração → Coming Soon**, o `timeZone` acima e o
   idioma do visitante, e desaparece sozinha ao chegar a hora. Cores pelos tokens `--theme-text`,

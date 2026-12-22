@@ -1,4 +1,7 @@
-import type { ApiTheme, ThemeInfoGuideCategory, ThemeMemoryScene } from '../services/api'
+import type {
+  ApiTheme, ThemeClassicHomeFeature, ThemeClassicHomeLink, ThemeClassicHomeSection, ThemeClassicRankingTab,
+  ThemeInfoGuideCategory, ThemeMemoryScene,
+} from '../services/api'
 
 /** Estilos de página opcionais declarados pelo tema; sem declaração a página clássica continua. */
 
@@ -24,6 +27,46 @@ export function launchCountdownOnHome(
 ): boolean {
   if (theme?.pages?.comingSoon?.placement !== 'home') return false
   return !theme.selected_template && !theme.presentation?.renderer
+}
+
+export const CLASSIC_HOME_SECTIONS: readonly ThemeClassicHomeSection[] = ['features', 'wiki', 'clans', 'rankings', 'trailer', 'community']
+export const CLASSIC_RANKING_TABS: readonly ThemeClassicRankingTab[] = ['pvp', 'pk', 'adena', 'clans', 'level', 'olympiad']
+
+export type ClassicHomeStyle = {
+  emblem: boolean
+  align: 'center' | 'start'
+  /** `null` mantém os botões padrão (Baixar / Criar conta). */
+  actions: ThemeClassicHomeLink[] | null
+  /** `null` mantém os três destaques padrão. */
+  features: ThemeClassicHomeFeature[] | null
+  sections: ThemeClassicHomeSection[]
+  rankingTabs: ThemeClassicRankingTab[]
+}
+
+/** `https://` abre fora do site; o resto é rota interna. O backend já recusa outros esquemas. */
+export function isExternalThemeLink(to: string) {
+  return to.startsWith('https://')
+}
+
+function known<T extends string>(values: readonly T[], list: unknown): T[] | null {
+  if (!Array.isArray(list)) return null
+  const picked = [...new Set(list.filter((value): value is T => values.includes(value as T)))]
+  return picked.length ? picked : null
+}
+
+/** Ajustes da home clássica declarados em `pages.home`; sem declaração, tudo como no core. */
+export function classicHomeStyle(theme: Pick<ApiTheme, 'pages'> | null | undefined): ClassicHomeStyle {
+  const home = theme?.pages?.home
+  const actions = (home?.actions ?? []).filter((item) => item.id && item.to).slice(0, 3)
+  const features = (home?.features ?? []).filter((item) => item.id && item.to && item.asset).slice(0, 3)
+  return {
+    emblem: home?.hero?.emblem !== false,
+    align: home?.hero?.align === 'start' ? 'start' : 'center',
+    actions: actions.length ? actions : null,
+    features: features.length ? features : null,
+    sections: known(CLASSIC_HOME_SECTIONS, home?.sections) ?? [...CLASSIC_HOME_SECTIONS],
+    rankingTabs: known(CLASSIC_RANKING_TABS, home?.rankingTabs) ?? [...CLASSIC_RANKING_TABS],
+  }
 }
 
 export function infoGuideStyle(theme: Pick<ApiTheme, 'pages'> | null | undefined): InfoGuideStyle | null {

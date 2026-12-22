@@ -138,9 +138,37 @@ export interface ThemePresentation {
 }
 
 /** Estilos opcionais por página (`pages` no theme.json), independentes do renderer da home. */
+export type ThemeClassicHomeSection = 'features' | 'wiki' | 'clans' | 'rankings' | 'trailer' | 'community'
+export type ThemeClassicRankingTab = 'pvp' | 'pk' | 'adena' | 'clans' | 'level' | 'olympiad'
+
+/** Link do tema: rota interna (`/downloads`) ou endereço `https://`. Texto em `public:homeClassic.*.<id>`. */
+export interface ThemeClassicHomeLink {
+  id: string
+  to: string
+}
+
+export interface ThemeClassicHomeFeature extends ThemeClassicHomeLink {
+  /** Caminho lógico declarado em `assets`. */
+  asset: string
+}
+
+/** Ajustes da home clássica (sem renderer). Cada campo omitido mantém o padrão do core. */
+export interface ThemeClassicHomePresentation {
+  hero?: { emblem?: boolean; align?: 'center' | 'start' }
+  /** 1–3 botões do topo; textos em `public:homeClassic.actions.<id>`. */
+  actions?: ThemeClassicHomeLink[]
+  /** 1–3 cards de destaque; textos em `public:homeClassic.features.<id>.title` / `.blurb`. */
+  features?: ThemeClassicHomeFeature[]
+  /** Ordem e visibilidade das seções abaixo do topo. */
+  sections?: ThemeClassicHomeSection[]
+  /** Atalhos do ranking exibidos na home, na ordem. */
+  rankingTabs?: ThemeClassicRankingTab[]
+}
+
 export interface ThemePages {
   info?: ThemeInfoPresentation
   comingSoon?: ThemeComingSoonPresentation
+  home?: ThemeClassicHomePresentation
 }
 
 export interface ThemeSiteMetadata {

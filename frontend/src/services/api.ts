@@ -80,6 +80,11 @@ export type {
   ThemeComingSoonPresentation,
   ThemeMemoryScene,
   ThemePages,
+  ThemeClassicHomePresentation,
+  ThemeClassicHomeLink,
+  ThemeClassicHomeFeature,
+  ThemeClassicHomeSection,
+  ThemeClassicRankingTab,
 } from './domain/theme.service'
 export type {
   ApiPanelSettings,

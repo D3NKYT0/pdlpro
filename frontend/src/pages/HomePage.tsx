@@ -2,13 +2,13 @@ import { useLocalizedPresentation } from '../theme/useLocalizedPresentation'
 import { useResourceControls } from '../contexts/ResourceControlsContext'
 import { MicroResource } from '../components/programs/MicroResource'
 import { useQuery } from '@tanstack/react-query'
-import { useState, type CSSProperties } from 'react'
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
 import { resolveHomeIdentity } from '../lib/site-metadata'
 import { contentApi, programsApi, serverApi } from '../services/api'
 import { contentLang } from '../i18n/locale'
-import { themeImage } from '../theme/assets'
+import { themeAsset, themeImage } from '../theme/assets'
 import { useTheme } from '../theme/ThemeProvider'
 import { PortalHomePage } from '../components/themes/PortalTheme'
 import { ClubHomePage } from '../components/themes/ClubTheme'
@@ -16,8 +16,10 @@ import { CatalogHomePage, isGemwright, isVesperlyn, resolveTemplateId } from '..
 import { PdlHeroEmblem } from '../components/PdlSymbol'
 import { ThemeHeroVideo } from '../components/ThemeHeroVideo'
 import { HomeOpeningCountdown } from '../components/comingSoon/HomeOpeningCountdown'
-import { launchCountdownOnHome } from '../lib/pageStyles'
+import { classicHomeStyle, isExternalThemeLink, launchCountdownOnHome } from '../lib/pageStyles'
+import type { ThemeClassicHomeLink, ThemeClassicHomeSection } from '../services/api'
 import { PublicSupporters } from '../components/programs/PublicSupporters'
+import './home-classic.css'
 
 /** Posições pedidas à API (o máximo público): a contagem da home só é exata abaixo disso. */
 const CLAN_COUNT_LIMIT = 50
@@ -30,9 +32,18 @@ function sectionArt(image: string) {
   return { '--section-art': `url(${themeImage(image)})` } as CSSProperties
 }
 
+/** Link declarado pelo tema: `https://` abre em nova aba; o resto navega no SPA. */
+function ThemeLink({ link, children, className }: { link: Pick<ThemeClassicHomeLink, 'to'>; children: ReactNode; className?: string }) {
+  if (isExternalThemeLink(link.to)) {
+    return <a className={className} href={link.to} target="_blank" rel="noreferrer">{children}</a>
+  }
+  return <Link className={className} to={link.to}>{children}</Link>
+}
+
 function DefaultHomePage() {
   const { t, i18n } = useTranslation('public')
   const theme = useTheme()
+  const homeStyle = classicHomeStyle(theme)
   const language = contentLang(i18n.language)
   const resources = useQuery({ queryKey: ['resources'], queryFn: programsApi.resources, staleTime: 15000 })
   const isWikiEnabled = !resources.data?.some((r) => r.code === 'wiki' && !r.enabled)
@@ -88,16 +99,19 @@ function DefaultHomePage() {
     },
   ]
 
-  const rankingLinks = [
-    { to: '/rankings?tab=pvp', label: t('home.rankTabPvp'), icon: 'fa-khanda' },
-    { to: '/rankings?tab=pk', label: t('home.rankTabPk'), icon: 'fa-skull' },
-    { to: '/rankings?tab=adena', label: t('home.rankTabAdena'), icon: 'fa-coins' },
-    { to: '/rankings?tab=clans', label: t('home.rankTabClans'), icon: 'fa-shield-halved' },
-    { to: '/rankings?tab=level', label: t('home.rankTabLevel'), icon: 'fa-star' },
-    { to: '/rankings?tab=olympiad', label: t('home.rankTabOlympiad'), icon: 'fa-trophy' },
-  ].filter((item) => displayOn(`rankings-${item.to.split('tab=')[1]}`))
+  const rankingCatalog = {
+    pvp: { label: t('home.rankTabPvp'), icon: 'fa-khanda' },
+    pk: { label: t('home.rankTabPk'), icon: 'fa-skull' },
+    adena: { label: t('home.rankTabAdena'), icon: 'fa-coins' },
+    clans: { label: t('home.rankTabClans'), icon: 'fa-shield-halved' },
+    level: { label: t('home.rankTabLevel'), icon: 'fa-star' },
+    olympiad: { label: t('home.rankTabOlympiad'), icon: 'fa-trophy' },
+  }
+  const rankingLinks = homeStyle.rankingTabs
+    .filter((tab) => displayOn(`rankings-${tab}`))
+    .map((tab) => ({ to: `/rankings?tab=${tab}`, ...rankingCatalog[tab] }))
 
-  const features = [
+  const defaultFeatures = [
     {
       to: '/info#rates',
       image: 'home/chronicle-rates-v2.webp',
@@ -117,6 +131,14 @@ function DefaultHomePage() {
       blurb: t('home.featureFameBlurb'),
     },
   ]
+  const features = homeStyle.features
+    ? homeStyle.features.map((item) => ({
+        to: item.to,
+        src: themeAsset(item.asset),
+        title: t(`homeClassic.features.${item.id}.title`, { defaultValue: item.id }),
+        blurb: t(`homeClassic.features.${item.id}.blurb`, { defaultValue: '' }),
+      }))
+    : defaultFeatures.map(({ image, ...item }) => ({ ...item, src: themeImage(image) }))
 
   const envName = (import.meta.env.VITE_SERVER_NAME as string | undefined)?.trim() || ''
   const envDescription = (import.meta.env.VITE_SERVER_DESCRIPTION as string | undefined)?.trim() || ''
@@ -140,27 +162,8 @@ function DefaultHomePage() {
       }))
     : chronicleCards
 
-  return (
-    <div data-theme-part="home">
-      <section className="h">
-        <ThemeHeroVideo />
-        <div className="h-logo"><PdlHeroEmblem /></div>
-        <h1>{serverName}</h1>
-        <p className="hero-description">"{serverDescription}"</p>
-        {launchCountdownOnHome(theme) && info.data?.coming_soon && info.data.coming_soon_at && (
-          <HomeOpeningCountdown target={info.data.coming_soon_at} timeZone={theme.pages?.comingSoon?.timeZone} />
-        )}
-        <div className="h-link">
-          <Link to="/downloads">{t('home.downloadGame')}</Link>
-          <Link to="/register">{t('home.createMaster')}</Link>
-        </div>
-        <div className="h-scroll">
-          <a href="#features">
-            <img src={themeImage('icons/scroll.png')} alt="" />
-          </a>
-        </div>
-      </section>
-
+  const sectionViews: Record<ThemeClassicHomeSection, ReactNode> = {
+    features: (
       <section className="f home-features" id="features">
         <div className="f-title title container">
           <span>
@@ -176,20 +179,20 @@ function DefaultHomePage() {
         ) : null}
         <div className="f-list container">
           {features.map((item, index) => (
-            <Link className={`f${index + 1}`} key={item.to} to={item.to}>
-              <div style={{ background: `url(${themeImage(item.image)}) center / cover no-repeat` }}>
+            <ThemeLink className={`f${index + 1}`} key={`${index}-${item.to}`} link={item}>
+              <div style={{ background: `url(${item.src}) center / cover no-repeat` }}>
                 <span>
                   <p>{item.title}</p>
                   <em>{item.blurb}</em>
                   <img src={themeImage('features/icon.png')} alt="" />
                 </span>
               </div>
-            </Link>
+            </ThemeLink>
           ))}
         </div>
       </section>
-
-      {isWikiEnabled ? (
+    ),
+    wiki: isWikiEnabled ? (
         <section className="w home-wiki" style={sectionArt('home/archive-v2.webp')}>
           <div className="w-title title container">
             <span>
@@ -234,9 +237,9 @@ function DefaultHomePage() {
             ))}
           </div>
         </section>
-      ) : null}
-
-      {clansOn ? <section className="home-clans" id="top-clans" style={sectionArt('home/clans-v2.webp')}>
+      ) : null,
+    clans: clansOn ? (
+      <section className="home-clans" id="top-clans" style={sectionArt('home/clans-v2.webp')}>
         <div className="title container">
           <span>
             <img src={themeImage('icons/text.png')} alt="" />
@@ -302,8 +305,9 @@ function DefaultHomePage() {
             <Link to="/rankings?tab=clans">{t('home.clansSeeRankings')}</Link>
           </div>
         )}
-      </section> : null}
-
+      </section>
+    ) : null,
+    rankings: (
       <section className="home-rankings" style={sectionArt('home/rankings-v2.webp')}>
         <div className="title container">
           <span>
@@ -360,7 +364,8 @@ function DefaultHomePage() {
           </div>
         </div>
       </section>
-
+    ),
+    trailer: (
       <section className="trailer-section" style={sectionArt(theme.id === 'saga' ? 'home/cinematic-clean.jpg' : 'home/cinematic-v2.webp')}>
         <div className="title container">
           <span>
@@ -399,8 +404,8 @@ function DefaultHomePage() {
         </div>
         <p className="trailer-description">{t('home.trailerBlurb')}</p>
       </section>
-
-      {discord ? (
+    ),
+    community: discord ? (
         <section className="c">
           <div className="c-title title container">
             <span>
@@ -417,7 +422,40 @@ function DefaultHomePage() {
             </a>
           </div>
         </section>
-      ) : null}
+      ) : null,
+  }
+  return (
+    <div data-theme-part="home">
+      <section className="h" data-hero-align={homeStyle.align}>
+        <ThemeHeroVideo />
+        {homeStyle.emblem ? <div className="h-logo"><PdlHeroEmblem /></div> : null}
+        <h1>{serverName}</h1>
+        <p className="hero-description">"{serverDescription}"</p>
+        {launchCountdownOnHome(theme) && info.data?.coming_soon && info.data.coming_soon_at && (
+          <HomeOpeningCountdown target={info.data.coming_soon_at} timeZone={theme.pages?.comingSoon?.timeZone} />
+        )}
+        <div className="h-link">
+          {homeStyle.actions ? homeStyle.actions.map((action) => (
+            <ThemeLink key={action.id} link={action}>
+              {t(`homeClassic.actions.${action.id}`, { defaultValue: action.id })}
+            </ThemeLink>
+          )) : (
+            <>
+              <Link to="/downloads">{t('home.downloadGame')}</Link>
+              <Link to="/register">{t('home.createMaster')}</Link>
+            </>
+          )}
+        </div>
+        {homeStyle.sections.includes('features') ? (
+          <div className="h-scroll">
+            <a href="#features">
+              <img src={themeImage('icons/scroll.png')} alt="" />
+            </a>
+          </div>
+        ) : null}
+      </section>
+
+      {homeStyle.sections.map((id) => <Fragment key={id}>{sectionViews[id]}</Fragment>)}
     </div>
   )
 }
