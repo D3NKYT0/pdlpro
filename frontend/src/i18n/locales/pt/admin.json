@@ -1358,7 +1358,7 @@
     "analytics": {
       "gaEyebrow": "Google",
       "gaTitle": "Google Analytics 4 (GA4)",
-      "gaHint": "Instalação direta, usada quando não há GTM. O valor salvo no painel substitui o ambiente; vazio desativa este ID.",
+      "gaHint": "Instalação direta, usada quando não há GTM. Dá para cadastrar mais de uma propriedade: cada evento vai para todas. A lista salva no painel substitui o ambiente; lista vazia desativa o GA4 direto.",
       "adsEyebrow": "Google Ads",
       "adsTitle": "Conversões do Google Ads",
       "adsHint": "ID e rótulo de conversão para instalação direta. Com GTM, configure as conversões no contêiner.",
@@ -1367,21 +1367,37 @@
       "gtmHint": "Quando configurado, o GTM gerencia as tags Google; o site não carrega GA4 ou Ads diretamente. Recarregue a página após trocar os IDs.",
       "pixelsEyebrow": "Redes Sociais",
       "pixelsTitle": "Pixel da Meta & TikTok",
-      "pixelsHint": "IDs numéricos de pixel para rastreamento de campanhas de tráfego pago no Facebook, Instagram e TikTok.",
+      "pixelsHint": "Pixels de rastreamento das campanhas de tráfego pago no Facebook, Instagram e TikTok. Com mais de um pixel, cada evento vai para todos, e um pixel novo treina com o volume de um já aquecido (sem herdar o histórico).",
       "capiEyebrow": "Servidor",
       "capiTitle": "Meta Conversions API",
       "capiHint": "Envia os eventos do Pixel também pelo servidor, com e-mail e nome em hash, para não perder dados com adblock ou iOS. Gere o token no Gerenciador de Eventos da Meta. Use o código de teste só enquanto valida em Testar eventos e apague depois. Com vários pixels na lista, um token de usuário do sistema com acesso a todos atende a lista inteira.",
-      "metaPixels": {
-        "id": "Pixel ID",
+      "pixelList": {
+        "id": "ID",
         "actions": "Ações",
-        "empty": "Nenhum pixel cadastrado.",
-        "addLabel": "Novo Pixel ID",
-        "addHint": "Só números, como aparece no Gerenciador de Eventos da Meta. Cada evento vai para todos os pixels da lista.",
-        "add": "Adicionar pixel",
-        "remove": "Remover pixel {{id}}",
-        "invalid": "O Pixel ID deve ter só números (5 a 20 dígitos).",
-        "duplicate": "Este pixel já está na lista.",
-        "invalidSaved": "formato inválido, remova e cadastre de novo"
+        "duplicate": "Este ID já está na lista.",
+        "remove": "Remover {{id}}",
+        "invalidSaved": "formato inválido, remova e cadastre de novo",
+        "meta": {
+          "addLabel": "Novo Pixel ID da Meta",
+          "add": "Adicionar pixel da Meta",
+          "empty": "Nenhum pixel da Meta cadastrado.",
+          "hint": "Só números, como aparece no Gerenciador de Eventos da Meta. Cada evento vai para todos os pixels da lista.",
+          "invalid": "O Pixel ID da Meta deve ter só números (5 a 20 dígitos)."
+        },
+        "tiktok": {
+          "addLabel": "Novo Pixel ID do TikTok",
+          "add": "Adicionar pixel do TikTok",
+          "empty": "Nenhum pixel do TikTok cadastrado.",
+          "hint": "Código do pixel no Gerenciador de Eventos do TikTok (letras maiúsculas e números). Cada evento do navegador vai para todos os pixels da lista.",
+          "invalid": "O Pixel ID do TikTok deve ter só letras e números (5 a 40 caracteres)."
+        },
+        "ga4": {
+          "addLabel": "Novo ID de métricas do GA4",
+          "add": "Adicionar ID do GA4",
+          "empty": "Nenhuma propriedade do GA4 cadastrada.",
+          "hint": "ID de métricas do fluxo da web (G-…). Cada evento vai para todas as propriedades da lista.",
+          "invalid": "O ID do GA4 deve começar com G- ou GT- (ex.: G-XXXXXXXXXX)."
+        }
       }
     },
     "denkynho": {

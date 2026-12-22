@@ -1,5 +1,5 @@
 import { PaymentDescriptionField } from '../../components/admin/PaymentDescriptionField'
-import { MetaPixelList } from '../../components/admin/integrations/MetaPixelList'
+import { PIXEL_PLATFORMS, PixelIdList, type PixelPlatform } from '../../components/admin/integrations/PixelIdList'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Field } from '../../components/ui/Field'
@@ -668,6 +668,19 @@ export function AdminIntegrationsPage() {
     </Field>
   )
 
+  const renderPixelList = (platform: PixelPlatform) => {
+    const key = PIXEL_PLATFORMS[platform].setting
+    return (
+      <PixelIdList
+        key={key}
+        platform={platform}
+        value={String(draft[key] ?? '')}
+        onChange={(value) => setField(key, value)}
+        disabled={save.isPending}
+      />
+    )
+  }
+
   const renderBool = (key: string) => (
     <Toggle
       key={key}
@@ -987,7 +1000,7 @@ export function AdminIntegrationsPage() {
                 description={t('integrations.analytics.gaHint')}
               >
                 <div className="admin-integrations-stack">
-                  {renderText('VITE_GTAG_ID', 'text', 'G-XXXXXXXXXX ou GT-XXXXXXXXXX')}
+                  {renderPixelList('ga4')}
                 </div>
               </SectionCard>
               <SectionCard
@@ -1023,12 +1036,8 @@ export function AdminIntegrationsPage() {
                 description={t('integrations.analytics.pixelsHint')}
               >
                 <div className="admin-integrations-stack">
-                  <MetaPixelList
-                    value={String(draft.VITE_META_PIXEL_ID ?? '')}
-                    onChange={(value) => setField('VITE_META_PIXEL_ID', value)}
-                    disabled={save.isPending}
-                  />
-                  {renderText('VITE_TIKTOK_PIXEL_ID', 'text', 'Ex: CXXXXXXXXXXXXXXX')}
+                  {renderPixelList('meta')}
+                  {renderPixelList('tiktok')}
                 </div>
               </SectionCard>
               <SectionCard

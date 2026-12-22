@@ -10,9 +10,13 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ## [Não publicado]
 
+### Adicionado
+
+- Vários GA4 e vários pixels do TikTok ao mesmo tempo, como já existia para a Meta: cada evento vai para todas as propriedades e pixels da lista, para um pixel novo treinar com o volume de um já aquecido. **Testar conexão** valida cada ID do GA4.
+
 ### Alterado
 
-- Admin → Integrações → Analytics & Pixels: os pixels da Meta são cadastrados numa lista do painel, com **Adicionar pixel** e remoção por linha, em vez de um campo com IDs separados por vírgula. A tela recusa ID inválido ou repetido; o valor salvo e o rastreamento não mudam.
+- Admin → Integrações → Analytics & Pixels: GA4, pixels da Meta e pixels do TikTok são cadastrados em listas do painel, com botão de adicionar e remoção por linha, em vez de um campo com IDs separados por vírgula. A tela recusa ID inválido ou repetido.
 
 ### Corrigido
 

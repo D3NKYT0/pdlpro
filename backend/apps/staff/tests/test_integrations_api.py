@@ -673,3 +673,20 @@ def test_meta_probe_accepts_several_pixels_and_checks_token_pairing(api, superus
     api.patch(endpoint, {"META_CAPI_ACCESS_TOKEN": "tok-shared"}, format="json")
     probe = api.post(probe_url, {}, format="json").json()
     assert probe["ok"] is True
+
+
+@pytest.mark.django_db
+def test_analytics_probe_accepts_several_ga4_and_tiktok_ids(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    probe_url = reverse("staff-integrations-test", kwargs={"section": "analytics"})
+    api.patch(endpoint, {"VITE_GTAG_ID": "G-AAAA1111,G-BBBB2222", "VITE_TIKTOK_PIXEL_ID": "CAAAA,CBBBB"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is True
+    assert probe["details"]["gtag_count"] == 2
+    assert probe["details"]["tiktok_pixel_count"] == 2
+
+    api.patch(endpoint, {"VITE_GTAG_ID": "G-AAAA1111,UA-123"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is False
+    assert "G-" in probe["message"]

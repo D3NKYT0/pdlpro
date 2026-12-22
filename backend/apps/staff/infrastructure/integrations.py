@@ -562,6 +562,9 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         capi_tokens = split_values(capi_token)
         details["meta_pixel_count"] = len(meta_ids)
         details["meta_capi_token_count"] = len(capi_tokens)
+        gtag_ids = split_values(gtag)
+        details["gtag_count"] = len(gtag_ids)
+        details["tiktok_pixel_count"] = len(split_values(tiktok))
         if capi_token and not meta:
             return ProbeResult(False, _("A Conversions API exige o VITE_META_PIXEL_ID."), details)
         if len(capi_tokens) > 1 and len(capi_tokens) != len(meta_ids):
@@ -575,7 +578,7 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         if configured_count == 0:
             return ProbeResult(True, _("Nenhum serviço de analytics configurado."), details)
 
-        if gtag and not gtag.startswith(("G-", "GT-")):
+        if gtag and (not gtag_ids or any(not item.startswith(("G-", "GT-")) for item in gtag_ids)):
             return ProbeResult(False, _("VITE_GTAG_ID deve iniciar com G- ou GT- (ex: G-XXXXXXXXXX)."), details)
 
         if google_ads and not google_ads.startswith("AW-"):

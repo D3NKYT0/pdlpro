@@ -103,6 +103,9 @@ Referência: [Consent Mode do Google](https://developers.google.com/tag-platform
 - Carrega o `gtag.js` oficial da Google de forma assíncrona.
 - Inicia o **Google Consent Mode v2** com `analytics_storage` e `ad_storage`.
 - Registra automaticamente visualizações de página na SPA sem duplicações.
+- Aceita várias propriedades (`G-AAA,G-BBB`, cadastradas em lista no admin): um único
+  `gtag.js`, um `gtag('config', …)` por ID e cada evento vai para todas. Recusar analytics
+  liga o `ga-disable-<ID>` de todas.
 
 ### Google Ads Conversion Tracking (`VITE_GOOGLE_ADS_ID`)
 - Rastreia campanhas de busca, display, YouTube e rede de parceiros do Google.
@@ -123,6 +126,9 @@ Referência: [Consent Mode do Google](https://developers.google.com/tag-platform
 ### TikTok Pixel (`VITE_TIKTOK_PIXEL_ID`)
 - Rastreamento para campanhas em vídeo no TikTok.
 - Dispara `ttq.page()`, `CompleteRegistration`, `InitiateCheckout` e `CompletePayment`.
+- Aceita vários pixels (cadastrados em lista no admin): cada ID é carregado uma vez, como o
+  `ttq.load` oficial, e cada evento do navegador vai para todos. Serve para um pixel novo
+  treinar com o volume de um já aquecido; não há envio pelo servidor para o TikTok.
 
 ---
 

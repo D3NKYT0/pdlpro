@@ -1464,7 +1464,7 @@
     "analytics": {
       "gaEyebrow": "Google",
       "gaTitle": "Google Analytics 4 (GA4)",
-      "gaHint": "Direct installation, used when GTM is absent. The saved panel value overrides the environment; an empty value disables this ID.",
+      "gaHint": "Direct installation, used when GTM is absent. You can register more than one property: every event goes to all of them. The list saved in the panel overrides the environment; an empty list disables direct GA4.",
       "adsEyebrow": "Google Ads",
       "adsTitle": "Google Ads Conversions",
       "adsHint": "Conversion ID and label for direct installation. With GTM, configure conversions in the container.",
@@ -1473,21 +1473,37 @@
       "gtmHint": "When configured, GTM manages Google tags; the site does not load GA4 or Ads directly. Reload the page after changing IDs.",
       "pixelsEyebrow": "Social Networks",
       "pixelsTitle": "Meta & TikTok Pixels",
-      "pixelsHint": "Numeric pixel IDs for tracking paid media ad campaigns on Facebook, Instagram, and TikTok.",
+      "pixelsHint": "Tracking pixels for paid media campaigns on Facebook, Instagram, and TikTok. With more than one pixel, every event goes to all of them, so a new pixel trains on the volume of a warmed-up one (without inheriting its history).",
       "capiEyebrow": "Server",
       "capiTitle": "Meta Conversions API",
       "capiHint": "Also sends Pixel events from the server, with hashed email and name, so data is not lost to adblock or iOS. Generate the token in Meta Events Manager. Use the test code only while validating in Test events and delete it afterwards. With several pixels in the list, one system user token with access to all of them covers the whole list.",
-      "metaPixels": {
-        "id": "Pixel ID",
+      "pixelList": {
+        "id": "ID",
         "actions": "Actions",
-        "empty": "No pixels registered.",
-        "addLabel": "New Pixel ID",
-        "addHint": "Numbers only, as shown in Meta Events Manager. Every event goes to all pixels in the list.",
-        "add": "Add pixel",
-        "remove": "Remove pixel {{id}}",
-        "invalid": "The Pixel ID must contain only numbers (5 to 20 digits).",
-        "duplicate": "This pixel is already in the list.",
-        "invalidSaved": "invalid format, remove it and add it again"
+        "duplicate": "This ID is already in the list.",
+        "remove": "Remove {{id}}",
+        "invalidSaved": "invalid format, remove it and add it again",
+        "meta": {
+          "addLabel": "New Meta Pixel ID",
+          "add": "Add Meta pixel",
+          "empty": "No Meta pixels registered.",
+          "hint": "Numbers only, as shown in Meta Events Manager. Every event goes to all pixels in the list.",
+          "invalid": "The Meta Pixel ID must contain only numbers (5 to 20 digits)."
+        },
+        "tiktok": {
+          "addLabel": "New TikTok Pixel ID",
+          "add": "Add TikTok pixel",
+          "empty": "No TikTok pixels registered.",
+          "hint": "Pixel code from TikTok Events Manager (uppercase letters and numbers). Every browser event goes to all pixels in the list.",
+          "invalid": "The TikTok Pixel ID must contain only letters and numbers (5 to 40 characters)."
+        },
+        "ga4": {
+          "addLabel": "New GA4 measurement ID",
+          "add": "Add GA4 ID",
+          "empty": "No GA4 properties registered.",
+          "hint": "Web stream measurement ID (G-…). Every event goes to all properties in the list.",
+          "invalid": "The GA4 ID must start with G- or GT- (e.g. G-XXXXXXXXXX)."
+        }
       }
     },
     "denkynho": {
