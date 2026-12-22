@@ -43,3 +43,11 @@ class IPurchaseBonusPolicy(ABC):
         """Calcula bônus e total para amount em moedas do painel, sem efetuar crédito."""
 
         raise NotImplementedError
+
+    def preview_many(self, amounts: list[Decimal]) -> list[BonusPreview]:
+        """Prévias sem método nem primeira compra para vários valores, na mesma ordem.
+
+        Adaptadores podem sobrescrever para ler as regras uma única vez.
+        """
+
+        return [self.preview(amount) for amount in amounts]

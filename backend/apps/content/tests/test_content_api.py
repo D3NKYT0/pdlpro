@@ -111,6 +111,34 @@ def test_wiki_list_search_and_detail(api):
 
 
 @pytest.mark.django_db
+def test_wiki_search_uses_the_text_shown_in_the_selected_language(api):
+    WikiPage.objects.create(
+        slug="cerco",
+        title="Cerco",
+        title_en="Castle siege",
+        summary="Regras",
+        body="Torre de vigia.",
+        body_en="Watchtower rules.",
+        category="guide",
+    )
+    WikiPage.objects.create(slug="vila", title="Vila", summary="Giran", body="Mercador de Giran.", category="guide")
+
+    def slugs(query, lang):
+        response = api.get(f"/api/v1/public/wiki/?q={query}&lang={lang}")
+        assert response.status_code == 200
+        return {row["slug"] for row in response.data}
+
+    assert slugs("watchtower", "en") == {"cerco"}
+    assert slugs("watchtower", "pt") == set()
+    # Sem tradução, a página aparece em inglês com o texto base: a busca segue a mesma regra.
+    assert slugs("mercador", "en") == {"vila"}
+    # Com tradução preenchida, o texto base não é o que o jogador lê em inglês.
+    assert slugs("vigia", "en") == set()
+    assert slugs("vigia", "pt") == {"cerco"}
+    assert slugs("watchtower", "es") == set()
+
+
+@pytest.mark.django_db
 def test_calendar_and_faq(api):
     now = timezone.now()
     CalendarEvent.objects.create(

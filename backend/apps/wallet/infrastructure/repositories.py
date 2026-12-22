@@ -188,7 +188,8 @@ class DjangoWalletRepository(IWalletRepository):
         return self._serialize_package(row) if row else None
 
     def list_active_coin_packages(self) -> list[dict]:
-        return [self._serialize_package(row) for row in CoinPackage.objects.filter(active=True)]
+        rows = CoinPackage.objects.filter(active=True).prefetch_related("prices")
+        return [self._serialize_package(row) for row in rows]
 
     def get_current_purchase_promo(self) -> dict | None:
         promo = CoinPurchasePromo.current()

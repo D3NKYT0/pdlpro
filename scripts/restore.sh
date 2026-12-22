@@ -109,10 +109,12 @@ if [[ "$from_cloud" -eq 1 ]]; then
   rclone_run copyto "${transfer_flags[@]}" "$(remote_join "$remote" "$cloud_name")" "${work_dir}/${cloud_name}"
   rclone_run copyto "$(remote_join "$remote" "${cloud_name}.sha256")" "${work_dir}/${cloud_name}.sha256" ||
     die "checksum ausente na nuvem para ${cloud_name}"
+  # Valida o par baixado ainda na pasta temporária: um download corrompido não pode
+  # substituir uma cópia local íntegra com o mesmo nome.
+  verify_backup_checksum "${work_dir}/${cloud_name}" 1
   mv -f -- "${work_dir}/${cloud_name}" "${local_dir}/${cloud_name}"
   mv -f -- "${work_dir}/${cloud_name}.sha256" "${local_dir}/${cloud_name}.sha256"
   backup_path="${local_dir}/${cloud_name}"
-  verify_backup_checksum "$backup_path" 1
 else
   if [[ -z "$backup_path" ]]; then
     latest="$(find "$local_dir" -maxdepth 1 -type f -name 'pdl_*' -exec basename {} \; |
