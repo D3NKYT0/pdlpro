@@ -10,6 +10,9 @@ import { programsApi, serverApi } from '../../services/api'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { PdlSymbol } from '../PdlSymbol'
 import { extensionNavItems, isExtensionResourceEnabled } from '../../extensions'
+import { isExternalThemeLink, siteChrome } from '../../lib/pageStyles'
+import type { ThemeSiteNavItem } from '../../services/api'
+import { useTheme } from '../../theme/ThemeProvider'
 
 function navActive(path: string, to: string, end?: boolean) {
   if (end) {
@@ -34,16 +37,18 @@ export function SiteNav() {
   })
   const info = useQuery({ queryKey: ['server-info'], queryFn: serverApi.info })
   const brand = resolveSiteBrand(info.data)
-  const links: Array<{ to: string; label: string; end?: boolean; resource?: string }> = [
+  const chrome = siteChrome(useTheme())
+  type NavLink = { to: string; label: string; end?: boolean; resource?: string; id?: ThemeSiteNavItem }
+  const links = ([
     { to: landingPath, label: t('nav.home'), end: true },
-    { to: '/info', label: t('nav.info') },
-    { to: '/rankings', label: t('nav.rankings'), resource: 'rankings' },
-    { to: '/stores', label: t('nav.stores'), resource: 'game-stores' },
-    { to: '/wiki', label: t('nav.wiki'), resource: 'wiki' },
-    { to: '/news', label: t('nav.news'), resource: 'news' },
-    { to: '/roadmap', label: t('nav.roadmap'), resource: 'roadmap' },
-    { to: '/faq', label: t('nav.faq'), resource: 'faq' },
-  ]
+    { to: '/info', label: t('nav.info'), id: 'info' },
+    { to: '/rankings', label: t('nav.rankings'), resource: 'rankings', id: 'rankings' },
+    { to: '/stores', label: t('nav.stores'), resource: 'game-stores', id: 'stores' },
+    { to: '/wiki', label: t('nav.wiki'), resource: 'wiki', id: 'wiki' },
+    { to: '/news', label: t('nav.news'), resource: 'news', id: 'news' },
+    { to: '/roadmap', label: t('nav.roadmap'), resource: 'roadmap', id: 'roadmap' },
+    { to: '/faq', label: t('nav.faq'), resource: 'faq', id: 'faq' },
+  ] satisfies NavLink[] as NavLink[]).filter((link) => !link.id || !chrome.hiddenNav.has(link.id))
   const downloadsEnabled = !resources.data?.some((r) => r.code === 'downloads' && !r.enabled)
   const extensionLinks: Array<{ to: string; label: string; end?: boolean }> = extensionNavItems('public')
     .filter((item) => isExtensionResourceEnabled(resources.data, item.resource))
@@ -56,6 +61,7 @@ export function SiteNav() {
       (link) => !link.resource || !resources.data?.some((r) => r.code === link.resource && !r.enabled),
     ),
     ...extensionLinks,
+    ...chrome.extraNav.map((item) => ({ to: item.to, label: t(`siteNav.${item.id}`, { defaultValue: item.id }) })),
   ]
 
   useEffect(() => {
@@ -103,7 +109,9 @@ export function SiteNav() {
               const active = navActive(pathname, link.to, link.end)
               return (
                 <li key={link.to} className={active ? 'active' : undefined}>
-                  <Link to={link.to} aria-current={active ? 'page' : undefined}>{link.label}</Link>
+                  {isExternalThemeLink(link.to)
+                    ? <a href={link.to} target="_blank" rel="noreferrer">{link.label}</a>
+                    : <Link to={link.to} aria-current={active ? 'page' : undefined}>{link.label}</Link>}
                 </li>
               )
             })}

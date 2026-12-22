@@ -15,6 +15,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 - Opção de tema `pages.comingSoon.placement: "home"`: com o Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, no lugar da página de Coming Soon. A faixa some sozinha na hora marcada. Desligada por padrão; temas sem a opção não mudam.
 - Opções de tema `pages.home` para a home clássica: botões do topo (internos ou `https`), cards de destaque, ordem e visibilidade das seções, abas do ranking, emblema e alinhamento do topo. Sem declarar nada, a home continua igual.
 - Opções de tema em `pages.comingSoon`: `actions` troca ou esconde os botões da Coming Soon, `precision` define a menor unidade do relógio e `openBannerHours` mantém na home o aviso "O servidor está aberto!" por até 72 horas depois da abertura.
+- Opções de tema em `pages.site` para o site clássico: esconder itens do menu e acrescentar até 4 links, faixa de aviso com link e data para sumir (o visitante pode fechar) e ícones das redes do painel no rodapé.
 
 ### Corrigido
 

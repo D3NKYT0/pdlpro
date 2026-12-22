@@ -15,6 +15,11 @@ const extensionNavMock = vi.hoisted(() => ({
   public: [] as Array<{ to: string; labelKey: string; ns: string; resource?: string }>,
 }))
 
+const themeState = vi.hoisted(() => ({ pages: null as Record<string, unknown> | null }))
+vi.mock('../../theme/ThemeProvider', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../theme/ThemeProvider')>()
+  return { ...actual, useTheme: () => ({ ...actual.useTheme(), pages: themeState.pages }) }
+})
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: session.user }) }))
 vi.mock('../../services/domain/programs.service', () => ({
   programsApi: { resources: vi.fn(async () => []) },
@@ -35,6 +40,7 @@ afterEach(() => {
   session.user = null
   launch.comingSoon = false
   extensionNavMock.public = []
+  themeState.pages = null
 })
 
 function CurrentPath() {
@@ -192,4 +198,23 @@ it('oculta o link da extensão quando o recurso está pausado', () => {
   ]
   mount('/', [{ code: 'ext.example.ping', enabled: false }])
   expect(screen.queryByRole('link', { name: 'Ping da extensão' })).not.toBeInTheDocument()
+})
+
+it('esconde itens e acrescenta links do tema no menu', async () => {
+  i18n.addResourceBundle('pt', 'public', { siteNav: { vote: 'Votar', forum: 'Fórum' } }, true, true)
+  themeState.pages = { site: { nav: {
+    hide: ['stores', 'roadmap'],
+    extra: [{ id: 'vote', to: '/vote' }, { id: 'forum', to: 'https://forum.example/' }],
+  } } }
+  const user = userEvent.setup()
+  mount('/rankings')
+  const menu = screen.getByRole('navigation', { name: 'Navegação principal' })
+  expect(menu.querySelector('a[href="/stores"]')).toBeNull()
+  expect(menu.querySelector('a[href="/roadmap"]')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Rankings' })).toBeVisible()
+  const forum = screen.getByRole('link', { name: 'Fórum' })
+  expect(forum).toHaveAttribute('href', 'https://forum.example/')
+  expect(forum).toHaveAttribute('target', '_blank')
+  await user.click(screen.getByRole('link', { name: 'Votar' }))
+  expect(screen.getByTestId('current-path')).toHaveTextContent('/vote')
 })

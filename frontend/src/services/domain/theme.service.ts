@@ -171,10 +171,29 @@ export interface ThemeClassicHomePresentation {
   rankingTabs?: ThemeClassicRankingTab[]
 }
 
+export type ThemeSiteNavItem = 'info' | 'rankings' | 'stores' | 'wiki' | 'news' | 'roadmap' | 'faq'
+
+/** Chrome do site público clássico (menu, aviso e rodapé). Campos omitidos mantêm o padrão. */
+export interface ThemeSitePresentation {
+  nav?: {
+    /** Itens do menu padrão a esconder (Início fica sempre). */
+    hide?: ThemeSiteNavItem[]
+    /** 0–4 links extras no fim do menu; textos em `public:siteNav.<id>`. */
+    extra?: ThemeClassicHomeLink[]
+  }
+  /** Faixa de aviso no topo do conteúdo; texto em `public:siteNotice.<id>`. */
+  notice?: { id: string; to?: string; until?: string }
+  footer?: {
+    /** Mostra no rodapé as redes cadastradas no painel (Discord, YouTube, Instagram, Facebook, WhatsApp). */
+    socials?: boolean
+  }
+}
+
 export interface ThemePages {
   info?: ThemeInfoPresentation
   comingSoon?: ThemeComingSoonPresentation
   home?: ThemeClassicHomePresentation
+  site?: ThemeSitePresentation
 }
 
 export interface ThemeSiteMetadata {

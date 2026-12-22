@@ -364,6 +364,7 @@ INFO_GUIDE_ICONS = ("compass", "sparkles", "swords", "trophy", "coins", "shield"
 COMING_SOON_STYLES = ("classic", "memories")
 COMING_SOON_PLACEMENTS = ("page", "home")
 COUNTDOWN_PRECISIONS = ("days", "hours", "mins", "secs")
+SITE_NAV_ITEMS = ("info", "rankings", "stores", "wiki", "news", "roadmap", "faq")
 CLASSIC_HOME_SECTIONS = ("features", "wiki", "clans", "rankings", "trailer", "community")
 CLASSIC_RANKING_TABS = ("pvp", "pk", "adena", "clans", "level", "olympiad")
 HTTPS_LINK_RE = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{2,5})?(?:/[^\s\\<>\"']*)?$")
@@ -382,7 +383,9 @@ def _declared_asset(value, label: str, assets: dict) -> str:
 def _validate_pages(value, assets: dict) -> None:
     """Estilos opcionais por página, independentes do renderer da home."""
 
-    pages = _object(value, "pages", set(), {"info", "comingSoon", "home"})
+    pages = _object(value, "pages", set(), {"info", "comingSoon", "home", "site"})
+    if "site" in pages:
+        _validate_site_chrome(pages["site"], assets)
     if "home" in pages:
         _validate_classic_home(pages["home"], assets)
     if "info" in pages:
@@ -410,11 +413,13 @@ def _unique_choices(value, label: str, choices: tuple[str, ...]) -> list[str]:
     return value
 
 
-def _link_items(value, label: str, assets: dict, *, minimum: int, with_asset: bool = False) -> None:
-    """Lista de até 3 links `{ id, to[, asset] }` com ids em slug, sem repetir."""
+def _link_items(
+    value, label: str, assets: dict, *, minimum: int, maximum: int = 3, with_asset: bool = False,
+) -> None:
+    """Lista curta de links `{ id, to[, asset] }` com ids em slug, sem repetir."""
 
-    if not isinstance(value, list) or not minimum <= len(value) <= 3:
-        raise ValidationDomainError(f"{label} precisa ter entre {minimum} e 3 itens.")
+    if not isinstance(value, list) or not minimum <= len(value) <= maximum:
+        raise ValidationDomainError(f"{label} precisa ter entre {minimum} e {maximum} itens.")
     seen: set[str] = set()
     for index, raw in enumerate(value):
         item_label = f"{label}[{index}]"
@@ -425,6 +430,36 @@ def _link_items(value, label: str, assets: dict, *, minimum: int, with_asset: bo
         _theme_link(item["to"], f"{item_label}.to")
         if with_asset:
             _declared_asset(item["asset"], f"{item_label}.asset", assets)
+
+
+def _validate_site_chrome(value, assets: dict) -> None:
+    """Menu, faixa de aviso e redes do rodapé do site público clássico (`pages.site`)."""
+
+    site = _object(value, "pages.site", set(), {"nav", "notice", "footer"})
+    if "nav" in site:
+        nav = _object(site["nav"], "pages.site.nav", set(), {"hide", "extra"})
+        if "hide" in nav:
+            _unique_choices(nav["hide"], "pages.site.nav.hide", SITE_NAV_ITEMS)
+        if "extra" in nav:
+            _link_items(nav["extra"], "pages.site.nav.extra", assets, minimum=0, maximum=4)
+    if "notice" in site:
+        notice = _object(site["notice"], "pages.site.notice", {"id"}, {"to", "until"})
+        if not isinstance(notice["id"], str) or not SLUG_RE.fullmatch(notice["id"]):
+            raise ValidationDomainError("pages.site.notice.id é inválido.")
+        if "to" in notice:
+            _theme_link(notice["to"], "pages.site.notice.to")
+        if "until" in notice:
+            until = _text(notice["until"], "pages.site.notice.until", limit=40)
+            try:
+                parsed = datetime.fromisoformat(until)
+            except ValueError:
+                parsed = None
+            if parsed is None or parsed.tzinfo is None:
+                raise ValidationDomainError("pages.site.notice.until precisa ser data ISO com fuso (2027-03-06T21:00:00Z).")
+    if "footer" in site:
+        footer = _object(site["footer"], "pages.site.footer", set(), {"socials"})
+        if "socials" in footer and not isinstance(footer["socials"], bool):
+            raise ValidationDomainError("pages.site.footer.socials precisa ser true ou false.")
 
 
 def _validate_classic_home(value, assets: dict) -> None:
