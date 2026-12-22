@@ -51,10 +51,10 @@ it('abre a configuração de personagens diretamente pelo módulo Servidor', asy
   await user.clear(screen.getByLabelText('Level inicial'))
   await user.type(screen.getByLabelText('Level inicial'), '5')
   await user.click(screen.getByRole('button', { name: 'Salvar' }))
-  await waitFor(() => expect(staffApi.savePanel).toHaveBeenCalledWith(expect.objectContaining({
-    name: 'PDL', chronicle: 'Interlude', max_level: 80,
+  // Só a criação de personagens muda: o restante do painel não é regravado.
+  await waitFor(() => expect(staffApi.savePanel).toHaveBeenCalledWith({
     character_creation: expect.objectContaining({ default: expect.objectContaining({ level: 5 }) }),
-  })))
+  }))
 })
 it('oculta o atalho de quem não pode configurar o servidor', () => {
   auth.capabilities = ['content.manage']

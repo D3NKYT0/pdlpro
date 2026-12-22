@@ -76,7 +76,7 @@ class ChangeNicknameUseCase(UseCase[tuple[CharacterServiceInput, str], None]):
         cleaned = name.strip()
         if not cleaned.isalnum() or not (_NICK_MIN <= len(cleaned) <= _NICK_MAX):
             raise ValidationDomainError("Nick inválido. Use 2 a 16 letras ou números.")
-        price = self._prices.get_price("CHANGE_NICKNAME")
+        price = _require_enabled_service(self._prices, "CHANGE_NICKNAME")
         execute_paid_service(
             actor,
             service="CHANGE_NICKNAME",
@@ -126,7 +126,7 @@ class ChangeSexUseCase(UseCase[tuple[CharacterServiceInput, str], None]):
         sex = 0 if sex_label.upper() == "M" else 1
         if sex_label.upper() not in {"M", "F"}:
             raise ValidationDomainError("Sexo deve ser M ou F.")
-        price = self._prices.get_price("CHANGE_SEX")
+        price = _require_enabled_service(self._prices, "CHANGE_SEX")
         execute_paid_service(
             actor,
             service="CHANGE_SEX",
@@ -193,7 +193,12 @@ class ListServicePricesUseCase(UseCase[None, dict]):
             "CHANGE_SEX": str(self._prices.get_price("CHANGE_SEX")),
             "LINK_SLOT": str(self._prices.get_price("LINK_SLOT")),
             "UNSTUCK": "0.00",
-            "available": ["CHANGE_NICKNAME", "CHANGE_SEX", "UNSTUCK", "LINK_SLOT"],
+            # Serviço desativado pela equipe sai da lista e é recusado antes do débito.
+            "available": [
+                code
+                for code in ("CHANGE_NICKNAME", "CHANGE_SEX", "UNSTUCK", "LINK_SLOT")
+                if code == "UNSTUCK" or not _service_disabled(rows, code)
+            ],
             "catalog": {
                 "towns": town_catalog(),
                 "appearance": appearance_catalog(),
@@ -213,13 +218,26 @@ class ListServicePricesUseCase(UseCase[None, dict]):
         return payload
 
 
+def _service_disabled(rows: dict, code: str) -> bool:
+    row = rows.get(code)
+    return row is not None and not row.active
+
+
+def _require_enabled_service(prices: IServicePriceRepository, code: str):
+    """Preço do serviço, ou ``CharacterServiceUnavailableError`` se a equipe o desativou.
+
+    Sem registro configurado vale o preço padrão; um registro inativo nunca cai no padrão.
+    """
+
+    if _service_disabled({row.code: row for row in prices.list_all()}, code):
+        raise CharacterServiceUnavailableError()
+    return prices.get_price(code)
+
+
 def _require_priced_service(prices: IServicePriceRepository, lineage: ILineageGateway, code: str):
     if not lineage.supports(code):
         raise CharacterServiceUnavailableError()
-    row = next((item for item in prices.list_all() if item.code == code), None)
-    if row is not None and not row.active:
-        raise CharacterServiceUnavailableError()
-    return prices.get_price(code)
+    return _require_enabled_service(prices, code)
 
 
 class PurchaseLinkSlotUseCase(UseCase[PurchaseLinkSlotInput, dict]):
@@ -244,7 +262,7 @@ class PurchaseLinkSlotUseCase(UseCase[PurchaseLinkSlotInput, dict]):
     def execute(self, data: PurchaseLinkSlotInput) -> dict:
         if data.quantity < 1 or data.quantity > 10:
             raise ValidationDomainError("Compre entre 1 e 10 slots.")
-        unit = self._prices.get_price("LINK_SLOT")
+        unit = _require_enabled_service(self._prices, "LINK_SLOT")
         total = unit * data.quantity
         with self._unit_of_work:
             wallet = self._wallets.get_or_create(data.user_id)

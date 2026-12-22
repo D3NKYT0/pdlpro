@@ -77,6 +77,23 @@ class ProcessResult:
 REVERSAL_STATUSES = frozenset({"refunded", "charged_back", "disputed"})
 
 
+def payment_method_from_raw(raw: dict | None) -> str:
+    """Meio de pagamento efetivo informado pelo provedor, para as regras de bônus.
+
+    Devolve ``"pix"`` quando o pagamento do Mercado Pago foi PIX (``payment_method_id`` ``pix``
+    ou ``payment_type_id`` ``bank_transfer``/``pix``, a mesma regra do gateway) e ``""`` nos
+    demais casos. Não consulta o provedor: lê só o dicionário já obtido.
+    """
+
+    if not isinstance(raw, dict):
+        return ""
+    method_id = str(raw.get("payment_method_id") or "").lower()
+    type_id = str(raw.get("payment_type_id") or "").lower()
+    if method_id == "pix" or type_id in {"bank_transfer", "pix"}:
+        return "pix"
+    return ""
+
+
 @dataclass(frozen=True, slots=True)
 class PaymentAttemptEntity:
     """Tentativa lógica de cobrança: chave de idempotência, referência externa e estado.

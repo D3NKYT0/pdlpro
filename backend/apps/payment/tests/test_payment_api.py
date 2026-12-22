@@ -258,3 +258,62 @@ def test_confirm_payment_publishes_extension_hook(api, player):
     replay = confirm_mock_payment(created.data["id"])
     assert replay.status_code == 200
     assert len(recorder.events) == 1
+
+
+def _catalog_queries(api, count):
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from apps.wallet.infrastructure.models import CoinPackage, CoinPackagePrice
+
+    for index in range(count):
+        pack = CoinPackage.objects.create(
+            code=f"bulk_{count}_{index}",
+            name=f"Pacote {index}",
+            coins=Decimal(50 * (index + 1)),
+            price_brl=Decimal(10 * (index + 1)),
+            price_usd=Decimal(2 * (index + 1)),
+            active=True,
+        )
+        CoinPackagePrice.objects.update_or_create(
+            package=pack, currency_code="BRL", defaults={"amount": Decimal(10 * (index + 1))}
+        )
+    with CaptureQueriesContext(connection) as captured:
+        response = api.get("/api/v1/customer/payments/catalog/")
+    assert response.status_code == 200
+    assert len(response.data["packages"]) == count
+    return len(captured.captured_queries), response.data["packages"]
+
+
+@pytest.mark.django_db
+def test_payment_catalog_query_count_does_not_grow_with_packages(api, player):
+    from apps.wallet.infrastructure.models import CoinPackage
+
+    CoinPackage.objects.all().delete()
+    CoinPurchaseBonus.objects.all().delete()
+    CoinPurchaseBonus.objects.create(min_amount=Decimal("100.00"), percent=Decimal("10.00"), description="Faixa", active=True)
+    api.force_authenticate(user=player)
+    one, _ = _catalog_queries(api, 1)
+    CoinPackage.objects.all().delete()
+    many, packages = _catalog_queries(api, 6)
+
+    assert many == one
+    # A vitrine continua aplicando a faixa certa a cada pacote.
+    bonuses = {row["coins"]: row["bonus"] for row in packages}
+    assert bonuses["50.00"] == "0.00"
+    assert bonuses["100.00"] == "10.00"
+    assert bonuses["300.00"] == "30.00"
+
+
+def test_bonus_preview_many_matches_preview(db):
+    CoinPurchaseBonus.objects.all().delete()
+    CoinPurchaseBonus.objects.create(
+        min_amount=Decimal("10.00"), max_amount=Decimal("99.00"), percent=Decimal("5.00"), description="A", active=True
+    )
+    CoinPurchaseBonus.objects.create(min_amount=Decimal("100.00"), percent=Decimal("15.00"), description="B", active=True)
+    CoinPurchaseBonus.objects.create(min_amount=Decimal("0.00"), percent=Decimal("50.00"), description="off", active=False)
+    CoinPurchasePromo.objects.create(percent=Decimal("8.00"), title="Promo", active=True)
+    policy = DjangoPurchaseBonusPolicy()
+    amounts = [Decimal("5.00"), Decimal("10.00"), Decimal("99.00"), Decimal("100.00"), Decimal("1000.00")]
+
+    assert policy.preview_many(amounts) == [policy.preview(amount) for amount in amounts]

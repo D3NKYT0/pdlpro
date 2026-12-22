@@ -181,7 +181,9 @@ class IContentCatalogRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def search_published_wiki(self, query: str, *, limit: int = 30) -> list[Any]:
+    def search_published_wiki(self, query: str, *, language: str = "pt", limit: int = 30) -> list[Any]:
+        """Busca no texto que o jogador vê em ``language``: o campo traduzido quando preenchido,
+        senão o campo base (mesma regra de ``localized_text``)."""
         raise NotImplementedError
 
     @abstractmethod

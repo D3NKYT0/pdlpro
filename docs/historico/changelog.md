@@ -2,13 +2,13 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 20 de dezembro de 2026
+> **Atualizado:** 22 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## Em desenvolvimento
+## [Não publicado]
 
 ### Adicionado
 
@@ -18,6 +18,18 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o 
 
 ### Corrigido
 
+- Pagamento aprovado pelo provedor depois de o jogador cancelar o pedido no painel passa a ser creditado uma única vez, em vez de ficar cobrado e sem moedas. Só vale para a cobrança que pertence ao pedido.
+- Bônus de PIX e de primeira recarga da campanha agora chegam à carteira, com as mesmas regras do simulador da equipe. O meio de pagamento vem do provedor; a primeira recarga é decidida com o jogador bloqueado, então duas confirmações simultâneas concedem o adicional uma vez. Simulações (`mock`) não contam como recarga; pedidos estornados continuam contando.
+- `restore --from-cloud` valida o backup baixado antes de movê-lo: um download corrompido não substitui mais a cópia local íntegra de mesmo nome.
+- Atualizar pelo instalador (Linux e Windows) sem `--bind-address`/`--port` mantém o endereço e a porta do `.env`, em vez de voltar para `0.0.0.0:8080`. O instalador Linux também aceita diretório relativo (`--dir ./painel`).
+- Troca de nome, troca de sexo e compra de slot desativadas pela equipe somem do painel e são recusadas antes do débito, em vez de cobrar o preço padrão.
+- Admin → Servidor e Coming Soon enviam só os campos alterados: dois administradores salvando campos diferentes não se sobrescrevem. Um PUT parcial em `/staff/panel/` não apaga mais nome, descrição e crônica.
+- A busca da wiki em inglês e espanhol procura no texto que o jogador vê (tradução, ou texto base quando não há tradução).
+- Ranking de clãs desativado some da home (seção, contador e atalho) sem consultar a API. O contador de clãs mostra `50+` acima das posições publicadas e `—` em caso de falha, em vez de 10 ou 0.
+- O envio de backup à nuvem com rclone via Docker monta também o `--output-dir` fora da pasta padrão.
+- Deploy e atualização reaplicam os overlays registrados em `PDL_COMPOSE_OVERLAYS` (como o Ollama), em vez de removê-los como órfãos. `configure-production --denkynho-provider ollama` registra o overlay.
+- A vitrine de recargas lê preços, faixas de bônus e campanha uma vez por requisição, sem crescer em consultas com o catálogo.
+- Os temas de catálogo deixam de re-renderizar a home a cada segundo: o relógio do Warhorn atualiza só a si mesmo.
 - A contagem da Coming Soon arredonda os segundos para cima e sincroniza ao voltar para a aba, sem pular nem atrasar o último segundo.
 
 ## [2.11.0] - 2026-12-20

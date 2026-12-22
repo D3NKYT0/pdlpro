@@ -2,19 +2,15 @@ import { Card } from '../../components/ui/Card'
 import { apiErrorMessage } from '../../lib/errors'
 import { Field } from '../../components/ui/Field'
 import { ButtonLink } from '../../components/ui/Button'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { CalendarClock, ExternalLink, Globe, LockKeyhole } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { staffApi, type ApiPanelSettings } from '../../services/api'
 import { fromDatetimeLocal, toDatetimeLocal } from '../../lib/datetime'
+import { changedFields } from '../../lib/changedFields'
 import { AdminHeader, AdminSaveBar } from './AdminChrome'
-
-function panelBase(data: ApiPanelSettings) {
-  const { id: _id, is_active: _active, ...rest } = data
-  return rest
-}
 
 export function AdminComingSoonPage() {
   const { t } = useTranslation('admin')
@@ -35,6 +31,9 @@ export function AdminComingSoonPage() {
   const [youtubeUrl, setYoutubeUrl] = useState('')
   const [discordUrl, setDiscordUrl] = useState('')
   const [saving, setSaving] = useState(false)
+  // Valores do formulário como vieram do servidor: o envio leva só o que mudou.
+  const [loadedRevision, setLoadedRevision] = useState(0)
+  const baseline = useRef<Partial<ApiPanelSettings> | null>(null)
 
   useEffect(() => {
     const data = panel.data
@@ -53,30 +52,39 @@ export function AdminComingSoonPage() {
     setInstagramUrl(data.instagram_url || '')
     setYoutubeUrl(data.youtube_url || '')
     setDiscordUrl(data.discord_url || '')
+    setLoadedRevision((value) => value + 1)
   }, [panel.data])
+
+  function formPayload(): Partial<ApiPanelSettings> {
+    return {
+      coming_soon: comingSoon,
+      allow_registration: allowRegistration,
+      staff_only_login: staffOnly,
+      allow_l2_registration: allowL2Registration,
+      coming_soon_show_info: comingSoonShowInfo,
+      coming_soon_show_champions: comingSoonShowChampions,
+      coming_soon_title: comingSoonTitle,
+      coming_soon_subtitle: comingSoonSubtitle,
+      coming_soon_at: fromDatetimeLocal(comingSoonAt),
+      whatsapp_url: whatsappUrl,
+      facebook_url: facebookUrl,
+      instagram_url: instagramUrl,
+      youtube_url: youtubeUrl,
+      discord_url: discordUrl,
+    }
+  }
+
+  useEffect(() => {
+    if (loadedRevision) baseline.current = formPayload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- captura o formulário só quando o servidor responde
+  }, [loadedRevision])
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     if (!panel.data) return
     setSaving(true)
     try {
-      await staffApi.savePanel({
-        ...panelBase(panel.data),
-        coming_soon: comingSoon,
-        allow_registration: allowRegistration,
-        staff_only_login: staffOnly,
-        allow_l2_registration: allowL2Registration,
-        coming_soon_show_info: comingSoonShowInfo,
-        coming_soon_show_champions: comingSoonShowChampions,
-        coming_soon_title: comingSoonTitle,
-        coming_soon_subtitle: comingSoonSubtitle,
-        coming_soon_at: fromDatetimeLocal(comingSoonAt),
-        whatsapp_url: whatsappUrl,
-        facebook_url: facebookUrl,
-        instagram_url: instagramUrl,
-        youtube_url: youtubeUrl,
-        discord_url: discordUrl,
-      })
+      await staffApi.savePanel(changedFields(baseline.current, formPayload()))
       toast.success(t('comingSoonAdmin.saved'))
       await queryClient.invalidateQueries({ queryKey: ['staff-panel'] })
       await queryClient.invalidateQueries({ queryKey: ['server-info'] })

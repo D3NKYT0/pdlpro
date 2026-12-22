@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { contentApi, programsApi, serverApi } from '../services/api'
 import { HomePage } from './HomePage'
+import { ResourceControlsProvider } from '../contexts/ResourceControlsContext'
 
 vi.mock('../theme/ThemeProvider', () => ({
   useTheme: vi.fn(() => ({ presentation: null, name: undefined, description: undefined })),
@@ -345,4 +346,59 @@ it('sem a seção de destaques a seta do topo some', async () => {
   expect(document.querySelector('.h-scroll')).toBeNull()
   expect(document.querySelector('.home-clans')).not.toBeNull()
   expect(document.querySelector('.h-logo')).not.toBeNull()
+})
+
+function mountWithResources() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ResourceControlsProvider>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </ResourceControlsProvider>
+    </QueryClientProvider>,
+  )
+}
+
+function clanStat() {
+  const label = within(document.querySelector('.server-plaque') as HTMLElement).queryByText('Clãs')
+  return label?.parentElement?.querySelector('strong')?.textContent
+}
+
+it('ranking de clãs desativado some da home sem consultar a API', async () => {
+  vi.mocked(programsApi.resources).mockResolvedValue([{ code: 'rankings-clans', enabled: false }] as never)
+  mountWithResources()
+  await screen.findByRole('heading', { name: /Guias, crônica e o que move Aden/i })
+  await waitFor(() => expect(programsApi.resources).toHaveBeenCalled())
+
+  await waitFor(() => expect(document.querySelector('a[href="/rankings?tab=pvp"]')).toBeInTheDocument())
+  expect(document.querySelector('.home-clans')).not.toBeInTheDocument()
+  expect(clanStat()).toBeUndefined()
+  // O atalho para a aba de clãs também some: ele levaria a outra classificação.
+  expect(document.querySelector('a[href="/rankings?tab=clans"]')).not.toBeInTheDocument()
+  expect(serverApi.rankings).not.toHaveBeenCalledWith('clans', expect.anything())
+})
+
+it('contador de clãs indica quando há mais clãs que as posições publicadas', async () => {
+  vi.mocked(serverApi.rankings).mockResolvedValue(
+    Array.from({ length: 50 }, (_, index) => ({ position: index + 1, name: `Clã ${index}`, value: 100 - index })),
+  )
+  mount()
+
+  await waitFor(() => expect(clanStat()).toBe('50+'))
+  expect(serverApi.rankings).toHaveBeenCalledWith('clans', 50)
+})
+
+it('contador de clãs mostra o total exato abaixo do limite', async () => {
+  mount()
+
+  await waitFor(() => expect(clanStat()).toBe('1'))
+})
+
+it('falha ao consultar clãs não vira zero no contador', async () => {
+  vi.mocked(serverApi.rankings).mockRejectedValue(new Error('offline'))
+  mount()
+
+  await waitFor(() => expect(clanStat()).toBe('—'))
 })

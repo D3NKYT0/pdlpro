@@ -263,6 +263,7 @@ O `deploy.sh` recusa subir sem `REDIS_PASSWORD` e os settings de produção recu
 | `DENKYNHO_LLM_PROVIDER` | `ollama` (local) ou `remote` (API OpenAI-compatível). Padrão `ollama` |
 | `DENKYNHO_EMBEDDINGS_ENABLED` | Liga o MiniLM no worker. Padrão `true` em desenvolvimento e `false` em produção |
 | `DENKYNHO_OLLAMA_URL` | Endereço do Ollama; só loopback ou `http://ollama:11434` com o Compose opcional |
+| `PDL_COMPOSE_OVERLAYS` | Overlays Compose (ex.: `docker-compose.ollama.yml`) reaplicados por deploy, atualização e scripts de operação |
 | `DENKYNHO_OLLAMA_DOCKER` | Autoriza o hostname Docker `ollama`; não libera outros servidores no modo local |
 | `DENKYNHO_LLM_MODEL` | Tag local do Ollama, ou id do modelo remoto (`gpt-4o-mini`, `openai/gpt-4o-mini`, …) |
 | `DENKYNHO_LLM_TIMEOUT` | Tempo máximo, em segundos, da chamada ao modelo |

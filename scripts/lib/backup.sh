@@ -48,9 +48,11 @@ env_flag_enabled() {
 }
 
 # rclone do host quando instalado; senão a imagem oficial, montando o diretório de
-# backups no mesmo caminho para que os argumentos de arquivo continuem válidos.
+# backups no mesmo caminho para que os argumentos de arquivo continuem válidos. A pasta
+# de cada argumento local absoluto (ex.: `backup --output-dir` em outro volume) também
+# é montada no mesmo caminho.
 rclone_run() {
-  local config config_dir work_dir
+  local config config_dir work_dir arg dir known
   config="$(rclone_config_path)"
   config_dir="$(dirname "$config")"
   mkdir -p "$config_dir"
@@ -68,12 +70,29 @@ rclone_run() {
   if [[ -t 0 && -t 1 ]]; then
     tty_args=(-it)
   fi
+  local mounts=(-v "${work_dir}:${work_dir}")
+  local mounted=("$work_dir")
+  for arg in "$@"; do
+    [[ "$arg" == /* ]] || continue
+    if [[ -d "$arg" ]]; then
+      dir="$arg"
+    else
+      dir="$(dirname -- "$arg")"
+    fi
+    [[ -d "$dir" ]] || continue
+    dir="$(cd "$dir" && pwd)"
+    for known in "${mounted[@]}"; do
+      [[ "$dir" == "$known" || "$dir" == "$known"/* ]] && continue 2
+    done
+    mounted+=("$dir")
+    mounts+=(-v "${dir}:${dir}")
+  done
   docker run --rm "${tty_args[@]}" \
     --user "$(id -u):$(id -g)" \
     -e RCLONE_CONFIG=/config/rclone/rclone.conf \
     -e XDG_CACHE_HOME=/tmp \
     -v "${config_dir}:/config/rclone" \
-    -v "${work_dir}:${work_dir}" \
+    "${mounts[@]}" \
     "$PDL_RCLONE_IMAGE" "$@"
 }
 

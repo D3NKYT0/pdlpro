@@ -192,6 +192,51 @@ def _run_lib(function_call: str, stdin: str) -> subprocess.CompletedProcess[str]
     )
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="docker falso em script POSIX")
+def test_dockerized_rclone_mounts_an_output_dir_outside_the_backup_dir(tmp_path: Path):
+    backup_root = tmp_path / "backups"
+    other_volume = tmp_path / "other-volume" / "pdl"
+    other_volume.mkdir(parents=True)
+    archive = other_volume / "pdl_20261222T000000Z.tar.enc"
+    archive.write_bytes(b"x")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "docker.log"
+    fake = bin_dir / "docker"
+    fake.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "{bash_path(log)}"\n', encoding="utf-8")
+    fake.chmod(0o755)
+    script = (
+        f'source "{bash_path(SCRIPTS / "lib" / "common.sh")}"\n'
+        f'source "{bash_path(SCRIPTS / "lib" / "backup.sh")}"\n'
+        "require_docker() { :; }\n"
+        f'rclone_run copyto "{bash_path(archive)}" "remote:pdl/{archive.name}"\n'
+        f'rclone_run copyto "{bash_path(backup_root / "x.dump")}" "remote:pdl/x.dump"\n'
+    )
+    env = {
+        **os.environ,
+        "PDL_ENV_FILE": "/dev/null",
+        "PDL_BACKUP_DIR": bash_path(backup_root),
+        "PDL_RCLONE_CONFIG": bash_path(tmp_path / "rclone" / "rclone.conf"),
+        "PATH": f"{bash_path(bin_dir)}:/usr/bin:/bin",
+    }
+    env.pop("PDL_RCLONE_BIN", None)
+
+    first = subprocess.run([_bash(), "-c", script.rsplit("rclone_run", 1)[0]], env=env, capture_output=True, text=True, check=False)
+    assert first.returncode == 0, first.stdout + first.stderr
+    args = log.read_text(encoding="utf-8").splitlines()
+    volumes = [args[index + 1] for index, value in enumerate(args) if value == "-v"]
+    assert f"{bash_path(other_volume)}:{bash_path(other_volume)}" in volumes
+    assert f"{bash_path(backup_root)}:{bash_path(backup_root)}" in volumes
+
+    second = subprocess.run([_bash(), "-c", script], env=env, capture_output=True, text=True, check=False)
+    assert second.returncode == 0, second.stdout + second.stderr
+    args = log.read_text(encoding="utf-8").splitlines()
+    volumes = [args[index + 1] for index, value in enumerate(args) if value == "-v"]
+    # Arquivo já dentro da pasta de backups: nenhuma montagem duplicada.
+    assert volumes.count(f"{bash_path(backup_root)}:{bash_path(backup_root)}") == 1
+    assert not any("other-volume" in volume for volume in volumes)
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="pseudo-terminal (pty) só existe em POSIX")
 def test_transfer_shows_the_progress_bar_when_run_from_a_terminal():
     import pty
@@ -411,6 +456,9 @@ def test_restore_from_cloud_rejects_a_corrupted_download_before_touching_data(tm
     env = Env(tmp_path)
     assert env.run("backup").returncode == 0
     [remote_name] = env.remote_backups()
+    local_copy = env.backup_dir / remote_name
+    local_checksum = env.backup_dir / f"{remote_name}.sha256"
+    copy_bytes, checksum_bytes = local_copy.read_bytes(), local_checksum.read_bytes()
     with (env.remote_dir() / remote_name).open("ab") as handle:
         handle.write(b"tampered")
 
@@ -420,6 +468,9 @@ def test_restore_from_cloud_rejects_a_corrupted_download_before_touching_data(tm
     assert "checksum inválido" in result.stdout + result.stderr
     assert not (env.state / "restored.dump").exists()
     assert not [line for line in compose_commands(env.state) if line.startswith("stop ")]
+    # A cópia local íntegra de mesmo nome sobrevive à tentativa.
+    assert local_copy.read_bytes() == copy_bytes
+    assert local_checksum.read_bytes() == checksum_bytes
 
 
 @pytest.mark.parametrize("db_only", [True, False])
