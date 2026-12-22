@@ -8,6 +8,16 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## Em desenvolvimento
+
+### Adicionado
+
+- Opção de tema `pages.comingSoon.placement: "home"`: com o Coming Soon ligado, `/` abre a home clássica com a data e a contagem da abertura entre o slogan e os botões, no lugar da página de Coming Soon. A faixa some sozinha na hora marcada. Desligada por padrão; temas sem a opção não mudam.
+
+### Corrigido
+
+- A contagem da Coming Soon arredonda os segundos para cima e sincroniza ao voltar para a aba, sem pular nem atrasar o último segundo.
+
 ## [2.11.0] - 2026-12-20
 
 ### Adicionado

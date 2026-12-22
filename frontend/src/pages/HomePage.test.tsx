@@ -109,6 +109,44 @@ it('no tema saga a home clássica fica só com o fundo, sem o guardião flutuant
   expect(document.querySelector('.trailer-section')?.getAttribute('style')).not.toContain('cinematic-elf')
 })
 
+const HOME_PLACEMENT = { comingSoon: { style: 'classic', placement: 'home' } }
+
+it.each([true, false])('com placement home, a faixa fica entre o slogan e as ações conforme o Coming Soon (%s)', async (active) => {
+  const { useTheme } = await import('../theme/ThemeProvider')
+  vi.mocked(useTheme).mockReturnValue({ id: 'qualquer', presentation: null, pages: HOME_PLACEMENT } as never)
+  vi.mocked(serverApi.info).mockResolvedValue({
+    name: 'Saga Club', site_name_customized: true,
+    coming_soon: active, coming_soon_at: '2099-03-06T21:00:00Z',
+  } as never)
+  mount()
+  await screen.findByRole('heading', { name: 'Saga Club' })
+  const description = document.querySelector('.hero-description')
+  const actions = document.querySelector('.h-link')
+  if (active) {
+    const strip = screen.getByRole('timer').closest('.home-opening')
+    expect(description?.nextElementSibling).toBe(strip)
+    expect(strip?.nextElementSibling).toBe(actions)
+  } else {
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(description?.nextElementSibling).toBe(actions)
+  }
+})
+
+it.each([
+  ['sem pages', { id: 'saga', presentation: null }],
+  ['placement page', { id: 'saga', presentation: null, pages: { comingSoon: { style: 'classic', placement: 'page' } } }],
+])('sem placement home a home não mostra a contagem (%s)', async (_label, theme) => {
+  const { useTheme } = await import('../theme/ThemeProvider')
+  vi.mocked(useTheme).mockReturnValue(theme as never)
+  vi.mocked(serverApi.info).mockResolvedValue({
+    name: 'Saga Club', site_name_customized: true,
+    coming_soon: true, coming_soon_at: '2099-03-06T21:00:00Z',
+  } as never)
+  mount()
+  await screen.findByRole('heading', { name: 'Saga Club' })
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+})
+
 it('aplica cenários próprios às demais alas da página inicial', async () => {
   mount()
   await screen.findByRole('heading', { name: /Guias, crônica e o que move Aden/i })

@@ -362,6 +362,7 @@ def _validate_presentation(value, assets: dict) -> None:
 INFO_STYLES = ("classic", "guide")
 INFO_GUIDE_ICONS = ("compass", "sparkles", "swords", "trophy", "coins", "shield", "book", "crown")
 COMING_SOON_STYLES = ("classic", "memories")
+COMING_SOON_PLACEMENTS = ("page", "home")
 ITEM_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,47}$")
 FOCUS_RE = re.compile(r"^\d{1,3}% \d{1,3}%$")
 TIME_ZONE_RE = re.compile(r"^[A-Za-z]+(?:/[A-Za-z0-9_+-]+){0,2}$")
@@ -428,15 +429,21 @@ def _validate_info_style(value, assets: dict) -> None:
 
 
 def _validate_coming_soon_style(value, assets: dict) -> None:
-    """Estilo opcional da Coming Soon; `memories` exige a lista de cenas da galeria."""
+    """Estilo opcional da Coming Soon; `memories` exige a lista de cenas da galeria.
 
-    coming_soon = _object(value, "pages.comingSoon", {"style"}, {"scenes", "timeZone", "background", "music", "autoplay"})
+    `placement: home` troca a página de Coming Soon em `/` pela home com a contagem
+    da abertura (home clássica); omitido ou `page` mantém a página dedicada.
+    """
+
+    coming_soon = _object(value, "pages.comingSoon", {"style"}, {"scenes", "timeZone", "background", "music", "autoplay", "placement"})
     if coming_soon["style"] not in COMING_SOON_STYLES:
         raise ValidationDomainError("pages.comingSoon.style precisa ser classic ou memories.")
     if "timeZone" in coming_soon:
         zone = _text(coming_soon["timeZone"], "pages.comingSoon.timeZone", limit=64)
         if not TIME_ZONE_RE.fullmatch(zone):
             raise ValidationDomainError("pages.comingSoon.timeZone precisa ser um fuso IANA.")
+    if "placement" in coming_soon and coming_soon["placement"] not in COMING_SOON_PLACEMENTS:
+        raise ValidationDomainError("pages.comingSoon.placement precisa ser page ou home.")
     if "autoplay" in coming_soon and coming_soon["autoplay"] not in ("respect-motion", "always"):
         raise ValidationDomainError("pages.comingSoon.autoplay precisa ser respect-motion ou always.")
     if "background" in coming_soon:

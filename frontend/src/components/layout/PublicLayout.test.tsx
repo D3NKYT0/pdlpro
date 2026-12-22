@@ -6,9 +6,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { serverApi } from '../../services/api'
 import { PublicLayout } from './PublicLayout'
+import { useTheme } from '../../theme/ThemeProvider'
 
 vi.mock('../../theme/useDefaultTheme', () => ({ useDefaultTheme: () => undefined }))
-vi.mock('../../theme/ThemeProvider', () => ({ useTheme: () => ({ presentation: null }) }))
+vi.mock('../../theme/ThemeProvider', () => ({ useTheme: vi.fn() }))
 vi.mock('../../services/domain/server.service', () => ({ serverApi: { info: vi.fn(), status: vi.fn() } }))
 vi.mock('./SiteNav', () => ({ SiteNav: () => <nav>Site nav</nav> }))
 vi.mock('./SiteFooter', () => ({ SiteFooter: () => <footer>Site footer</footer> }))
@@ -30,6 +31,7 @@ function mount(path = '/') {
 }
 
 beforeEach(() => {
+  vi.mocked(useTheme).mockReturnValue({ id: 'default', presentation: null } as ReturnType<typeof useTheme>)
   vi.mocked(serverApi.info).mockResolvedValue({
     name: 'Imperium',
     description: 'Reino',
@@ -68,6 +70,25 @@ it('mantém a landing acessível em /home durante o Coming Soon', async () => {
   expect(await screen.findByRole('heading', { name: 'Landing' })).toBeVisible()
   expect(screen.getByText('Site nav')).toBeVisible()
   expect(screen.queryByLabelText('Contagem regressiva do lançamento')).not.toBeInTheDocument()
+})
+
+const HOME_PLACEMENT = { comingSoon: { style: 'classic', placement: 'home' } }
+
+it.each([['/', 'Home normal'], ['/home', 'Landing']])('com placement home abre a home em %s durante a pré-abertura', async (path, heading) => {
+  vi.mocked(useTheme).mockReturnValue({ id: 'qualquer', presentation: null, pages: HOME_PLACEMENT } as ReturnType<typeof useTheme>)
+  mount(path)
+  expect(await screen.findByRole('heading', { name: heading })).toBeVisible()
+  expect(screen.getByText('Site nav')).toBeVisible()
+})
+
+it.each([
+  ['sem a opção', { id: 'saga', presentation: null }],
+  ['placement page', { id: 'saga', presentation: null, pages: { comingSoon: { style: 'classic', placement: 'page' } } }],
+  ['template de catálogo', { id: 'saga', selected_template: 'vesperlyn', pages: HOME_PLACEMENT }],
+])('mantém a tela de abertura em / (%s)', async (_label, theme) => {
+  vi.mocked(useTheme).mockReturnValue(theme as ReturnType<typeof useTheme>)
+  mount('/')
+  expect(await screen.findByRole('heading', { name: 'Lançamento Imperium' })).toBeVisible()
 })
 
 it('redireciona /home para a home quando o Coming Soon está desligado', async () => {
