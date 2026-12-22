@@ -1,0 +1,50 @@
+/* Chrome do site clássico declarado em `pages.site` (aviso e redes do rodapé); cores pelos tokens do pacote. */
+.site-notice {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 48px;
+  color: var(--theme-text, #f5ecd8);
+  background: color-mix(in srgb, var(--theme-accent, #c5a161) 22%, var(--theme-bg-deep, #0c0f11));
+  border-bottom: 1px solid color-mix(in srgb, var(--theme-accent, #c5a161) 45%, transparent);
+  font-size: .92rem;
+  text-align: center;
+}
+.site-notice p { margin: 0; }
+.site-notice a { color: var(--theme-accent-bright, #ead29d); text-decoration: underline; text-underline-offset: 3px; }
+.site-notice__close {
+  position: absolute;
+  inset-inline-end: 12px;
+  display: inline-flex;
+  padding: 6px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.site-notice__close:focus-visible { outline: 2px solid var(--theme-accent-bright, #ead29d); outline-offset: 2px; }
+.site-footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 6px;
+}
+.site-footer-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--theme-text, #f5ecd8);
+  border: 1px solid color-mix(in srgb, var(--theme-accent, #c5a161) 45%, transparent);
+  border-radius: 50%;
+  transition: color .2s, border-color .2s;
+}
+.site-footer-social:hover, .site-footer-social:focus-visible {
+  color: var(--theme-accent-bright, #ead29d);
+  border-color: var(--theme-accent-bright, #ead29d);
+}
+.site-footer-social svg { width: 18px; height: 18px; }

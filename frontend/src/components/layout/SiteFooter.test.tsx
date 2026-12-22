@@ -9,6 +9,11 @@ import { SiteFooter } from './SiteFooter'
 const session = vi.hoisted(() => ({ user: null as { username: string } | null }))
 const launch = vi.hoisted(() => ({ comingSoon: false }))
 
+const themeState = vi.hoisted(() => ({ pages: null as Record<string, unknown> | null }))
+vi.mock('../../theme/ThemeProvider', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../theme/ThemeProvider')>()
+  return { ...actual, useTheme: () => ({ ...actual.useTheme(), pages: themeState.pages }) }
+})
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: session.user }) }))
 vi.mock('../../services/domain/programs.service', () => ({
   programsApi: { resources: vi.fn(async () => []) },
@@ -22,6 +27,7 @@ afterEach(() => {
   vi.unstubAllEnvs()
   session.user = null
   launch.comingSoon = false
+  themeState.pages = null
 })
 
 function mount(
@@ -123,4 +129,18 @@ it('oculta links de conteúdo pausados no rodapé', () => {
   expect(screen.queryByRole('link', { name: 'Download' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Lojas' })).not.toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Rankings' })).toBeVisible()
+})
+
+it('mostra as redes do painel no rodapé só quando o tema pede', () => {
+  const socials = { discord_url: 'https://discord.gg/pdl', youtube_url: 'https://youtube.com/@pdl', instagram_url: '' }
+  mount([], socials)
+  expect(screen.queryByRole('navigation', { name: 'Redes sociais' })).not.toBeInTheDocument()
+  cleanup()
+
+  themeState.pages = { site: { footer: { socials: true } } }
+  mount([], socials)
+  const nav = screen.getByRole('navigation', { name: 'Redes sociais' })
+  const links = [...nav.querySelectorAll('a')].map((link) => link.getAttribute('href'))
+  expect(links).toEqual(['https://youtube.com/@pdl', 'https://discord.gg/pdl'])
+  expect(nav.querySelector('a')).toHaveAttribute('target', '_blank')
 })

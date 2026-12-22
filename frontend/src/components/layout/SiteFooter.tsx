@@ -8,6 +8,10 @@ import { programsApi, serverApi } from '../../services/api'
 import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 import { PdlSymbol } from '../PdlSymbol'
 import { useResourceControls } from '../../contexts/ResourceControlsContext'
+import { siteChrome } from '../../lib/pageStyles'
+import { useTheme } from '../../theme/ThemeProvider'
+import { launchSocialLinks } from '../comingSoon/launch'
+import './site-chrome.css'
 
 export function SiteFooter() {
   const enabled = useResourceControls()
@@ -22,6 +26,7 @@ export function SiteFooter() {
   })
   const info = useQuery({ queryKey: ['server-info'], queryFn: serverApi.info })
   const brand = resolveSiteBrand(info.data)
+  const socials = siteChrome(useTheme()).footerSocials && info.data ? launchSocialLinks(info.data, t) : []
   const visible = (resource?: string) =>
     !resource || !resources.data?.some((r) => r.code === resource && !r.enabled)
   const downloadsEnabled = visible('downloads')
@@ -65,6 +70,15 @@ export function SiteFooter() {
             </span>
           </Link>
           <p>{t('footer.tagline')}</p>
+          {socials.length ? (
+            <div className="site-footer-socials" role="navigation" aria-label={t('footer.socials')}>
+              {socials.map(({ id, href, label, Icon }) => (
+                <a key={id} className="site-footer-social" href={href} target="_blank" rel="noreferrer" aria-label={label} title={label}>
+                  <Icon />
+                </a>
+              ))}
+            </div>
+          ) : null}
           <div className="site-footer-actions">
             {downloadsEnabled ? (
               <Link className="site-footer-download" to="/downloads">

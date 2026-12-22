@@ -174,6 +174,23 @@ def test_coming_soon_actions_precision_and_open_banner_are_published(api, admin,
     assert api.get("/api/v1/public/theme/").data["pages"]["comingSoon"] == coming_soon
 
 
+SITE = {
+    "nav": {"hide": ["stores", "roadmap"], "extra": [{"id": "vote", "to": "/vote"}, {"id": "forum", "to": "https://forum.example/"}]},
+    "notice": {"id": "launch", "to": "/news/abertura", "until": "2027-03-06T21:00:00Z"},
+    "footer": {"socials": True},
+}
+
+
+@pytest.mark.django_db
+def test_site_chrome_options_are_published_to_the_public_theme(api, admin, tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    installed = _install(api, admin, _with(site=SITE))
+    assert installed.status_code == 201, installed.data
+    api.post(f"/api/v1/staff/themes/{installed.data['package_id']}/activate/", {}, format="json")
+    api.force_authenticate(None)
+    assert api.get("/api/v1/public/theme/").data["pages"]["site"] == SITE
+
+
 def _guide(**changes):
     value = copy.deepcopy(GUIDE)
     value.update(changes)
@@ -247,6 +264,17 @@ def _memories(**changes):
         {"comingSoon": {"style": "classic", "openBannerHours": -1}},
         {"comingSoon": {"style": "classic", "openBannerHours": "24"}},
         {"comingSoon": {"style": "classic", "openBannerHours": True}},
+        {"site": {"nav": {"hide": ["home"]}}},
+        {"site": {"nav": {"hide": ["wiki", "wiki"]}}},
+        {"site": {"nav": {"extra": [{"id": f"l{n}", "to": "/x"} for n in range(5)]}}},
+        {"site": {"nav": {"extra": [{"id": "shop", "to": "javascript:void(0)"}]}}},
+        {"site": {"notice": {"to": "/news"}}},
+        {"site": {"notice": {"id": "Aviso!"}}},
+        {"site": {"notice": {"id": "launch", "until": "amanhã"}}},
+        {"site": {"notice": {"id": "launch", "until": "2027-03-06T21:00:00"}}},
+        {"site": {"notice": {"id": "launch", "to": "ftp://x"}}},
+        {"site": {"footer": {"socials": "yes"}}},
+        {"site": {"header": {}}},
         {"unknown": {"style": "guide"}},
     ],
 )

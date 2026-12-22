@@ -1,5 +1,5 @@
 import type {
-  ApiTheme, ThemeClassicHomeFeature, ThemeClassicHomeLink, ThemeClassicHomeSection, ThemeClassicRankingTab,
+  ApiTheme, ThemeClassicHomeFeature, ThemeSiteNavItem, ThemeClassicHomeLink, ThemeClassicHomeSection, ThemeClassicRankingTab,
   ThemeInfoGuideCategory, ThemeMemoryScene,
 } from '../services/api'
 
@@ -112,6 +112,26 @@ export function comingSoonOptions(theme: Pick<ApiTheme, 'pages'> | null | undefi
     actions,
     precision: PRECISIONS.find((value) => value === comingSoon?.precision) ?? 'secs',
     openBannerHours: Number.isFinite(hours) ? Math.min(72, Math.max(0, Math.floor(hours))) : 0,
+  }
+}
+
+export type SiteChrome = {
+  hiddenNav: ReadonlySet<ThemeSiteNavItem>
+  extraNav: ThemeClassicHomeLink[]
+  notice: { id: string; to: string | null; until: number | null } | null
+  footerSocials: boolean
+}
+
+/** Menu, aviso e rodapé do site público clássico declarados em `pages.site`. */
+export function siteChrome(theme: Pick<ApiTheme, 'pages'> | null | undefined): SiteChrome {
+  const site = theme?.pages?.site
+  const notice = site?.notice
+  const until = notice?.until ? Date.parse(notice.until) : NaN
+  return {
+    hiddenNav: new Set(Array.isArray(site?.nav?.hide) ? site.nav.hide : []),
+    extraNav: (Array.isArray(site?.nav?.extra) ? site.nav.extra : []).filter((item) => item.id && item.to).slice(0, 4),
+    notice: notice?.id ? { id: notice.id, to: notice.to || null, until: Number.isFinite(until) ? until : null } : null,
+    footerSocials: site?.footer?.socials === true,
   }
 }
 

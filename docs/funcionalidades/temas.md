@@ -384,6 +384,10 @@ configuração do servidor (admin + `metadados.json`) e entram por interpolaçã
 | `pages.home.features[]` | 1–3 itens `{ id, to, asset }` | Cards de destaque no lugar dos três padrão. Textos em `public.homeClassic.features.<id>.title` e `.blurb` |
 | `pages.home.sections` | lista sem repetir de `features`, `wiki`, `clans`, `rankings`, `trailer`, `community` | Ordem das seções abaixo do topo; as que ficam fora da lista somem. Sem `features`, a seta do topo some |
 | `pages.home.rankingTabs` | lista sem repetir de `pvp`, `pk`, `adena`, `clans`, `level`, `olympiad` | Atalhos do ranking mostrados na home, na ordem |
+| `pages.site.nav.hide` | lista sem repetir de `info`, `rankings`, `stores`, `wiki`, `news`, `roadmap`, `faq` | Esconde esses itens do menu do site clássico (Início fica sempre). Os recursos desligados no painel continuam escondidos |
+| `pages.site.nav.extra[]` | 0–4 itens `{ id, to }` | Links no fim do menu; texto em `public.siteNav.<id>`; `https://` abre em nova aba |
+| `pages.site.notice` | `{ id, to?, until? }` | Faixa de aviso no topo do conteúdo, com texto em `public.siteNotice.<id>`. `to` vira link; `until` (ISO com fuso, ex. `2027-03-06T21:00:00Z`) faz a faixa sumir sozinha. O visitante pode fechar; o navegador lembra pelo `id`, então troque o `id` para um aviso novo |
+| `pages.site.footer.socials` | `true` \| `false` (padrão) | Mostra no rodapé os ícones das redes cadastradas no painel (WhatsApp, Facebook, Instagram, YouTube, Discord) |
 
 ```json
 {

@@ -35,7 +35,8 @@
     "cookies": "Cookies",
     "lgpd": "LGPD",
     "legalHistory": "Legal history",
-    "rights": "© {{year}} {{name}}. All rights reserved."
+    "rights": "© {{year}} {{name}}. All rights reserved.",
+    "socials": "Social media"
   },
   "faq": {
     "kicker": "Help",
@@ -678,5 +679,9 @@
     "playLabel": "Start the automatic image rotation",
     "scrollToInfo": "Server information",
     "scrollToInfoLabel": "Scroll down to the server information"
+  },
+  "siteNotice": {
+    "label": "Server notice",
+    "dismiss": "Dismiss notice"
   }
 }

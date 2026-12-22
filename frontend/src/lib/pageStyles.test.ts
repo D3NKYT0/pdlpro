@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ApiTheme } from '../services/api'
-import { classicHomeStyle, comingSoonMemoriesStyle, comingSoonOptions, comingSoonMusic, guideRates, infoGuideStyle, isExternalThemeLink, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
+import { classicHomeStyle, comingSoonMemoriesStyle, comingSoonOptions, siteChrome, comingSoonMusic, guideRates, infoGuideStyle, isExternalThemeLink, launchCountdownOnHome, resolveInfoGuideHash } from './pageStyles'
 
 const categories = [
   { id: 'general', icon: 'compass' as const, items: ['fairPlay'], aliases: ['geral'] },
@@ -141,5 +141,24 @@ describe('comingSoonOptions', () => {
     expect(comingSoonOptions({ pages: { comingSoon: { style: 'classic', precision: 'mins', openBannerHours: 5,
       actions: [1, 2, 3, 4].map((n) => ({ id: `a${n}`, to: '/x' })) } } } as never))
       .toMatchObject({ precision: 'mins', openBannerHours: 5, actions: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] })
+  })
+})
+
+describe('siteChrome', () => {
+  it('padrão: menu completo, sem aviso e sem redes no rodapé', () => {
+    const chrome = siteChrome(null)
+    expect([...chrome.hiddenNav]).toEqual([])
+    expect(chrome).toMatchObject({ extraNav: [], notice: null, footerSocials: false })
+  })
+  it('lê pages.site e limita os links extras', () => {
+    const chrome = siteChrome({ pages: { site: {
+      nav: { hide: ['faq'], extra: [1, 2, 3, 4, 5].map((n) => ({ id: `l${n}`, to: '/x' })) },
+      notice: { id: 'launch', until: '2027-03-06T21:00:00Z' },
+      footer: { socials: true },
+    } } } as never)
+    expect(chrome.hiddenNav.has('faq')).toBe(true)
+    expect(chrome.extraNav).toHaveLength(4)
+    expect(chrome.notice).toEqual({ id: 'launch', to: null, until: Date.parse('2027-03-06T21:00:00Z') })
+    expect(chrome.footerSocials).toBe(true)
   })
 })

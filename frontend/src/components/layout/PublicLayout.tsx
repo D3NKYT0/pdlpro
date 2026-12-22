@@ -11,7 +11,8 @@ import { useTheme } from '../../theme/ThemeProvider'
 import { serverApi } from '../../services/api'
 import { ComingSoonPage } from '../../pages/ComingSoonPage'
 import { BannerModal } from '../public/BannerModal'
-import { launchCountdownOnHome } from '../../lib/pageStyles'
+import { launchCountdownOnHome, siteChrome } from '../../lib/pageStyles'
+import { SiteNotice } from './SiteNotice'
 
 export function PublicLayout() {
   useDefaultTheme()
@@ -43,6 +44,7 @@ export function PublicLayout() {
       <SiteNav />
 
       <div className="main-content">
+        <SiteNotice notice={siteChrome(theme).notice} />
         <Outlet />
       </div>
 

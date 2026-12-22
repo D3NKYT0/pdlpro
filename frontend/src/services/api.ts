@@ -85,6 +85,8 @@ export type {
   ThemeClassicHomeFeature,
   ThemeClassicHomeSection,
   ThemeClassicRankingTab,
+  ThemeSitePresentation,
+  ThemeSiteNavItem,
 } from './domain/theme.service'
 export type {
   ApiPanelSettings,
