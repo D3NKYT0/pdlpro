@@ -380,7 +380,7 @@ export function CharacterPage() {
           </Card>
 
           <div className="grid cols-2 character-services">
-            {resourceOn('accounts-nickname') ? (
+            {resourceOn('accounts-nickname') && (!prices.data || serviceAvailable(prices.data, 'CHANGE_NICKNAME')) ? (
               <Card>
                 <div className="account-form-title">
                   <Pencil aria-hidden="true" />
@@ -408,7 +408,7 @@ export function CharacterPage() {
               </Card>
             ) : null}
 
-            {resourceOn('accounts-sex') ? (
+            {resourceOn('accounts-sex') && (!prices.data || serviceAvailable(prices.data, 'CHANGE_SEX')) ? (
               <Card>
                 <div className="account-form-title">
                   <VenusAndMars aria-hidden="true" />

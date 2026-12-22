@@ -363,3 +363,34 @@ it('o casco do catálogo lê a navegação do presentation e o rodapé legal', a
   expect(screen.getByRole('link', { name: 'Termos de Serviço' })).toBeVisible()
   await waitFor(() => expect(document.querySelector('[data-theme-template="ironspine"]')).not.toBeNull())
 })
+
+function secondTimers(spy: { mock: { calls: unknown[][] } }) {
+  return spy.mock.calls.filter((call) => call[1] === 1000).length
+}
+
+it('temas sem relógio não mantêm temporizador de 1 segundo na home', () => {
+  const interval = vi.spyOn(window, 'setInterval')
+  const others = THEME_CATALOG_IDS.filter((id) => id !== 'warhorn')
+  for (const id of others) {
+    renderHome(id)
+    cleanup()
+  }
+  expect(secondTimers(interval)).toBe(0)
+  interval.mockRestore()
+})
+
+it('o relógio do Warhorn atualiza sozinho a cada segundo', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+  try {
+    vi.setSystemTime(new Date('2027-01-02T23:59:50Z'))
+    const interval = vi.spyOn(window, 'setInterval')
+    renderHome('warhorn')
+    const seconds = () => document.querySelector('.tpl-countdown__item:last-child strong')?.textContent
+    expect(seconds()).toBe('10')
+    expect(secondTimers(interval)).toBe(1)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(seconds()).toBe('07')
+  } finally {
+    vi.useRealTimers()
+  }
+})

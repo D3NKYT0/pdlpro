@@ -22,6 +22,7 @@ from apps.payment.application.use_cases import (
     ApplyGatewayPaymentUseCase,
     reversal_from_result,
 )
+from apps.payment.domain.entities import payment_method_from_raw
 from apps.payment.domain.gateways import IPaymentGatewayRegistry
 from apps.payment.domain.repositories import (
     IPaymentOrderRepository,
@@ -182,6 +183,7 @@ class HandleMercadoPagoWebhookUseCase(UseCase[HandleMercadoPagoWebhookInput, Non
                         external_id=result.external_id,
                         order_id=order_id,
                         approved=True,
+                        payment_method=payment_method_from_raw(result.raw),
                     )
                 )
 

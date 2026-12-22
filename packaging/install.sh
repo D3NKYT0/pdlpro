@@ -23,8 +23,8 @@ Opções:
   --version X.Y.Z     Versão (padrão: latest da GitHub Release)
   --dir DIRETORIO     Destino (padrão: /opt/pdlpro ou ~/pdlpro)
   --domain DOMINIO    Domínio público HTTPS (obrigatório com --yes)
-  --bind-address IP   IP do proxy interno (padrão: 0.0.0.0)
-  --port PORTA        Porta HTTP interna (padrão: 8080)
+  --bind-address IP   IP do proxy interno (padrão: o valor atual do .env ou 0.0.0.0)
+  --port PORTA        Porta HTTP interna (padrão: o valor atual do .env ou 8080)
   --no-start          Só baixa, extrai e configura o .env
   --install-docker    Instala Docker Engine + Compose v2 automaticamente
                       (usa get.docker.com; exige apt, dnf ou yum e root/sudo)
@@ -43,8 +43,9 @@ EOF
 version="latest"
 install_dir=""
 domain=""
-bind_address="0.0.0.0"
-http_port="8080"
+# Vazios: o configurador mantém APP_BIND_ADDRESS/APP_HTTP_PORT do .env (0.0.0.0:8080 na 1ª vez).
+bind_address=""
+http_port=""
 assume_yes=0
 no_start=0
 install_docker=0
@@ -238,6 +239,9 @@ require_domain() {
 
 resolved_version="$(resolve_version "$version")"
 [[ -n "$install_dir" ]] || install_dir="$(default_install_dir)"
+# Caminho absoluto antes de qualquer `cd`: com `--dir ./painel`, o prefixo relativo
+# deixaria de valer dentro da própria pasta.
+[[ "$install_dir" == /* ]] || install_dir="${PWD%/}/${install_dir#./}"
 bundle_filename="pdl-pro-${resolved_version}.zip"
 tag="v${resolved_version}"
 bundle_url="${PDL_RELEASE_BUNDLE:-https://github.com/${DEFAULT_REPO}/releases/download/${tag}/${bundle_filename}}"
@@ -372,10 +376,10 @@ info "Configurando produção em ${install_dir}..."
   fi
   # shellcheck source=/dev/null
   source "${install_dir}/scripts/lib/common.sh"
-  bash "${install_dir}/scripts/configure-production.sh" --yes \
-    --domain "$domain" \
-    --bind-address "$bind_address" \
-    --port "$http_port"
+  configure_args=(--yes --domain "$domain")
+  [[ -n "$bind_address" ]] && configure_args+=(--bind-address "$bind_address")
+  [[ -n "$http_port" ]] && configure_args+=(--port "$http_port")
+  bash "${install_dir}/scripts/configure-production.sh" "${configure_args[@]}"
   apply_published_release_images "$resolved_version"
 )
 
@@ -391,4 +395,5 @@ if [[ "${PDL_SKIP_DOCKER:-0}" == "1" ]]; then
 fi
 
 bash "${install_dir}/setup.sh" install --production
-success "PDL PRO ${resolved_version} em execução. Próximo passo: proxy HTTPS → http://${bind_address}:${http_port}"
+proxy_target="$(awk -F= '$1 == "APP_BIND_ADDRESS" { a = $2 } $1 == "APP_HTTP_PORT" { p = $2 } END { print a ":" p }' "${install_dir}/.env" | tr -d '\r')"
+success "PDL PRO ${resolved_version} em execução. Próximo passo: proxy HTTPS → http://${proxy_target}"

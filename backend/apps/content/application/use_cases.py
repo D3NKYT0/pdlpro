@@ -365,7 +365,7 @@ class SearchWikiUseCase(UseCase[SearchWikiInput, list[WikiPageDTO]]):
         language = resolve_language(data.language)
         return [
             ListWikiPagesUseCase._dump(item, language, include_body=False)
-            for item in self._catalog.search_published_wiki(query)
+            for item in self._catalog.search_published_wiki(query, language=language)
         ]
 
 

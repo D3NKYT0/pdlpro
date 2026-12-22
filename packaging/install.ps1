@@ -4,8 +4,8 @@ param(
     [string]$Version = 'latest',
     [string]$InstallDir = '',
     [string]$Domain = '',
-    [string]$BindAddress = '0.0.0.0',
-    [int]$Port = 8080,
+    [string]$BindAddress = '',
+    [string]$Port = '',
     [switch]$Yes,
     [switch]$NoStart,
     [switch]$Help
@@ -27,8 +27,8 @@ Opcoes:
   -Version X.Y.Z      Versao (padrao: latest da GitHub Release)
   -InstallDir PASTA   Destino (padrao: %LOCALAPPDATA%\PDL\PRO)
   -Domain DOMINIO     Dominio publico HTTPS (obrigatorio com -Yes)
-  -BindAddress IP     IP do proxy interno (padrao: 0.0.0.0)
-  -Port PORTA         Porta HTTP interna (padrao: 8080)
+  -BindAddress IP     IP do proxy interno (padrao: o valor atual do .env ou 0.0.0.0)
+  -Port PORTA         Porta HTTP interna (padrao: o valor atual do .env ou 8080)
   -NoStart            So baixa, extrai e configura o .env
   -Yes                Nao pergunta confirmacao
   -Help               Ajuda
@@ -188,6 +188,8 @@ function Test-Domain {
 
 $resolved = Resolve-PublishedVersion $Version
 if (-not $InstallDir) { $InstallDir = Get-DefaultInstallDir }
+# Caminho absoluto: um destino relativo deixa de valer depois de trocar de pasta.
+$InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 $bundleName = "pdl-pro-$resolved.zip"
 $tag = "v$resolved"
 $bundleUrl = if ($env:PDL_RELEASE_BUNDLE) {
@@ -250,12 +252,16 @@ try {
                 $dirUnix = '/' + $Matches[1].ToLowerInvariant() + '/' + $Matches[2]
             }
             $defer = if ($NoStart) { '' } else { 'PDL_DEFER_SERVICE_RECREATE=1 ' }
-            & $bash -lc "cd '$dirUnix' && ${defer}./setup.sh configure-production --yes --domain '$Domain' --bind-address '$BindAddress' --port '$Port'"
+            # Rede so e repassada quando informada: sem as opcoes o .env atual e mantido.
+            $network = ''
+            if ($BindAddress) { $network += " --bind-address '$BindAddress'" }
+            if ($Port) { $network += " --port '$Port'" }
+            & $bash -lc "cd '$dirUnix' && ${defer}./setup.sh configure-production --yes --domain '$Domain'$network"
             if ($LASTEXITCODE -ne 0) { throw 'configure-production falhou' }
         }
         else {
             $configure = Join-Path $InstallDir 'scripts\configure-production.ps1'
-            & $configure -Domain $Domain -BindAddress $BindAddress -Port "$Port" -Yes
+            & $configure -Domain $Domain -BindAddress $BindAddress -Port $Port -Yes
         }
         Set-PublishedImages $InstallDir $resolved
     }
@@ -285,16 +291,31 @@ try {
     else {
         Push-Location $InstallDir
         try {
-            docker compose --project-directory $InstallDir --env-file (Join-Path $InstallDir '.env') -f (Join-Path $InstallDir 'docker-compose.prod.yml') pull
+            # Overlays registrados em PDL_COMPOSE_OVERLAYS (ex.: Ollama) entram em todo comando,
+            # senao --remove-orphans removeria os servicos deles.
+            $composeFiles = @('-f', (Join-Path $InstallDir 'docker-compose.prod.yml'))
+            $overlayLine = Get-Content -LiteralPath (Join-Path $InstallDir '.env') | Where-Object { $_ -like 'PDL_COMPOSE_OVERLAYS=*' } | Select-Object -First 1
+            if ($overlayLine) {
+                foreach ($overlay in (($overlayLine -replace '^PDL_COMPOSE_OVERLAYS=', '') -split '[,\s]+' | Where-Object { $_ })) {
+                    if ($overlay -notmatch '^[A-Za-z0-9._-]+\.ya?ml$' -or $overlay.StartsWith('.')) { throw "PDL_COMPOSE_OVERLAYS invalido: $overlay" }
+                    $overlayPath = Join-Path $InstallDir $overlay
+                    if (-not (Test-Path -LiteralPath $overlayPath)) { throw "overlay Compose nao encontrado: $overlay" }
+                    $composeFiles += @('-f', $overlayPath)
+                }
+            }
+            docker compose --project-directory $InstallDir --env-file (Join-Path $InstallDir '.env') @composeFiles pull
             if ($LASTEXITCODE -ne 0) { throw 'docker compose pull falhou' }
-            docker compose --project-directory $InstallDir --env-file (Join-Path $InstallDir '.env') -f (Join-Path $InstallDir 'docker-compose.prod.yml') up -d --remove-orphans
+            docker compose --project-directory $InstallDir --env-file (Join-Path $InstallDir '.env') @composeFiles up -d --remove-orphans
             if ($LASTEXITCODE -ne 0) { throw 'docker compose up falhou' }
         }
         finally {
             Pop-Location
         }
     }
-    Write-Host "[OK] PDL PRO $resolved em execucao. Proximo passo: proxy HTTPS -> http://${BindAddress}:${Port}"
+    $envLines = Get-Content -LiteralPath (Join-Path $InstallDir '.env')
+    $proxyBind = (($envLines | Where-Object { $_ -like 'APP_BIND_ADDRESS=*' } | Select-Object -First 1) -replace '^APP_BIND_ADDRESS=', '')
+    $proxyPort = (($envLines | Where-Object { $_ -like 'APP_HTTP_PORT=*' } | Select-Object -First 1) -replace '^APP_HTTP_PORT=', '')
+    Write-Host "[OK] PDL PRO $resolved em execucao. Proximo passo: proxy HTTPS -> http://${proxyBind}:${proxyPort}"
 }
 finally {
     Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue

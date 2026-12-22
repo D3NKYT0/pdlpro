@@ -4,6 +4,7 @@ import { CoordinateInput } from '../../components/character/CoordinateInput'
 import { Toggle } from '../../components/ui/Toggle'
 import { Card } from '../../components/ui/Card'
 import { apiErrorMessage } from '../../lib/errors'
+import { changedFields } from '../../lib/changedFields'
 import { ErrorNotice, LoadingState } from '../../components/ui/Feedback'
 import { Field } from '../../components/ui/Field'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -13,11 +14,6 @@ import { FileText, Gauge, Globe, ServerCog, Sparkles } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { lineageApi, staffApi, type ApiPanelSettings } from '../../services/api'
 import { AdminHeader, AdminSaveBar } from './AdminChrome'
-
-function panelBase(data: ApiPanelSettings) {
-  const { id: _id, is_active: _active, ...rest } = data
-  return rest
-}
 
 export function AdminServerPage() {
   const { t } = useTranslation('admin')
@@ -49,6 +45,9 @@ export function AdminServerPage() {
   const [saving, setSaving] = useState(false)
   const [unstuckLocation, setUnstuckLocation] = useState<{ x: number; y: number; z: number } | null>(null)
   const [characterCreation, setCharacterCreation] = useState(defaultCharacterCreation)
+  // Valores do formulário como vieram do servidor: o envio leva só o que mudou.
+  const [loadedRevision, setLoadedRevision] = useState(0)
+  const baseline = useRef<Partial<ApiPanelSettings> | null>(null)
 
   useEffect(() => {
     const data = panel.data
@@ -74,7 +73,33 @@ export function AdminServerPage() {
     setSeoDescription(data.seo_description || '')
     setOgImage(data.og_image || '')
     setTrailerYoutubeId(data.trailer_youtube_id || '')
+    setLoadedRevision((value) => value + 1)
   }, [panel.data])
+
+  function formPayload(): Partial<ApiPanelSettings> {
+    return {
+      character_creation: characterCreation,
+      unstuck_location: unstuckLocation,
+      name,
+      slogan,
+      description,
+      chronicle,
+      rates: { xp, sp, adena, drop, spoil },
+      enchant: { safe, max: maxEnchant },
+      max_level: Number(maxLevel),
+      features: features.split('\n').map((line) => line.trim()).filter(Boolean),
+      notes: { pvp, start },
+      seo_title: seoTitle,
+      seo_description: seoDescription,
+      og_image: ogImage,
+      trailer_youtube_id: trailerYoutubeId,
+    }
+  }
+
+  useEffect(() => {
+    if (loadedRevision) baseline.current = formPayload()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- captura o formulário só quando o servidor responde
+  }, [loadedRevision])
 
   useEffect(() => {
     if (hash !== '#character-creation' || panel.isPending) return
@@ -89,24 +114,7 @@ export function AdminServerPage() {
     if (!panel.data || saving) return
     setSaving(true)
     try {
-      await staffApi.savePanel({
-        ...panelBase(panel.data),
-        character_creation: characterCreation,
-        unstuck_location: unstuckLocation,
-        name,
-        slogan,
-        description,
-        chronicle,
-        rates: { xp, sp, adena, drop, spoil },
-        enchant: { safe, max: maxEnchant },
-        max_level: Number(maxLevel),
-        features: features.split('\n').map((line) => line.trim()).filter(Boolean),
-        notes: { pvp, start },
-        seo_title: seoTitle,
-        seo_description: seoDescription,
-        og_image: ogImage,
-        trailer_youtube_id: trailerYoutubeId,
-      })
+      await staffApi.savePanel(changedFields(baseline.current, formPayload()))
       toast.success(t('server.saved'))
       await queryClient.invalidateQueries({ queryKey: ['staff-panel'] })
       await queryClient.invalidateQueries({ queryKey: ['server-info'] })

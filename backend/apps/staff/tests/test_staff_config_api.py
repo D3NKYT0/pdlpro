@@ -459,6 +459,32 @@ def test_admin_persists_unstuck_destination(api, staff, location):
 
 
 @pytest.mark.django_db
+def test_partial_unstuck_update_keeps_identity_fields(api, staff):
+    api.force_authenticate(user=staff)
+    identity = {"name": "Saga", "description": "Servidor de teste", "chronicle": "Interlude"}
+    assert api.put("/api/v1/staff/panel/", identity, format="json").status_code == 200
+
+    response = api.put("/api/v1/staff/panel/", {"unstuck_location": {"x": 1, "y": 2, "z": 3}}, format="json")
+
+    assert response.status_code == 200, response.data
+    panel = api.get("/api/v1/staff/panel/").data
+    assert {key: panel[key] for key in identity} == identity
+    assert panel["unstuck_location"] == {"x": 1, "y": 2, "z": 3}
+
+
+@pytest.mark.django_db
+def test_panel_update_changes_only_the_identity_field_sent(api, staff):
+    api.force_authenticate(user=staff)
+    assert api.put("/api/v1/staff/panel/", {"name": "Saga", "description": "Texto"}, format="json").status_code == 200
+
+    assert api.put("/api/v1/staff/panel/", {"description": "Outro texto"}, format="json").status_code == 200
+
+    panel = api.get("/api/v1/staff/panel/").data
+    assert panel["name"] == "Saga"
+    assert panel["description"] == "Outro texto"
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize("location", [{"x": "-", "y": 0, "z": 0}, {"x": 2147483648, "y": 0, "z": 0}, {"x": True, "y": 0, "z": 0}, {"x": 1.5, "y": 0, "z": 0}, {"x": 0}, []])
 def test_admin_rejects_invalid_unstuck_destination_without_overwrite(api, staff, location):
     api.force_authenticate(user=staff)

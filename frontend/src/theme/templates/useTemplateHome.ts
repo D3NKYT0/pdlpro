@@ -49,7 +49,6 @@ export function useTemplateHome(presentation: ThemePresentation, templateId: The
   const displayOn = useResourceControls()
   const visibleStats = stats ? { ...stats, items: stats.items.filter(item => serverStatVisible(item.kind, displayOn)) } : undefined
   const sections = visibleTemplateSections(presentation, templateId).filter(section => section !== 'stats' || Boolean(visibleStats?.items.length))
-  const countdown = useCountdown(hero.countdownAt)
   const [activeTab, setActiveTab] = useState(ranking.tabs[0]?.id ?? '')
   const selectedTab = useMemo(
     () => ranking.tabs.find((item) => item.id === activeTab) ?? ranking.tabs[0],
@@ -92,7 +91,6 @@ export function useTemplateHome(presentation: ThemePresentation, templateId: The
     stats: visibleStats,
     needsStatus: needsStats && (visibleStats?.items.some(item => item.kind === 'online' || item.kind === 'status') ?? false),
     pillars,
-    countdown,
     selectedTab,
     setActiveTab,
     status,

@@ -413,18 +413,17 @@ it('Coming Soon habilita restrição de login e salva controles de acesso', asyn
   await user.type(screen.getByLabelText(/Título do lançamento/), 'Abertura do reino')
   await user.type(screen.getByLabelText(/Data e hora do lançamento/), '2027-01-03T18:00')
   await user.click(screen.getByRole('button', { name: /Salvar/ }))
-  expect(staffApi.savePanel).toHaveBeenCalledWith(expect.objectContaining({
+  // Só os campos alterados vão ao servidor: os demais ficam com o valor salvo por outro admin.
+  expect(staffApi.savePanel).toHaveBeenCalledWith({
     coming_soon: true,
     staff_only_login: true,
-    allow_registration: true,
-    allow_l2_registration: true,
     coming_soon_show_info: true,
     coming_soon_show_champions: false,
     coming_soon_title: 'Abertura do reino',
     coming_soon_at: expect.stringMatching(/^2027-01-03T/),
     discord_url: 'https://discord.gg/theone',
     whatsapp_url: 'https://wa.me/5511999999999',
-  }))
+  })
   expect(screen.getByRole('link', { name: /Ver página de lançamento/ })).toHaveAttribute('href', '/')
 }, 15_000)
 
@@ -434,14 +433,31 @@ it('painel e servidor normaliza recursos sem misturar Coming Soon', async () => 
   expect(screen.queryByRole('checkbox', { name: /Ativar Coming Soon/ })).not.toBeInTheDocument()
   await user.type(screen.getByRole('textbox', { name: /Recursos/ }), ' PvP \n\n Eventos ')
   await user.click(screen.getByRole('button', { name: /Salvar/ }))
-  expect(staffApi.savePanel).toHaveBeenCalledWith(expect.objectContaining({
-    features: ['PvP', 'Eventos'],
-    name: 'PDL',
-    max_level: 80,
-  }))
-  expect(staffApi.savePanel).toHaveBeenCalledWith(expect.objectContaining({
-    coming_soon: false,
-  }))
+  // Envia só o que mudou: nome, nível e Coming Soon editados em outra tela não são regravados.
+  expect(staffApi.savePanel).toHaveBeenCalledWith({ features: ['PvP', 'Eventos'] })
+})
+
+it('salvamentos de telas diferentes não sobrescrevem campos uma da outra', async () => {
+  persistPanelSaves()
+  const server = mount(<AdminServerPage />)
+  await waitFor(() => expect(screen.getByLabelText('Nome')).toHaveValue('PDL'))
+  await server.clear(screen.getByLabelText('Nome'))
+  await server.type(screen.getByLabelText('Nome'), 'Saga')
+  await server.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(staffApi.savePanel).toHaveBeenCalledTimes(1))
+  expect(staffApi.savePanel).toHaveBeenLastCalledWith({ name: 'Saga' })
+  cleanup()
+
+  // Outro admin abriu Coming Soon com os dados antigos (nome PDL) e salva só o lançamento.
+  const comingSoon = mount(<AdminComingSoonPage />)
+  await waitFor(() => expect(screen.getByLabelText(/Título do lançamento/)).toHaveValue('Em breve'))
+  await comingSoon.click(screen.getByRole('checkbox', { name: /Ativar Coming Soon/ }))
+  await comingSoon.type(screen.getByLabelText(/Data e hora do lançamento/), '2027-01-03T18:00')
+  await comingSoon.click(screen.getByRole('button', { name: /Salvar/ }))
+  await waitFor(() => expect(staffApi.savePanel).toHaveBeenCalledTimes(2))
+  const payload = vi.mocked(staffApi.savePanel).mock.calls[1][0]
+  expect(payload).toEqual({ coming_soon: true, coming_soon_at: expect.stringMatching(/^2027-01-03T/) })
+  expect(payload).not.toHaveProperty('name')
 })
 
 it.each([false, true])('desvinculação exige confirmação, confirmada=%s', async confirm => {
@@ -571,7 +587,21 @@ it('bloqueia a configuração inicial durante carregamento e permite tentar nova
 })
 
 
+function persistPanelSaves() {
+  let stored: Record<string, unknown> | null = null
+  const original = vi.mocked(staffApi.panel).getMockImplementation()
+  vi.mocked(staffApi.panel).mockImplementation(async () => {
+    const base = (await original?.()) as unknown as Record<string, unknown>
+    return { ...base, ...(stored ?? {}) } as never
+  })
+  vi.mocked(staffApi.savePanel).mockImplementation(async (payload) => {
+    stored = { ...(stored ?? {}), ...payload }
+    return stored as never
+  })
+}
+
 it('salva destino de destravamento negativo e permite voltar ao padrão', async () => {
+  persistPanelSaves()
   const user = mount(<AdminServerPage />)
   const custom = await screen.findByRole('checkbox', { name: 'Usar local personalizado' })
   await user.click(custom)

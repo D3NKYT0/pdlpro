@@ -5,6 +5,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
+from django.contrib.auth import get_user_model
 from django.db.models import F, Max, Q
 from django.utils import timezone
 
@@ -22,6 +23,8 @@ from apps.payment.infrastructure.models import (
     PedidoPagamento,
     WebhookLog,
 )
+
+User = get_user_model()
 
 
 class DjangoWebhookLogRepository(IWebhookLogRepository):
@@ -192,6 +195,17 @@ class DjangoPaymentOrderRepository(IPaymentOrderRepository):
             row.gateway_data = gateway_data
             fields.append("gateway_data")
         return fields
+
+    def lock_owner(self, user_id: UUID) -> None:
+        User.objects.select_for_update().filter(id=user_id).first()
+
+    def has_confirmed_purchase(self, user_id: UUID, *, exclude_order_id: UUID | None = None) -> bool:
+        rows = PedidoPagamento.objects.filter(user__id=user_id, status=PedidoPagamento.Status.CONFIRMED).exclude(
+            method="mock"
+        )
+        if exclude_order_id is not None:
+            rows = rows.exclude(id=exclude_order_id)
+        return rows.exists()
 
     def mark_cancelled(self, order_id: UUID) -> PaymentOrderEntity:
         row = PedidoPagamento.objects.select_related("user").select_for_update(of=("self",)).get(id=order_id)

@@ -38,7 +38,45 @@ class DjangoPurchaseBonusPolicy(IPurchaseBonusPolicy):
             .order_by("order", "min_amount")
             .first()
         )
+        return self._compute(
+            amount,
+            rule,
+            CoinPurchasePromo.current(),
+            payment_method=payment_method,
+            is_first_purchase=is_first_purchase,
+        )
+
+    def preview_many(self, amounts: list[Decimal]) -> list[BonusPreview]:
+        """Mesmo cálculo de ``preview`` para vários valores, lendo faixas e campanha uma vez.
+
+        Usado na vitrine de pacotes: o número de consultas não cresce com o catálogo.
+        """
+
+        rules = list(CoinPurchaseBonus.objects.filter(active=True).order_by("order", "min_amount"))
         promo = CoinPurchasePromo.current()
+        previews = []
+        for raw in amounts:
+            amount = Decimal(str(raw))
+            rule = next(
+                (
+                    row
+                    for row in rules
+                    if row.min_amount <= amount and (row.max_amount is None or row.max_amount >= amount)
+                ),
+                None,
+            )
+            previews.append(self._compute(amount, rule, promo))
+        return previews
+
+    @staticmethod
+    def _compute(
+        amount: Decimal,
+        rule,
+        promo,
+        *,
+        payment_method: str = "",
+        is_first_purchase: bool = False,
+    ) -> BonusPreview:
         tier_percent = rule.percent if rule is not None else Decimal("0.00")
         promo_percent = promo.percent if promo is not None else Decimal("0.00")
 
