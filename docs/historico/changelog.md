@@ -8,6 +8,22 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.13.0] - 2026-12-22
+
+### Adicionado
+
+- Vários GA4 e vários pixels do TikTok ao mesmo tempo, como já existia para a Meta: cada evento vai para todas as propriedades e pixels da lista, para um pixel novo treinar com o volume de um já aquecido. **Testar conexão** valida cada ID do GA4.
+
+### Alterado
+
+- Admin → Integrações → Analytics & Pixels: GA4, pixels da Meta e pixels do TikTok são cadastrados em listas do painel, com botão de adicionar e remoção por linha, em vez de um campo com IDs separados por vírgula. A tela recusa ID inválido ou repetido.
+- O token da Conversions API pode ser informado ao lado de cada pixel da Meta, em vez de uma lista com vírgulas na mesma ordem dos pixels. O campo antigo vira o token para todos os pixels. Configurações já salvas (um token para todos ou um por pixel) continuam valendo, e cada pixel mantém o seu token quando a lista é reordenada ou perde um pixel.
+
+### Corrigido
+
+- Dois pixels da Meta com o mesmo token na lista de tokens por pixel não desligam mais a Conversions API.
+- A vitrine de apoiadores e afiliados da home segue o visual do tema: título com kicker, cartões e caixa de vazio iguais aos das outras seções e botões do site, em vez do cartão genérico do painel com textos empilhados.
+
 ## [2.12.0] - 2026-12-22
 
 ### Adicionado

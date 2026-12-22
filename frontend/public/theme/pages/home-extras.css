@@ -2,7 +2,8 @@
 
 .home-clans,
 .home-rankings,
-.trailer-section {
+.trailer-section,
+.home-supporters {
   position: relative;
   padding: 110px 0 90px;
   text-align: center;
@@ -11,7 +12,8 @@
 
 .home-clans .title h1,
 .home-rankings .title h1,
-.trailer-section .title h1 {
+.trailer-section .title h1,
+.home-supporters .title h2 {
   font-size: 52px;
   line-height: 1.1;
   letter-spacing: -2px;
@@ -31,6 +33,17 @@
     linear-gradient(90deg, rgba(8, 7, 9, 0.46), rgba(8, 7, 9, 0.76) 42%, rgba(8, 7, 9, 0.92)),
     linear-gradient(180deg, rgba(8, 7, 9, 0.46), rgba(6, 5, 7, 0.94)),
     var(--section-art) center / cover no-repeat;
+}
+
+.home-supporters .title h2 {
+  font-family: Cambria, serif;
+  font-weight: 300;
+  color: #fff;
+  text-shadow: 0 0 20px #000;
+}
+
+.home-supporters {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--theme-bg-deep, #050504) 88%, transparent), color-mix(in srgb, var(--theme-bg-deep, #050504) 96%, #000));
 }
 
 .trailer-section {
@@ -102,6 +115,7 @@
   margin-top: 70px;
 }
 
+.home-supporter,
 .clan-card {
   flex: 1 1 240px;
   max-width: 320px;
@@ -113,11 +127,13 @@
   transition: transform 0.5s, background-color 0.5s;
 }
 
+.home-supporter:hover,
 .clan-card:hover {
   background: color-mix(in srgb, var(--theme-accent-bright, var(--panel-gold-bright, #e6c77d)) 86%, #000);
   transform: translateY(-10px);
 }
 
+.home-supporter-inner,
 .clan-card-inner {
   height: 100%;
   min-height: 280px;
@@ -168,6 +184,7 @@
   color: var(--theme-accent-bright, var(--panel-gold-bright, #e6c77d));
 }
 
+.home-supporter h3,
 .clan-card h3 {
   margin: 22px 0 10px;
   color: #fff;
@@ -529,7 +546,8 @@
 @media (max-width: 1024px) {
   .home-clans .title h1,
   .home-rankings .title h1,
-  .trailer-section .title h1 {
+  .trailer-section .title h1,
+  .home-supporters .title h2 {
     font-size: 40px;
   }
 
@@ -554,14 +572,16 @@
 @media (max-width: 768px) {
   .home-clans,
   .home-rankings,
-  .trailer-section {
+  .trailer-section,
+  .home-supporters {
     padding: 64px 0 56px;
     overflow-x: clip;
   }
 
   .home-clans .title h1,
   .home-rankings .title h1,
-  .trailer-section .title h1 {
+  .trailer-section .title h1,
+  .home-supporters .title h2 {
     font-size: clamp(1.65rem, 7vw, 2.35rem);
     line-height: 1.2;
     letter-spacing: -1px;
@@ -752,7 +772,8 @@
 @media (max-width: 480px) {
   .home-clans .title h1,
   .home-rankings .title h1,
-  .trailer-section .title h1 {
+  .trailer-section .title h1,
+  .home-supporters .title h2 {
     font-size: 1.55rem;
     letter-spacing: -0.5px;
   }

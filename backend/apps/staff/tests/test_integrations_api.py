@@ -673,3 +673,101 @@ def test_meta_probe_accepts_several_pixels_and_checks_token_pairing(api, superus
     api.patch(endpoint, {"META_CAPI_ACCESS_TOKEN": "tok-shared"}, format="json")
     probe = api.post(probe_url, {}, format="json").json()
     assert probe["ok"] is True
+
+
+@pytest.mark.django_db
+def test_analytics_probe_accepts_several_ga4_and_tiktok_ids(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    probe_url = reverse("staff-integrations-test", kwargs={"section": "analytics"})
+    api.patch(endpoint, {"VITE_GTAG_ID": "G-AAAA1111,G-BBBB2222", "VITE_TIKTOK_PIXEL_ID": "CAAAA,CBBBB"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is True
+    assert probe["details"]["gtag_count"] == 2
+    assert probe["details"]["tiktok_pixel_count"] == 2
+
+    api.patch(endpoint, {"VITE_GTAG_ID": "G-AAAA1111,UA-123"}, format="json")
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is False
+    assert "G-" in probe["message"]
+
+
+def _meta_token_status(api):
+    body = api.get(reverse("staff-integrations-status")).json()
+    return next(f for f in body["analytics"]["fields"] if f["key"] == "META_CAPI_ACCESS_TOKEN"), str(body)
+
+
+@pytest.mark.django_db
+def test_meta_token_per_pixel_from_the_list_without_commas(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    response = api.patch(
+        endpoint,
+        {
+            "VITE_META_PIXEL_ID": "111111111111111,222222222222222",
+            "META_CAPI_PIXEL_TOKENS": {"111111111111111": "tok-a", "222222222222222": "tok-b"},
+        },
+        format="json",
+    )
+    assert response.status_code == 200, response.content
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-a,tok-b"
+    field, raw = _meta_token_status(api)
+    assert "tok-a" not in raw and "tok-b" not in raw
+    assert [(i["pixel_id"], i["configured"], i["shared"]) for i in field["items"]] == [
+        ("111111111111111", True, False),
+        ("222222222222222", True, False),
+    ]
+
+    # Reordenar ou remover um pixel mantém o token de cada um.
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222,111111111111111"}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-b,tok-a"
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222"}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-b"
+
+    # Com tokens por pixel, um pixel novo sem token é recusado e nada muda.
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222,111111111111111", "META_CAPI_PIXEL_TOKENS": {"111111111111111": "tok-a"}}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-b,tok-a"
+    response = api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222,111111111111111,333333333333333"}, format="json")
+    assert response.status_code == 400
+    assert "333333333333333" in str(response.json())
+    assert settings.VITE_META_PIXEL_ID == "222222222222222,111111111111111"
+
+    # Limpar o token de um pixel quando os outros têm token também é recusado.
+    response = api.patch(endpoint, {"META_CAPI_PIXEL_TOKENS": {"111111111111111": "__CLEAR__"}}, format="json")
+    assert response.status_code == 400
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-b,tok-a"
+
+
+@pytest.mark.django_db
+def test_meta_shared_token_keeps_working_and_can_be_overridden_per_pixel(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "111111111111111,222222222222222", "META_CAPI_ACCESS_TOKEN": "tok-shared"}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-shared"
+
+    # Pixel novo herda o token compartilhado.
+    api.patch(endpoint, {"VITE_META_PIXEL_ID": "111111111111111,222222222222222,333333333333333"}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-shared"
+    field, _raw = _meta_token_status(api)
+    assert all(item["configured"] and item["shared"] for item in field["items"])
+    assert len({item["fingerprint"] for item in field["items"]}) == 1
+
+    # Trocar o token de um pixel guarda a lista na ordem dos pixels.
+    api.patch(endpoint, {"META_CAPI_PIXEL_TOKENS": {"222222222222222": "tok-own"}}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-shared,tok-own,tok-shared"
+    probe = api.post(reverse("staff-integrations-test", kwargs={"section": "analytics"}), {}, format="json").json()
+    assert probe["ok"] is True
+
+    # Um token para todos substitui os tokens por pixel.
+    api.patch(endpoint, {"META_CAPI_ACCESS_TOKEN": "tok-new"}, format="json")
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-new"
+
+    response = api.patch(endpoint, {"META_CAPI_PIXEL_TOKENS": {"111111111111111": "a,b"}}, format="json")
+    assert response.status_code == 400
+    response = api.patch(endpoint, {"META_CAPI_PIXEL_TOKENS": ["tok"]}, format="json")
+    assert response.status_code == 400
+    assert settings.META_CAPI_ACCESS_TOKEN == "tok-new"
+
+    # Outras seções não aceitam a chave virtual.
+    response = api.patch(reverse("staff-integrations-section", kwargs={"section": "smtp"}), {"META_CAPI_PIXEL_TOKENS": {}}, format="json")
+    assert response.status_code == 400

@@ -63,6 +63,30 @@ it('shows public profiles but hides application entry when applications are clos
   expect(screen.queryByRole('link', { name: 'Solicitar parceria' })).toBeNull()
   expect(screen.getByRole('link', { name: 'Visitar canal de Creator' })).toHaveAttribute('href', 'https://example.com')
 })
+it('regression: renders in the landing section frame of the theme instead of a panel card', async () => {
+  const { container } = mount()
+  const section = await screen.findByRole('region', { name: 'Apoiadores e afiliados' })
+  expect(section).toHaveClass('home-supporters')
+  expect(section.querySelector('.card')).toBeNull()
+  expect(screen.getByRole('heading', { level: 2, name: 'Apoiadores e afiliados' }).parentElement).toHaveClass('title')
+  expect(screen.getByText('Parceiros do servidor')).toBeVisible()
+  expect((await screen.findByText('Seja um dos primeiros parceiros do servidor.')).closest('.home-empty')).not.toBeNull()
+  expect(screen.getByRole('link', { name: 'Solicitar parceria' })).toHaveClass('ui-button--image')
+  expect(container.querySelector('.home-supporters-apply')).toHaveTextContent('acompanhe a análise da equipe no painel')
+})
+it('shows a crest with the initial when a supporter has no picture', async () => {
+  vi.mocked(programsApi.publicSupporters).mockResolvedValue([
+    { id: 'creator', name: 'creator', image: null, channel_url: 'javascript:alert(1)' },
+    { id: 'artist', name: 'Artist', image: 'https://example.com/a.png', channel_url: 'https://example.com' },
+  ])
+  const { container } = mount()
+  const items = await screen.findAllByRole('listitem')
+  expect(items).toHaveLength(2)
+  expect(items[0].querySelector('.home-crest')).toHaveTextContent('C')
+  expect(items[0].querySelector('a')).toBeNull()
+  expect(items[1].querySelector('img')).toHaveAttribute('src', 'https://example.com/a.png')
+  expect(container.querySelector('.home-empty')).toBeNull()
+})
 it('announces loading and failure without publishing fake supporters', async () => {
   let reject!: (error: Error) => void
   vi.mocked(programsApi.publicSupporters).mockImplementation(() => new Promise((_, fail) => { reject = fail }))

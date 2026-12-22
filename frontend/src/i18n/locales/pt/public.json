@@ -638,6 +638,7 @@
     "actionDefault": "Saiba mais"
   },
   "supporters": {
+    "kicker": "Parceiros do servidor",
     "title": "Apoiadores e afiliados",
     "description": "Conheça os criadores e parceiros que divulgam nosso servidor.",
     "apply": "Solicitar parceria",

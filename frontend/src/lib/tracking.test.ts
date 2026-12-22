@@ -125,6 +125,33 @@ describe('Paid Traffic & Analytics tracking', () => {
     expect(window.dataLayer?.filter((x: any) => x[0] === 'config' && x[1] === 'AW-TEST')).toHaveLength(1)
   })
 
+  it('sends events to every GA4 property in the list, with one loader and per-ID opt-out', () => {
+    initTracking({ VITE_GTAG_ID: 'G-FIRST111, G-SECOND22' })
+    const scripts = document.querySelectorAll('script[src*="googletagmanager.com/gtag/js"]')
+    expect(scripts).toHaveLength(1)
+    expect((scripts[0] as HTMLScriptElement).src).toContain('id=G-FIRST111')
+    for (const id of ['G-FIRST111', 'G-SECOND22']) {
+      expect(window.dataLayer?.filter((x: any) => x[0] === 'config' && x[1] === id)).toHaveLength(1)
+    }
+    trackEvent('discord_click')
+    expect(window.dataLayer?.filter((x: any) => x[0] === 'event' && x[1] === 'discord_click' && !x[2]?.send_to)).toHaveLength(1)
+    updateTrackingConsent({ analytics: false, marketing: true })
+    expect((window as unknown as Record<string, unknown>)['ga-disable-G-FIRST111']).toBe(true)
+    expect((window as unknown as Record<string, unknown>)['ga-disable-G-SECOND22']).toBe(true)
+    initTracking({ VITE_GTAG_ID: 'G-SECOND22' })
+    expect((window as unknown as Record<string, unknown>)['ga-disable-G-FIRST111']).toBe(true)
+  })
+
+  it('loads every TikTok pixel in the list once, so each event reaches all of them', () => {
+    initTracking({ VITE_TIKTOK_PIXEL_ID: 'CFIRST111, CSECOND22;CFIRST111' })
+    const scripts = Array.from(document.querySelectorAll<HTMLScriptElement>('script[src*="analytics.tiktok.com"]'))
+    expect(scripts.map(script => new URL(script.src).searchParams.get('sdkid'))).toEqual(['CFIRST111', 'CSECOND22'])
+    expect(document.getElementById('pdl-tiktok-pixel-script')).toBe(scripts[0])
+    expect(Object.keys((window.ttq as any)._i)).toEqual(['CFIRST111', 'CSECOND22'])
+    initTracking({ VITE_TIKTOK_PIXEL_ID: 'CFIRST111,CSECOND22,CTHIRD333' })
+    expect(document.querySelectorAll('script[src*="analytics.tiktok.com"]')).toHaveLength(3)
+  })
+
   it('keeps Analytics disabled when only marketing is authorized', () => {
     vi.mocked(cookieConsent.hasAnalyticsConsent).mockReturnValue(false)
     initTracking({ VITE_GTAG_ID: 'G-PRIVATE', VITE_GOOGLE_ADS_ID: 'AW-MARKETING' })

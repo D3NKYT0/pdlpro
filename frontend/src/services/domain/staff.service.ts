@@ -315,12 +315,22 @@ export interface ApiSecretActionResult {
   details: Record<string, unknown>
 }
 
+export interface ApiIntegrationPixelToken {
+  pixel_id: string
+  configured: boolean
+  fingerprint: string
+  /** O mesmo token vale para todos os pixels. */
+  shared: boolean
+}
+
 export interface ApiIntegrationField {
   key: string
   configured: boolean
   fingerprint: string
   value: string | number | boolean | null
   masked: string
+  /** Só em META_CAPI_ACCESS_TOKEN: estado do token de cada pixel da Meta. */
+  items?: ApiIntegrationPixelToken[] | null
 }
 
 export interface ApiIntegrationSection {

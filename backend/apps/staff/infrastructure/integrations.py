@@ -14,7 +14,7 @@ from django.db import connection
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from apps.marketing.domain.pixels import split_values
+from apps.marketing.domain.pixels import split_tokens, split_values
 from apps.server.application.site_identity import current_project_display_name
 from apps.server.domain.repositories import IIndexConfigRepository
 from apps.server.domain.site_metadata import IPackagedSiteMetadata
@@ -559,9 +559,12 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         }
 
         meta_ids = split_values(meta)
-        capi_tokens = split_values(capi_token)
+        capi_tokens = split_tokens(capi_token)
         details["meta_pixel_count"] = len(meta_ids)
         details["meta_capi_token_count"] = len(capi_tokens)
+        gtag_ids = split_values(gtag)
+        details["gtag_count"] = len(gtag_ids)
+        details["tiktok_pixel_count"] = len(split_values(tiktok))
         if capi_token and not meta:
             return ProbeResult(False, _("A Conversions API exige o VITE_META_PIXEL_ID."), details)
         if len(capi_tokens) > 1 and len(capi_tokens) != len(meta_ids):
@@ -575,7 +578,7 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         if configured_count == 0:
             return ProbeResult(True, _("Nenhum serviço de analytics configurado."), details)
 
-        if gtag and not gtag.startswith(("G-", "GT-")):
+        if gtag and (not gtag_ids or any(not item.startswith(("G-", "GT-")) for item in gtag_ids)):
             return ProbeResult(False, _("VITE_GTAG_ID deve iniciar com G- ou GT- (ex: G-XXXXXXXXXX)."), details)
 
         if google_ads and not google_ads.startswith("AW-"):

@@ -103,6 +103,9 @@ Referência: [Consent Mode do Google](https://developers.google.com/tag-platform
 - Carrega o `gtag.js` oficial da Google de forma assíncrona.
 - Inicia o **Google Consent Mode v2** com `analytics_storage` e `ad_storage`.
 - Registra automaticamente visualizações de página na SPA sem duplicações.
+- Aceita várias propriedades (`G-AAA,G-BBB`, cadastradas em lista no admin): um único
+  `gtag.js`, um `gtag('config', …)` por ID e cada evento vai para todas. Recusar analytics
+  liga o `ga-disable-<ID>` de todas.
 
 ### Google Ads Conversion Tracking (`VITE_GOOGLE_ADS_ID`)
 - Rastreia campanhas de busca, display, YouTube e rede de parceiros do Google.
@@ -123,6 +126,9 @@ Referência: [Consent Mode do Google](https://developers.google.com/tag-platform
 ### TikTok Pixel (`VITE_TIKTOK_PIXEL_ID`)
 - Rastreamento para campanhas em vídeo no TikTok.
 - Dispara `ttq.page()`, `CompleteRegistration`, `InitiateCheckout` e `CompletePayment`.
+- Aceita vários pixels (cadastrados em lista no admin): cada ID é carregado uma vez, como o
+  `ttq.load` oficial, e cada evento do navegador vai para todos. Serve para um pixel novo
+  treinar com o volume de um já aquecido; não há envio pelo servidor para o TikTok.
 
 ---
 
@@ -221,10 +227,17 @@ A Meta não transfere o aprendizado de um pixel para outro. O que dá para fazer
 mesmos eventos para os dois ao mesmo tempo: o pixel novo passa a receber todo o volume e
 treina mais rápido, mas não herda o histórico.
 
-- Em **Meta Pixel ID**, separe os IDs por vírgula: `111111111111111, 222222222222222`.
-  O navegador inicia todos e cada `fbq('track', …)` vai para todos, com o mesmo `eventID`.
+- Em **Admin → Integrações → Analytics & Pixels**, cadastre cada pixel na lista **Meta Pixel ID**
+  (campo **Novo Pixel ID** + **Adicionar pixel**; a lixeira remove). A tela recusa ID com
+  letras e pixel repetido, e grava a lista em `VITE_META_PIXEL_ID` separada por vírgula, que
+  continua sendo o formato do `.env`. O navegador inicia todos e cada `fbq('track', …)` vai
+  para todos, com o mesmo `eventID`.
 - Em **token da Conversions API**, use **um token** (de um usuário do sistema com acesso aos
-  dois pixels) ou **um token por pixel, na mesma ordem** dos IDs. Quantidades diferentes
+  dois pixels) ou **um token por pixel**, digitado na coluna **Token da Conversions API** da lista de
+  pixels. O token de um pixel tem prioridade sobre o token para todos. Ao reordenar ou remover
+  pixels, cada um mantém o seu token; um pixel novo herda o token para todos, e sem ele o
+  painel recusa salvar e aponta o pixel sem token. O `.env` continua aceitando a lista na
+  mesma ordem dos IDs, separada por vírgula. Quantidades diferentes
   desligam a Conversions API e o **Testar conexão** acusa o erro.
 - A fila grava uma cópia do evento por pixel e envia um lote por pixel. Falha num pixel não
   atrasa o outro. Eventos de um pixel retirado da configuração viram falha final

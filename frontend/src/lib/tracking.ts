@@ -71,6 +71,8 @@ let loadedGoogleKey: string | null = null
 let lastGoogleDispatchedPath: string | null = null
 let consentInitialized = false
 const initializedMetaIds = new Set<string>()
+const initializedTikTokIds = new Set<string>()
+const TIKTOK_SDK = 'https://analytics.tiktok.com/i18n/pixel/events.js'
 let initialized = false
 let activeConfig: TrackingConfig | null = null
 let lastDispatchedPath: string | null = null
@@ -130,6 +132,40 @@ export function parseMetaPixelIds(value?: string): string[] {
     if (/^[A-Za-z0-9_-]{1,40}$/.test(item) && !ids.includes(item)) ids.push(item)
   }
   return ids
+}
+
+/** IDs do GA4 (`G-…`): aceita vários separados por vírgula; cada evento vai para todos. */
+export function parseGtagIds(value?: string): string[] {
+  return parseMetaPixelIds(value)
+}
+
+function setGoogleAnalyticsDisabled(value: string | undefined, disabled: boolean) {
+  for (const id of parseGtagIds(value)) {
+    (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = disabled
+  }
+}
+
+/** IDs de pixel do TikTok: aceita vários separados por vírgula, ponto e vírgula ou espaço. */
+export function parseTikTokPixelIds(value?: string): string[] {
+  return parseMetaPixelIds(value)
+}
+
+/**
+ * Carrega mais um pixel do TikTok na mesma página, como o `ttq.load` do snippet oficial:
+ * registra a instância e injeta o `events.js` com o `sdkid`. Cada `ttq.track`/`ttq.page`
+ * sem instância vai para todos os pixels carregados, para um pixel novo treinar com o volume
+ * de um já aquecido.
+ */
+function loadTikTokPixel(ttq: any, pixelId: string) {
+  ttq._i = ttq._i || {}
+  ttq._i[pixelId] = []
+  ttq._i[pixelId]._u = TIKTOK_SDK
+  ttq._t = ttq._t || {}
+  ttq._t[pixelId] = Date.now()
+  ttq._o = ttq._o || {}
+  ttq._o[pixelId] = {}
+  const scriptId = initializedTikTokIds.size === 0 ? 'pdl-tiktok-pixel-script' : `pdl-tiktok-pixel-script-${pixelId}`
+  injectScript(scriptId, `${TIKTOK_SDK}?sdkid=${encodeURIComponent(pixelId)}&lib=ttq`)
 }
 
 function metaReady(consented?: boolean): boolean {
@@ -290,14 +326,17 @@ export function initTracking(env: TrackingEnv = import.meta.env): TrackingConfig
   }
   if (typeof window !== 'undefined' && activeConfig?.gtagId && !config.gtmId &&
       activeConfig.gtagId !== config.gtagId) {
-    (window as unknown as Record<string, unknown>)[`ga-disable-${activeConfig.gtagId}`] = true
+    const kept = parseGtagIds(config.gtagId)
+    for (const id of parseGtagIds(activeConfig.gtagId)) {
+      if (!kept.includes(id)) (window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = true
+    }
   }
   if (typeof document !== 'undefined' && activeConfig && googleChanged) {
     document.getElementById('pdl-gtag-script')?.remove()
     document.getElementById('pdl-gtm-script')?.remove()
   }
   if (typeof window !== 'undefined' && config.gtagId && !config.gtmId) {
-    (window as unknown as Record<string, unknown>)[`ga-disable-${config.gtagId}`] = !hasAnalyticsConsent()
+    setGoogleAnalyticsDisabled(config.gtagId, !hasAnalyticsConsent())
   }
   activeConfig = config
 
@@ -336,7 +375,8 @@ function loadGoogleLibraries(config: TrackingConfig) {
   if (key === '|' || loadedGoogleKey === key) return
   loadedGoogleKey = key
   // 1. Google Tag (gtag.js) / Google Ads
-  const googlePrimaryId = config.gtmId ? undefined : analyticsId || adsId
+  const analyticsIds = parseGtagIds(analyticsId)
+  const googlePrimaryId = config.gtmId ? undefined : analyticsIds[0] || adsId
   if (googlePrimaryId || config.gtmId) {
     initializeTrackingConsent()
 
@@ -344,10 +384,11 @@ function loadGoogleLibraries(config: TrackingConfig) {
       injectScript('pdl-gtag-script', `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(googlePrimaryId)}`)
 
       window.gtag?.('js', new Date())
-      if (analyticsId) {
-        window.gtag?.('config', analyticsId, { send_page_view: false })
+      // Vários GA4: cada `gtag('event', …)` sem `send_to` vai para todas as propriedades.
+      for (const id of analyticsIds) {
+        window.gtag?.('config', id, { send_page_view: false })
       }
-      if (hasMarketingConsent() && config.googleAdsId && config.googleAdsId !== config.gtagId) {
+      if (hasMarketingConsent() && config.googleAdsId && !parseGtagIds(config.gtagId).includes(config.googleAdsId)) {
         window.gtag?.('config', config.googleAdsId)
       }
     }
@@ -431,7 +472,6 @@ function loadMarketingPixels(config: TrackingConfig) {
       for (let i = 0; i < ttq.methods.length; i++) {
         ttq.setAndDefer(ttq, ttq.methods[i])
       }
-      injectScript('pdl-tiktok-pixel-script', `https://analytics.tiktok.com/i18n/pixel/events.js?sdkid=${encodeURIComponent(config.tiktokPixelId)}&lib=ttq`)
     }
 
     if (typeof window.ttq?.grantConsent === 'function' && typeof window.ttq?.revokeConsent === 'function') {
@@ -441,8 +481,15 @@ function loadMarketingPixels(config: TrackingConfig) {
         window.ttq.revokeConsent()
       }
     }
-    if (typeof (window.ttq as any)?.load === 'function') {
-      ;(window.ttq as any).load(config.tiktokPixelId)
+    // Vários pixels: todos carregados na mesma página recebem cada evento.
+    for (const pixelId of parseTikTokPixelIds(config.tiktokPixelId)) {
+      if (initializedTikTokIds.has(pixelId)) continue
+      if (typeof (window.ttq as any)?.load === 'function') {
+        ;(window.ttq as any).load(pixelId)
+      } else {
+        loadTikTokPixel(window.ttq, pixelId)
+      }
+      initializedTikTokIds.add(pixelId)
     }
   }
 
@@ -455,7 +502,7 @@ export function updateTrackingConsent(consent: { analytics: boolean; marketing: 
   if (typeof window === 'undefined') return
   initializeTrackingConsent()
   if (activeConfig?.gtagId) {
-    (window as unknown as Record<string, unknown>)[`ga-disable-${activeConfig.gtagId}`] = !consent.analytics
+    setGoogleAnalyticsDisabled(activeConfig.gtagId, !consent.analytics)
   }
   const blockedRoute = isTrackingBlockedPath(currentPathname())
   if (blockedRoute && activeConfig && (consent.analytics || consent.marketing)) deferredLoad = true
@@ -713,6 +760,7 @@ export function resetTrackingForTesting() {
   lastGoogleDispatchedPath = null
   consentInitialized = false
   initializedMetaIds.clear()
+  initializedTikTokIds.clear()
   initialized = false
   activeConfig = null
   lastDispatchedPath = null

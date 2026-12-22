@@ -1464,7 +1464,7 @@
     "analytics": {
       "gaEyebrow": "Google",
       "gaTitle": "Google Analytics 4 (GA4)",
-      "gaHint": "Instalación directa, utilizada cuando no hay GTM. El valor guardado en el panel sustituye al entorno; vacío desactiva este ID.",
+      "gaHint": "Instalación directa, utilizada cuando no hay GTM. Puedes registrar más de una propiedad: cada evento va a todas. La lista guardada en el panel sustituye al entorno; una lista vacía desactiva el GA4 directo.",
       "adsEyebrow": "Google Ads",
       "adsTitle": "Conversiones de Google Ads",
       "adsHint": "ID y etiqueta de conversión para instalación directa. Con GTM, configure las conversiones en el contenedor.",
@@ -1473,10 +1473,43 @@
       "gtmHint": "Cuando está configurado, GTM gestiona las etiquetas de Google; el sitio no carga GA4 ni Ads directamente. Recargue la página tras cambiar los IDs.",
       "pixelsEyebrow": "Redes Sociales",
       "pixelsTitle": "Píxel de Meta y TikTok",
-      "pixelsHint": "IDs numéricos de píxel para seguimiento de campañas de publicidad en Facebook, Instagram y TikTok.",
+      "pixelsHint": "Píxeles de seguimiento de las campañas de publicidad en Facebook, Instagram y TikTok. Con más de un píxel, cada evento va a todos, y un píxel nuevo entrena con el volumen de uno ya calentado (sin heredar el historial).",
       "capiEyebrow": "Servidor",
       "capiTitle": "Meta Conversions API",
-      "capiHint": "Envía los eventos del Píxel también desde el servidor, con correo y nombre en hash, para no perder datos por bloqueadores o iOS. Genera el token en el Administrador de eventos de Meta. Usa el código de prueba solo mientras validas en Probar eventos y bórralo después. Varios píxeles: separa los Pixel IDs con comas y usa un token para todos o un token por píxel, en el mismo orden. Cada evento va a todos los píxeles."
+      "capiHint": "También envía los eventos del Pixel desde el servidor, con correo y nombre en hash, para no perder datos por adblock o iOS. Genera el token en el Administrador de eventos de Meta. Usa el código de prueba solo mientras validas en Probar eventos y bórralo después. Con varios píxeles, usa aquí un token de usuario del sistema con acceso a todos, o indica el token de cada píxel en la lista del Pixel de Meta. El token de un píxel tiene prioridad sobre el token para todos.",
+      "pixelList": {
+        "id": "ID",
+        "actions": "Acciones",
+        "duplicate": "Este ID ya está en la lista.",
+        "remove": "Quitar {{id}}",
+        "invalidSaved": "formato inválido, quítalo y regístralo de nuevo",
+        "token": "Token de la Conversions API",
+        "tokenFor": "Token de la Conversions API del píxel {{id}}",
+        "tokenEmpty": "Sin token (opcional)",
+        "tokenShared": "Usa el token para todos ({{fingerprint}})",
+        "tokenSaved": "Token guardado ({{fingerprint}}), escribe para cambiarlo",
+        "meta": {
+          "addLabel": "Nuevo Pixel ID de Meta",
+          "add": "Agregar píxel de Meta",
+          "empty": "No hay píxeles de Meta registrados.",
+          "hint": "Solo números, como aparece en el Administrador de eventos de Meta. Cada evento va a todos los píxeles de la lista.",
+          "invalid": "El Pixel ID de Meta debe tener solo números (5 a 20 dígitos)."
+        },
+        "tiktok": {
+          "addLabel": "Nuevo Pixel ID de TikTok",
+          "add": "Agregar píxel de TikTok",
+          "empty": "No hay píxeles de TikTok registrados.",
+          "hint": "Código del píxel en el Administrador de eventos de TikTok (mayúsculas y números). Cada evento del navegador va a todos los píxeles de la lista.",
+          "invalid": "El Pixel ID de TikTok debe tener solo letras y números (5 a 40 caracteres)."
+        },
+        "ga4": {
+          "addLabel": "Nuevo ID de medición de GA4",
+          "add": "Agregar ID de GA4",
+          "empty": "No hay propiedades de GA4 registradas.",
+          "hint": "ID de medición del flujo web (G-…). Cada evento va a todas las propiedades de la lista.",
+          "invalid": "El ID de GA4 debe empezar con G- o GT- (ej.: G-XXXXXXXXXX)."
+        }
+      }
     },
     "denkynho": {
       "eyebrow": "Asistente",
@@ -1610,7 +1643,7 @@
       "VITE_GTM_ID": "Google Tag Manager ID",
       "VITE_META_PIXEL_ID": "Meta Pixel ID (Facebook / Instagram)",
       "VITE_TIKTOK_PIXEL_ID": "TikTok Pixel ID",
-      "META_CAPI_ACCESS_TOKEN": "Token de acceso de la Conversions API",
+      "META_CAPI_ACCESS_TOKEN": "Token de la Conversions API para todos los píxeles",
       "META_CAPI_TEST_EVENT_CODE": "Código de evento de prueba (Test Event Code)",
       "WALLET_COIN_NAME": "Nombre de la moneda virtual",
       "WALLET_DISPLAY_NAME": "Nombre del banco/cartera",

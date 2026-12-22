@@ -6289,3 +6289,12 @@ msgstr "Invalid limit."
 #: .\common\i18n_msgid_catalog.py:139
 msgid "Tipo de ranking desconhecido."
 msgstr "Unknown ranking type."
+
+#: apps/staff/application/integrations.py
+#, python-format
+msgid "Falta o token da Conversions API dos pixels %(ids)s. Informe um token em cada pixel ou um token para todos."
+msgstr "Conversions API token missing for pixels %(ids)s. Provide a token on each pixel or one token for all."
+
+#: apps/staff/application/integrations.py
+msgid "O token da Conversions API não pode ter espaço, vírgula ou ponto e vírgula."
+msgstr "The Conversions API token cannot contain spaces, commas or semicolons."

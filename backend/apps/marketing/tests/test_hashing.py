@@ -116,3 +116,28 @@ def test_pixel_ids_and_tokens_are_parsed_and_paired():
     assert pair_pixels("111111111111111", "a,b") == ((), "tokens_mismatch")
     assert pair_pixels("", "tok") == ((), "")
     assert pair_pixels("111111111111111", "") == ((), "")
+
+
+def test_pair_pixels_accepts_the_same_token_on_two_pixels():
+    from apps.marketing.domain.pixels import pair_pixels
+
+    pixels, error = pair_pixels("111111111111111,222222222222222,333333333333333", "tok-a,tok-b,tok-a")
+    assert error == ""
+    assert [(p.pixel_id, p.access_token) for p in pixels] == [
+        ("111111111111111", "tok-a"),
+        ("222222222222222", "tok-b"),
+        ("333333333333333", "tok-a"),
+    ]
+
+
+def test_rebuild_capi_tokens_keeps_each_pixel_token_and_reports_missing():
+    from apps.marketing.domain.pixels import rebuild_capi_tokens
+
+    assert rebuild_capi_tokens("111111", "tok-a,tok-b", "111111", general=None, overrides={}) == (None, [])
+    assert rebuild_capi_tokens("111111,222222", "tok-a,tok-b", "222222,111111", general=None, overrides={}) == ("tok-b,tok-a", [])
+    assert rebuild_capi_tokens("111111,222222", "tok-a,tok-b", "222222,333333", general=None, overrides={}) == (None, ["333333"])
+    assert rebuild_capi_tokens("111111", "tok-s", "111111,222222", general=None, overrides={}) == ("tok-s", [])
+    assert rebuild_capi_tokens("111111,222222", "tok-a,tok-b", "111111,222222", general="tok-n", overrides={}) == ("tok-n", [])
+    assert rebuild_capi_tokens("", "", "111111", general=None, overrides={}) == (None, [])
+    assert rebuild_capi_tokens("111111", "tok-a", "111111", general=None, overrides={"111111": ""}) == ("", [])
+    assert rebuild_capi_tokens("111111", "tok-a", "", general=None, overrides={}) == (None, [])
