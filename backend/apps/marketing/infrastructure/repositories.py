@@ -224,11 +224,13 @@ class DjangoConversionOutbox(IConversionOutbox):
             for row in rows
         ]
 
-    def mark_sent(self, ids: Sequence[UUID]) -> None:
+    def mark_sent(self, ids: Sequence[UUID], *, events_received: int = 0, trace_id: str = "") -> None:
         ConversionEventOutbox.objects.filter(id__in=list(ids)).update(
             status=ConversionEventOutbox.Status.SENT,
             sent_at=timezone.now(),
             last_error="",
+            meta_events_received=events_received or None,
+            meta_trace_id=(trace_id or "")[:64],
             locked_until=None,
             claim_token=None,
         )

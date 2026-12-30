@@ -398,6 +398,38 @@ def test_flush_sends_batch_with_token_in_body_and_marks_sent(client, graph):
 
 
 @pytest.mark.django_db
+def test_flush_records_meta_response_per_pixel_and_logs_without_token(client, graph, caplog):
+    graph.body = {"events_received": 1, "messages": [], "fbtrace_id": "AbCtrace123"}
+    with META_ON, override_settings(VITE_META_PIXEL_ID="111111111111111,222222222222222"):
+        client.post(EVENTS, _event(event_name="CompleteRegistration", event_id="reg.428117d1-aaaa"), format="json")
+        with caplog.at_level("INFO", logger="apps.marketing.infrastructure.meta_gateway"):
+            result = _flush()
+
+    assert result.sent == 2
+    rows = ConversionEventOutbox.objects.order_by("pixel_id")
+    assert [(r.pixel_id, r.status, r.meta_events_received, r.meta_trace_id) for r in rows] == [
+        ("111111111111111", "sent", 1, "AbCtrace123"),
+        ("222222222222222", "sent", 1, "AbCtrace123"),
+    ]
+    log = caplog.text
+    assert "reg.428117d1-aaaa" in log and "AbCtrace123" in log
+    assert "EAAB-secret-token" not in log and "client_ip" not in log
+
+
+@pytest.mark.django_db
+def test_flush_keeps_meta_trace_id_on_rejection(client, graph):
+    graph.status = 400
+    graph.body = {"error": {"code": 100, "message": "Invalid parameter", "fbtrace_id": "XyZtrace"}}
+    with META_ON:
+        client.post(EVENTS, _event(), format="json")
+        _flush()
+
+    row = ConversionEventOutbox.objects.get()
+    assert row.status == "failed"
+    assert "fbtrace_id XyZtrace" in row.last_error
+
+
+@pytest.mark.django_db
 def test_flush_keeps_events_for_retry_on_transient_failure(client, graph):
     graph.status = 503
     graph.body = {"error": {"code": 2, "message": "Service temporarily unavailable"}}

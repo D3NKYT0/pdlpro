@@ -219,6 +219,8 @@ class DeliveryResult:
     events_received: int = 0
     error: str = ""
     retryable: bool = True
+    # ``fbtrace_id`` devolvido pela Meta: identifica o pedido para o suporte da Meta.
+    trace_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,8 +4,9 @@ import { isTrackingBlockedPath, sanitizeTrackedPath } from './trackingPrivacy'
 /**
  * Eventos de permanência para qualificar público (Meta Pixel + Conversions API).
  *
- * - Conta só o tempo **ativo**: aba visível e alguma interação (mouse, toque, tecla, rolagem)
- *   nos últimos `IDLE_TIMEOUT_MS`. Parado ou em outra aba, o relógio para.
+ * - Conta só o tempo **ativo**: aba visível, janela com foco e alguma interação (mouse, toque,
+ *   tecla, rolagem) nos últimos `IDLE_TIMEOUT_MS`. Parado, em outra aba ou em outra janela, o
+ *   relógio para, e volta a andar na próxima interação.
  * - O tempo soma entre as páginas da SPA e sobrevive a um recarregamento, porque fica no
  *   `sessionStorage` (vale para a sessão da aba).
  * - Cada evento sai no máximo uma vez por sessão. Sem consentimento de marketing nada é
@@ -36,7 +37,7 @@ export const ENGAGEMENT_THRESHOLDS: ReadonlyArray<{ seconds: number; event: Enga
   { seconds: 120, event: 'Engaged120s' },
   { seconds: 180, event: 'Engaged180s' },
 ]
-export const QUALIFIED_SECONDS = 60
+export const QUALIFIED_SECONDS = 120
 export const QUALIFIED_PAGES = 2
 export const IDLE_TIMEOUT_MS = 30_000
 export const ENGAGEMENT_SESSION_KEY = 'pdl_engagement'
@@ -101,6 +102,7 @@ function currentPath(): string {
 
 function isActive(now: number): boolean {
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return false
+  if (typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus()) return false
   if (isTrackingBlockedPath(currentPath())) return false
   return now - lastActivity < IDLE_TIMEOUT_MS
 }
@@ -208,14 +210,23 @@ export function startEngagementTracking(send: EngagementEmitter): () => void {
     }
   }
   const onHide = () => engagementTick()
+  // Sem foco (outra janela ou app), o relógio para; ao voltar, recomeça sem somar a ausência.
+  const onBlur = () => engagementTick()
+  const onFocus = () => {
+    lastTick = Date.now()
+  }
 
   for (const name of ACTIVITY_EVENTS) window.addEventListener(name, onActivity, { passive: true })
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', onHide)
+  window.addEventListener('blur', onBlur)
+  window.addEventListener('focus', onFocus)
   removeListeners = () => {
     for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity)
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', onHide)
+    window.removeEventListener('blur', onBlur)
+    window.removeEventListener('focus', onFocus)
   }
   timer = setInterval(() => engagementTick(), TICK_MS)
   evaluate(new Date(now))

@@ -16,6 +16,7 @@ import { TrackingRouteListener } from './TrackingRouteListener'
 beforeEach(() => {
   vi.useFakeTimers()
   resetEngagementForTesting()
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
   sessionStorage.clear()
   localStorage.clear()
   tracking.trackPageView.mockClear()
@@ -25,6 +26,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   resetEngagementForTesting()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -40,21 +42,21 @@ function App() {
   )
 }
 
-it('counts the pages visited and sends QualifiedVisitor after 60 active seconds on two pages', () => {
+it('counts the pages visited and sends QualifiedVisitor after 120 active seconds on two pages', () => {
   render(<App />)
   fireEvent.click(screen.getByText('downloads'))
   expect(tracking.trackPageView.mock.calls.map(([path]) => path)).toEqual(['/', '/downloads'])
 
   act(() => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 120; i++) {
       window.dispatchEvent(new Event('pointerdown'))
       vi.advanceTimersByTime(1_000)
     }
   })
 
   const names = tracking.trackEngagement.mock.calls.map(([name]) => name)
-  expect(names).toEqual(['Engaged30s', 'Engaged60s', 'QualifiedVisitor'])
-  expect(tracking.trackEngagement).toHaveBeenLastCalledWith('QualifiedVisitor', { engaged_seconds: 60, page_count: 2 })
+  expect(names).toEqual(['Engaged30s', 'Engaged60s', 'Engaged120s', 'QualifiedVisitor'])
+  expect(tracking.trackEngagement).toHaveBeenLastCalledWith('QualifiedVisitor', { engaged_seconds: 120, page_count: 2 })
 })
 
 it('stops counting when the router unmounts', () => {

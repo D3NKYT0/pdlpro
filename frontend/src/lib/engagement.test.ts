@@ -13,6 +13,7 @@ import {
 } from './engagement'
 
 let visibility: DocumentVisibilityState = 'visible'
+let focused = true
 
 function activeFor(seconds: number) {
   for (let i = 0; i < seconds; i++) {
@@ -44,6 +45,8 @@ describe('eventos de permanência', () => {
     localStorage.clear()
     visibility = 'visible'
     vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => visibility)
+    focused = true
+    vi.spyOn(document, 'hasFocus').mockImplementation(() => focused)
     consent = vi.spyOn(cookieConsent, 'hasMarketingConsent').mockReturnValue(true)
     emit = vi.fn<EngagementEmitter>(() => true)
     window.history.replaceState(null, '', '/')
@@ -91,6 +94,23 @@ describe('eventos de permanência', () => {
     expect(fired()).toEqual(['Engaged30s', 'Engaged60s'])
   })
 
+  it('pausa quando a janela perde o foco e retoma na próxima interação', () => {
+    startEngagementTracking(emit)
+    activeFor(20)
+
+    focused = false
+    window.dispatchEvent(new Event('blur'))
+    activeFor(60)
+    expect(fired()).toEqual([])
+
+    focused = true
+    window.dispatchEvent(new Event('focus'))
+    activeFor(9)
+    expect(fired()).toEqual([])
+    activeFor(1)
+    expect(fired()).toEqual(['Engaged30s'])
+  })
+
   it('soma o tempo entre páginas e depois de recarregar, sem repetir eventos da sessão', () => {
     startEngagementTracking(emit)
     activeFor(40)
@@ -106,17 +126,27 @@ describe('eventos de permanência', () => {
     expect(JSON.parse(sessionStorage.getItem(ENGAGEMENT_SESSION_KEY) ?? '{}').fired).toEqual(['Engaged30s', 'Engaged60s'])
   })
 
-  it('QualifiedVisitor exige 60s ativos e duas páginas diferentes', () => {
+  it('QualifiedVisitor exige 120s ativos e duas páginas diferentes', () => {
     startEngagementTracking(emit)
     noteEngagementPage('/downloads?utm_source=x')
     noteEngagementPage('/downloads')
-    activeFor(70)
+    activeFor(130)
     expect(fired()).not.toContain('QualifiedVisitor')
 
     noteEngagementPage('/register')
     activeFor(1)
     expect(fired()).toContain('QualifiedVisitor')
-    expect(emit).toHaveBeenLastCalledWith('QualifiedVisitor', { engaged_seconds: 71, page_count: 2 })
+    expect(emit).toHaveBeenLastCalledWith('QualifiedVisitor', { engaged_seconds: 131, page_count: 2 })
+  })
+
+  it('com duas páginas, QualifiedVisitor não sai antes de 120s', () => {
+    startEngagementTracking(emit)
+    noteEngagementPage('/')
+    noteEngagementPage('/downloads')
+    activeFor(119)
+    expect(fired()).not.toContain('QualifiedVisitor')
+    activeFor(1)
+    expect(fired()).toEqual(['Engaged30s', 'Engaged60s', 'Engaged120s', 'QualifiedVisitor'])
   })
 
   it('páginas fora do rastreamento não contam tempo nem página', () => {

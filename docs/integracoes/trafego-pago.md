@@ -182,12 +182,12 @@ Conversions API (mesmo `event_id`, prefixo `eng.`).
 | Evento | Quando sai |
 | :--- | :--- |
 | `Engaged30s` / `Engaged60s` / `Engaged120s` / `Engaged180s` | 30, 60, 120 e 180 segundos **ativos** na sessão |
-| `QualifiedVisitor` | 60 segundos ativos **e** pelo menos 2 páginas diferentes |
-| `ReturningVisitor` | o visitante volta em **outro dia** do calendário dele |
+| `QualifiedVisitor` | 120 segundos ativos **e** pelo menos 2 páginas diferentes |
+| `ReturningVisitor` | uma sessão nova em **outro dia** do calendário do visitante |
 
-- **Tempo ativo:** só conta com a aba visível e com alguma interação (mouse, toque, tecla ou
-  rolagem) nos últimos 30 segundos. Parado, em outra aba ou com o computador suspenso, o
-  relógio para. Rotas fora do rastreamento (redefinição de senha, verificação de e-mail,
+- **Tempo ativo:** só conta com a aba visível, a janela com foco e alguma interação (mouse,
+  toque, tecla ou rolagem) nos últimos 30 segundos. Parado, em outra aba, em outra janela ou
+  com o computador suspenso, o relógio para, e volta a andar na próxima interação. Rotas fora do rastreamento (redefinição de senha, verificação de e-mail,
   retorno de login) não contam.
 - **Sessão:** o tempo soma entre as páginas da SPA e sobrevive a um recarregamento
   (`sessionStorage`, chave `pdl_engagement`). Cada evento sai no máximo uma vez por sessão.
@@ -287,6 +287,11 @@ treina mais rápido, mas não herda o histórico.
   sem código criados pela **Ferramenta de configuração de eventos** da Meta, que vale para
   um pixel só. Esse evento extra só aparece no navegador, então também derruba a cobertura
   da Conversions API e gera o alerta de desduplicação.
+- **Conferir um evento:** em **Admin Django → Marketing → Eventos da Conversions API**, busque
+  pelo `event_id` (por exemplo `reg.…`). Há uma linha por pixel, com situação, tentativas,
+  data de envio, quantos eventos a Meta recebeu no lote e o `fbtrace_id` da resposta (também
+  dá para buscar por ele). O log do backend registra cada lote entregue com pixel, IDs dos
+  eventos e `fbtrace_id`, sem token nem dados do jogador.
 - **O mesmo `event_id` várias vezes pelo servidor** era o envio concorrente corrigido na
   2.13.1 (vários workers pegando o mesmo lote). A Meta já descartava as cópias pelo
   `event_id`, mas elas apareciam em "Testar eventos".

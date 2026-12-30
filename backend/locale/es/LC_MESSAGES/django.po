@@ -6407,3 +6407,12 @@ msgstr "Falta el token de la Conversions API de los píxeles %(ids)s. Indica un 
 #: apps/staff/application/integrations.py
 msgid "O token da Conversions API não pode ter espaço, vírgula ou ponto e vírgula."
 msgstr "El token de la Conversions API no puede tener espacios, comas ni punto y coma."
+
+msgid "Reservado até"
+msgstr "Reservado hasta"
+
+msgid "Eventos recebidos pela Meta"
+msgstr "Eventos recibidos por Meta"
+
+msgid "fbtrace_id da Meta"
+msgstr "fbtrace_id de Meta"

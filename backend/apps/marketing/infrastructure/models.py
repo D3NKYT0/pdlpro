@@ -62,6 +62,9 @@ class ConversionEventOutbox(BaseModel):
     # Reserva do envio: enquanto vale, nenhum outro worker pega o mesmo evento.
     locked_until = models.DateTimeField(_("Reservado até"), null=True, blank=True, db_index=True)
     claim_token = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
+    # Resposta da Meta ao lote em que o evento foi entregue.
+    meta_events_received = models.PositiveIntegerField(_("Eventos recebidos pela Meta"), null=True, blank=True)
+    meta_trace_id = models.CharField(_("fbtrace_id da Meta"), max_length=64, blank=True, default="")
 
     class Meta:
         verbose_name = _("Evento da Conversions API")
