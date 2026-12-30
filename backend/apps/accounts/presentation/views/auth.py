@@ -296,7 +296,7 @@ class OAuthCompleteView(InjectedAPIView):
         serializer = OAuthCompleteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
-        user, linked = self.resolve(CompleteOAuthUseCase).execute(
+        user, linked, created = self.resolve(CompleteOAuthUseCase).execute(
             CompleteOAuthInput(
                 provider=data["provider"],
                 code=data["code"],
@@ -317,7 +317,10 @@ class OAuthCompleteView(InjectedAPIView):
         )
         if user.is_2fa_enabled:
             return Response({"requires_2fa": True, "challenge": make_login_challenge(user.id)})
-        return build_auth_response(request, user)
+        response = build_auth_response(request, user)
+        # Só nesta resposta: a SPA registra o cadastro na medição quando a conta acabou de nascer.
+        response.data = {**response.data, "is_new_user": created}
+        return response
 
 
 class CompleteCredentialsView(InjectedAPIView):

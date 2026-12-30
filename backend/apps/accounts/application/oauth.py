@@ -170,7 +170,7 @@ class CompleteOAuthUseCase(UseCase[CompleteOAuthInput, tuple]):
     """Troca o código OAuth por vínculo social ou usuário autenticável.
 
     Uso: resolva pelo container e chame ``execute(data)`` com ``CompleteOAuthInput``. O retorno é
-    ``(user, linked)``.
+    ``(user, linked, created)``; ``created`` indica conta nova, para a medição contar o cadastro uma vez.
     """
 
     def __init__(
@@ -235,6 +235,7 @@ class CompleteOAuthUseCase(UseCase[CompleteOAuthInput, tuple]):
 
         social = self._social.find_by_provider_uid(data.provider, provider_uid)
         matched_by_mailbox = False
+        created = False
         if stored.get("mode") == "link":
             user = self._users.get_active_orm(stored.get("user_id"))
             if not user:
@@ -263,6 +264,7 @@ class CompleteOAuthUseCase(UseCase[CompleteOAuthInput, tuple]):
                     email=email,
                     display_name=display_name,
                 )
+                created = True
             matched_by_mailbox = True
 
         if not user.is_active:
@@ -279,5 +281,5 @@ class CompleteOAuthUseCase(UseCase[CompleteOAuthInput, tuple]):
             user=user,
             extra_data=profile,
         )
-        return user, stored.get("mode") == "link"
+        return user, stored.get("mode") == "link", created
 

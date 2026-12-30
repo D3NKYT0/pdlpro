@@ -68,7 +68,7 @@ export const authApi = {
       body: JSON.stringify({ provider, mode }),
     }),
   completeOAuth: (provider: 'google' | 'discord', code: string, state: string) =>
-    request<ApiUser | TwoFactorChallenge | { linked: true }>('/auth/oauth/complete/', {
+    request<(ApiUser & { is_new_user?: boolean }) | TwoFactorChallenge | { linked: true }>('/auth/oauth/complete/', {
       method: 'POST',
       body: JSON.stringify({ provider, code, state }),
     }),

@@ -23,6 +23,11 @@ const PARAM_KEYS = [
 ] as const
 
 const MAX_VALUE_LENGTH = 200
+// Click IDs não podem ser cortados nem alterados: acima do limite do servidor são descartados.
+const CLICK_ID_KEYS: ReadonlySet<string> = new Set(['fbclid', 'gclid', 'ttclid'])
+const MAX_CLICK_ID_LENGTH = 500
+// Mesma validade do cookie `_fbc` da Meta.
+const META_CLICK_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000
 
 export interface AttributionTouch {
   utm_source: string
@@ -38,9 +43,17 @@ export interface AttributionTouch {
   captured_at: string
 }
 
+/** Último clique em anúncio da Meta: o `fbclid` como veio na URL e quando foi visto. */
+export interface MetaClick {
+  fbclid: string
+  captured_at: string
+}
+
 export interface AttributionState {
   first: AttributionTouch | null
   last: AttributionTouch | null
+  /** Fica guardado mesmo que uma origem posterior, sem `fbclid`, vire a última. */
+  click?: MetaClick
 }
 
 function emptyTouch(): AttributionTouch {
@@ -85,7 +98,10 @@ export function parseAttribution(href: string, referrer = '', now = new Date()):
   const touch = emptyTouch()
   let found = false
   for (const key of PARAM_KEYS) {
-    const value = (url.searchParams.get(key) || '').trim().slice(0, MAX_VALUE_LENGTH)
+    const raw = (url.searchParams.get(key) || '').trim()
+    const value = CLICK_ID_KEYS.has(key)
+      ? (raw.length <= MAX_CLICK_ID_LENGTH ? raw : '')
+      : raw.slice(0, MAX_VALUE_LENGTH)
     if (value) {
       touch[key] = value
       found = true
@@ -125,9 +141,38 @@ function readFrom(storage: Storage): AttributionState | null {
     const raw = storage.getItem(ATTRIBUTION_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<AttributionState>
-    return { first: parsed.first ?? null, last: parsed.last ?? null }
+    return { first: parsed.first ?? null, last: parsed.last ?? null, ...(parsed.click ? { click: parsed.click } : {}) }
   } catch {
     return null
+  }
+}
+
+function clickOf(touch: AttributionTouch | null): MetaClick | undefined {
+  return touch?.fbclid ? { fbclid: touch.fbclid, captured_at: touch.captured_at } : undefined
+}
+
+function newestClick(...clicks: Array<MetaClick | undefined>): MetaClick | undefined {
+  return clicks.reduce((best, click) => (click && (!best || click.captured_at > best.captured_at) ? click : best), undefined)
+}
+
+/** Último clique da Meta ainda válido (90 dias), ou `null`. */
+export function readMetaClick(now = Date.now()): MetaClick | null {
+  const click = readAttribution().click
+  if (!click) return null
+  const age = now - Date.parse(click.captured_at)
+  return Number.isFinite(age) && age <= META_CLICK_MAX_AGE_MS ? click : null
+}
+
+/** Origem com campanha (UTM ou click ID); só o referrer não conta. */
+function hasCampaign(touch: AttributionTouch): boolean {
+  return PARAM_KEYS.some((key) => Boolean(touch[key]))
+}
+
+function sessionHasOrigin(): boolean {
+  try {
+    return Boolean(readFrom(window.sessionStorage)?.last)
+  } catch {
+    return false
   }
 }
 
@@ -152,7 +197,14 @@ export function readAttribution(): AttributionState {
     return pickOldest ? older : newer
   }
   return all.reduce<AttributionState>(
-    (acc, state) => ({ first: byDate(acc.first, state.first, true), last: byDate(acc.last, state.last, false) }),
+    (acc, state) => {
+      const click = newestClick(acc.click, state.click, clickOf(state.first), clickOf(state.last))
+      return {
+        first: byDate(acc.first, state.first, true),
+        last: byDate(acc.last, state.last, false),
+        ...(click ? { click } : {}),
+      }
+    },
     { first: null, last: null },
   )
 }
@@ -168,17 +220,24 @@ function write(state: AttributionState) {
   }
 }
 
-/** Registra a origem da visita atual, preservando a primeira origem já conhecida. */
+/**
+ * Registra a origem da visita atual, preservando a primeira origem já conhecida.
+ *
+ * `document.referrer` não muda ao navegar na SPA nem ao recarregar, e voltar de um login
+ * Google/Discord traz o referrer do provedor. Por isso, um referrer sem campanha não substitui
+ * a origem que a sessão já tem.
+ */
 export function captureAttribution(href?: string, referrer?: string, now = new Date()): AttributionState {
   if (typeof window === 'undefined') return { first: null, last: null }
   const touch = parseAttribution(href ?? window.location.href, referrer ?? document.referrer, now)
   const current = readAttribution()
-  if (!touch) {
+  if (!touch || (!hasCampaign(touch) && sessionHasOrigin())) {
     // Persiste no localStorage o que estava só na sessão quando o consentimento chegou.
     if (current.last) write(current)
     return current
   }
-  const next = { first: current.first ?? touch, last: touch }
+  const click = newestClick(current.click, clickOf(touch))
+  const next: AttributionState = { first: current.first ?? touch, last: touch, ...(click ? { click } : {}) }
   write(next)
   return next
 }

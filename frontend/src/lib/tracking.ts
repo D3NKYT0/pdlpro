@@ -1,6 +1,6 @@
 import { hasAnalyticsConsent, hasMarketingConsent } from './cookieConsent'
 import { isTrackingBlockedPath, sanitizedPageLocation, sanitizeTrackedPath } from './trackingPrivacy'
-import { readAttribution } from './attribution'
+import { readMetaClick } from './attribution'
 
 export interface TrackingEnv {
   VITE_GTAG_ID?: string
@@ -80,6 +80,8 @@ let lastMetaDispatchedPath: string | null = null
 let lastTiktokDispatchedPath: string | null = null
 /** Tags adiadas porque a página inicial era uma rota sensível (token na URL). */
 let deferredLoad = false
+// Cadastro concluído numa rota sem tags (retorno do OAuth): sai na próxima página medida.
+let pendingRegistration: string | null = null
 /** Envio ao backend (Conversions API). Injetado no bootstrap: `lib/` não faz HTTP. */
 let serverRelay: MetaServerRelay | null = null
 
@@ -114,14 +116,29 @@ export function readCookie(name: string): string {
   return ''
 }
 
+/**
+ * `fbc` do clique mais recente. Vale o cookie `_fbc` do Pixel; sem ele (consentimento dado
+ * depois de trocar de página, Pixel bloqueado) ou com um clique mais novo que o cookie, monta
+ * `fb.1.<ms>.<fbclid>` com a hora em que o clique chegou, sem alterar o `fbclid`.
+ */
+function currentFbc(click: ReturnType<typeof readMetaClick>): string {
+  const cookie = readCookie('_fbc')
+  if (!click) return cookie
+  const seenAt = Date.parse(click.captured_at)
+  const [, , cookieAt, ...cookieId] = cookie.split('.')
+  if (cookie && (cookieId.join('.') === click.fbclid || Number(cookieAt) >= seenAt)) return cookie
+  return `fb.1.${seenAt}.${click.fbclid}`
+}
+
 /** Sinais do Pixel e página atual (sem query string) para casar o evento no servidor. */
 export function metaBrowserSignals(path?: string): Pick<MetaServerEvent, 'event_source_url' | 'fbp' | 'fbc' | 'fbclid'> {
   const current = path ?? (typeof window === 'undefined' ? '/' : currentPathname())
+  const click = readMetaClick()
   return {
     event_source_url: sanitizedPageLocation(current) ?? '',
     fbp: readCookie('_fbp'),
-    fbc: readCookie('_fbc'),
-    fbclid: readAttribution().last?.fbclid ?? '',
+    fbc: currentFbc(click),
+    fbclid: click?.fbclid ?? '',
   }
 }
 
@@ -465,6 +482,9 @@ function loadMarketingPixels(config: TrackingConfig) {
     }
 
     if (typeof window.fbq === 'function') {
+      // O site já envia um PageView por página, com `eventID` e cópia na Conversions API. Sem
+      // isto, o Pixel dispara outro, sem ID, a cada troca de rota (history.pushState).
+      ;(window.fbq as { disablePushState?: boolean }).disablePushState = true
       if (allowMarketing) {
         window.fbq('consent', 'grant')
       } else {
@@ -658,6 +678,12 @@ export function trackPageView(path: string, title?: string) {
     window.ttq.page()
     lastTiktokDispatchedPath = path
   }
+
+  if (pendingRegistration !== null && !isTrackingBlockedPath(currentPathname())) {
+    const method = pendingRegistration
+    pendingRegistration = null
+    trackRegistration(method)
+  }
 }
 
 /**
@@ -694,10 +720,15 @@ export function trackEngagement(name: string, params: { engaged_seconds: number;
 }
 
 /**
- * Evento de Conversão: Cadastro de novo usuário concluído.
+ * Evento de Conversão: Cadastro de novo usuário concluído (`email`, `google` ou `discord`).
+ * Em rota sem tags (retorno do OAuth), espera a próxima página medida.
  */
 export function trackRegistration(method = 'email') {
   if (typeof window === 'undefined') return
+  if (isTrackingBlockedPath(currentPathname())) {
+    pendingRegistration = method
+    return
+  }
 
   dispatchGoogleEvent('sign_up', { method })
 
@@ -821,5 +852,6 @@ export function resetTrackingForTesting() {
   lastMetaDispatchedPath = null
   lastTiktokDispatchedPath = null
   deferredLoad = false
+  pendingRegistration = null
   serverRelay = null
 }

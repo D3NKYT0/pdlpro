@@ -19,7 +19,7 @@ import {
   type MetaServerEvent,
 } from './tracking'
 import * as cookieConsent from './cookieConsent'
-import { ATTRIBUTION_STORAGE_KEY } from './attribution'
+import { ATTRIBUTION_STORAGE_KEY, captureAttribution } from './attribution'
 
 const FBP = 'fb.1.1700000000000.123456789'
 
@@ -283,5 +283,61 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
 
     initTracking({ VITE_GTM_ID: 'GTM-OURS1' })
     expect(sources()).toEqual(['https://www.googletagmanager.com/gtm.js?id=GTM-OURS1'])
+  })
+
+  it('sends the ad click as fbc on the registration when there is no _fbc cookie', () => {
+    const at = new Date(Date.now() - 60_000)
+    captureAttribution('https://pdl.example/?fbclid=IwAR_Real-1', 'https://l.facebook.com/', at)
+    captureAttribution('https://pdl.example/register', 'https://l.facebook.com/')
+
+    trackRegistration('email')
+
+    expect(relay.mock.calls[0][0]).toMatchObject({ event_name: 'CompleteRegistration', fbc: `fb.1.${at.getTime()}.IwAR_Real-1` })
+  })
+
+  it('keeps the _fbc cookie of the same click and replaces it only by a newer click', () => {
+    const at = Date.now() - 60_000
+    document.cookie = `_fbc=fb.1.${at + 500}.IwAR_1; path=/`
+    captureAttribution('https://pdl.example/?fbclid=IwAR_1', '', new Date(at))
+    trackDownload('Client')
+    expect(relay.mock.calls[0][0].fbc).toBe(`fb.1.${at + 500}.IwAR_1`)
+
+    captureAttribution('https://pdl.example/?fbclid=IwAR_2', '', new Date(at + 30_000))
+    trackDownload('Client')
+    expect(relay.mock.calls[1][0].fbc).toBe(`fb.1.${at + 30_000}.IwAR_2`)
+  })
+
+  it('never makes up an fbc on a direct visit', () => {
+    captureAttribution('https://pdl.example/register', '')
+    trackRegistration('email')
+    expect(relay.mock.calls[0][0]).toMatchObject({ fbc: '', fbclid: '' })
+  })
+
+  it('turns off the automatic PageView of the Pixel on route changes', () => {
+    resetTrackingForTesting()
+    delete (window as any).fbq
+    initTracking({ VITE_META_PIXEL_ID: '123456789012345' })
+    expect((window.fbq as any).disablePushState).toBe(true)
+  })
+
+  it('holds a registration made on the OAuth callback and sends it once on the next page', () => {
+    resetTrackingForTesting()
+    delete (window as any).fbq
+    window.history.replaceState(null, '', '/auth/callback/google')
+    initTracking({ VITE_META_PIXEL_ID: '123456789012345' })
+    setMetaServerRelay(relay)
+    trackRegistration('google')
+    expect(relay).not.toHaveBeenCalled()
+
+    window.history.replaceState(null, '', '/complete-account')
+    trackPageView('/complete-account')
+    trackPageView('/panel')
+
+    const sent = relay.mock.calls.map(([event]) => event).filter((event) => event.event_name === 'CompleteRegistration')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].custom_data).toEqual({ content_name: 'google' })
+    const pixel = ((window.fbq as any).queue as unknown[][]).filter((args) => args[2] === 'CompleteRegistration')
+    expect(pixel).toHaveLength(1)
+    expect((pixel[0][4] as { eventID: string }).eventID).toBe(sent[0].event_id)
   })
 })

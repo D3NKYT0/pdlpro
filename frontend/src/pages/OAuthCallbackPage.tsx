@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { AuthPanel } from '../components/auth/AuthPanel'
 import { useAuth } from '../contexts/AuthContext'
 import type { OAuthProvider } from '../lib/oauth'
+import { trackRegistration } from '../lib/tracking'
 import { useSensitiveParam } from '../hooks/useSensitiveParam'
 import { authApi, isTwoFactorChallenge } from '../services/api'
 
@@ -51,6 +52,7 @@ export function OAuthCallbackPage() {
         return
       }
       await refreshUser()
+      if ('is_new_user' in result && result.is_new_user) trackRegistration(provider)
       toast.success(t('oauth.loginSuccess', { provider: provider === 'google' ? t('common.google') : t('common.discord') }))
       navigate(
         'has_usable_password' in result && result.has_usable_password === false

@@ -14,6 +14,8 @@ import { VerifyEmailPage } from './VerifyEmailPage'
 import { OAuthCallbackPage } from './OAuthCallbackPage'
 import { scrubSensitiveQueryForCurrentPath } from '../lib/trackingPrivacy'
 
+const trackRegistration = vi.hoisted(() => vi.fn())
+vi.mock('../lib/tracking', async original => ({ ...await original<object>(), trackRegistration }))
 const refreshUser = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
 vi.mock('../contexts/AuthContext', () => ({ useAuth: () => ({ refreshUser }) }))
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
@@ -98,6 +100,13 @@ it.each([
   expect(authApi.completeOAuth).toHaveBeenCalledOnce()
   expect(authApi.completeOAuth).toHaveBeenCalledWith('google', 'code', 'state')
   if (challenge) { expect(screen.getByRole('status')).toHaveTextContent(challenge); expect(refreshUser).not.toHaveBeenCalled() }
+})
+it.each([[true, 1], [false, 0], [undefined, 0]] as const)('callback OAuth com is_new_user=%s registra %s cadastro', async (isNew, times) => {
+  vi.mocked(authApi.completeOAuth).mockResolvedValue({ username: 'oauth', has_usable_password: false, is_new_user: isNew } as never)
+  mount(<OAuthCallbackPage />, '/callback/discord?code=novo&state=state', '/callback/:provider')
+  expect(await screen.findByRole('heading', { name: '/complete-account' })).toBeVisible()
+  expect(trackRegistration).toHaveBeenCalledTimes(times)
+  if (times) expect(trackRegistration).toHaveBeenCalledWith('discord')
 })
 it.each(['/callback/unknown?code=c&state=s', '/callback/google?code=c', '/callback/discord?state=s'])('callback inválido %s não troca credenciais', async url => {
   mount(<OAuthCallbackPage />, url, '/callback/:provider')
