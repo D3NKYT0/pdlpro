@@ -7,6 +7,7 @@ import {
   forgetPersistentAttribution,
   parseAttribution,
   readAttribution,
+  readMetaClick,
 } from './attribution'
 import * as cookieConsent from './cookieConsent'
 
@@ -87,6 +88,41 @@ describe('attribution (UTMs e click IDs)', () => {
     const state = readAttribution()
     expect(state.first?.utm_source).toBe('google')
     expect(state.last?.utm_source).toBe('discord')
+  })
+
+  it('keeps the ad click after SPA navigation, reload and an OAuth round trip', () => {
+    captureAttribution('https://pdl.example/?fbclid=IwAR_real&utm_source=meta', 'https://l.facebook.com/', FIRST)
+    // Aceite dos cookies em outra página: a URL mudou, mas document.referrer é o mesmo.
+    captureAttribution('https://pdl.example/register', 'https://l.facebook.com/', LATER)
+    captureAttribution('https://pdl.example/auth/callback/google', 'https://accounts.google.com/', LATER)
+
+    expect(readAttribution().last).toMatchObject({ fbclid: 'IwAR_real', utm_source: 'meta', captured_at: FIRST.toISOString() })
+    expect(readMetaClick(LATER.getTime())).toEqual({ fbclid: 'IwAR_real', captured_at: FIRST.toISOString() })
+  })
+
+  it('keeps the click when a later campaign has no fbclid, replaces it on a new click and expires in 90 days', () => {
+    captureAttribution('https://pdl.example/?fbclid=IwAR_old', '', FIRST)
+    captureAttribution('https://pdl.example/?utm_source=youtube', '', LATER)
+    expect(readAttribution().last?.utm_source).toBe('youtube')
+    expect(readMetaClick(LATER.getTime())?.fbclid).toBe('IwAR_old')
+    expect(readMetaClick(FIRST.getTime() + 91 * 86_400_000)).toBeNull()
+
+    captureAttribution('https://pdl.example/?fbclid=IwAR_new', '', LATER)
+    expect(readMetaClick(LATER.getTime())?.fbclid).toBe('IwAR_new')
+  })
+
+  it('a new session coming from another site replaces the last origin', () => {
+    vi.spyOn(cookieConsent, 'hasMarketingConsent').mockReturnValue(true)
+    captureAttribution('https://pdl.example/?utm_source=meta', '', FIRST)
+    sessionStorage.clear()
+    captureAttribution('https://pdl.example/', 'https://www.google.com/', LATER)
+    expect(readAttribution().last).toMatchObject({ utm_source: '', referrer: 'https://www.google.com/' })
+  })
+
+  it('never cuts an fbclid: keeps it whole up to the server limit and drops it above', () => {
+    const long = `IwY2${'aB'.repeat(200)}`
+    expect(parseAttribution(`https://pdl.example/?fbclid=${long}`)?.fbclid).toBe(long)
+    expect(parseAttribution(`https://pdl.example/?fbclid=${'a'.repeat(501)}`)).toBeNull()
   })
 
   it('tolerates corrupted storage', () => {

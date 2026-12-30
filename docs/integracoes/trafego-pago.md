@@ -308,8 +308,22 @@ Quando uma agência instala o próprio pixel por um contêiner do GTM:
   deduplicação, cadastre o pixel dela na lista de pixels da Meta do painel com o token dela
   (assim ela nem precisa de tag), ou use o `meta_event_id` numa Conversions API própria.
 
+### Clique do anúncio (`fbc`) até o cadastro
+
+- O `fbclid` da URL de entrada fica guardado como veio, com a hora de chegada: na sessão antes
+  do consentimento e no navegador depois dele, por até 90 dias. Troca de página, recarga e
+  retorno do Google/Discord não apagam o clique.
+- O servidor recebe o cookie `_fbc` do Pixel. Se ele não existir, ou for de um clique mais
+  antigo, o site monta `fb.1.<hora do clique em ms>.<fbclid>`. Sem clique, `fbc` vai vazio.
+- O `external_id` vai só pela Conversions API; a desduplicação usa o `event_id`.
+- Conta nova por Google/Discord envia `CompleteRegistration` com `content_name` `google` ou
+  `discord`. O retorno do provedor é uma rota sem tags, então o evento sai na página seguinte.
+
 ### Eventos repetidos no Gerenciador de Eventos
 
+- **`PageView` sem `event_id`:** o Pixel dispara um sozinho a cada `history.pushState`. O site
+  desliga isso com `fbq.disablePushState = true`, porque já envia o próprio. A opção vale para
+  o `fbq` da página inteira: um pixel de agência por GTM deve usar o evento `pdl_meta`.
 - **O site manda um evento lógico por ação, por pixel:** um `fbq` no navegador e uma cópia
   pela Conversions API, com o mesmo `event_id`. A Meta junta os dois. Cada pixel deduplica
   sozinho, porque a fila grava e envia uma cópia por pixel.

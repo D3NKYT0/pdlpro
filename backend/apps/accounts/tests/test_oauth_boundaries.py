@@ -80,8 +80,9 @@ def test_verified_profile_creates_user_and_consumes_state(provider, mocker):
     profile = {"sub": "uid", "id": "uid", "email": "HERO@Test.dev", "email_verified": True, "verified": True, "name": "Hero"}
     fetch = mocker.patch("apps.accounts.application.oauth._profile", return_value=profile)
     state = begin(provider)
-    user, linked = complete_oauth(provider, "code", state)
+    user, linked, created = complete_oauth(provider, "code", state)
     assert not linked
+    assert created
     assert user.email == "hero@test.dev"
     assert user.is_email_verified
     assert not user.has_usable_password()
@@ -92,11 +93,31 @@ def test_verified_profile_creates_user_and_consumes_state(provider, mocker):
     fetch.assert_called_once()
 
 
+def test_http_response_flags_only_the_first_login_as_new_user(api, mocker):
+    profile = {"sub": "uid", "email": "novo@test.dev", "email_verified": True, "name": "Novo"}
+    mocker.patch("apps.accounts.application.oauth._profile", return_value=profile)
+
+    def login():
+        url = api.post("/api/v1/auth/oauth/begin/", {"provider": "google", "mode": "login"}, format="json").data[
+            "authorization_url"
+        ]
+        state = parse_qs(urlparse(url).query)["state"][0]
+        return api.post(
+            "/api/v1/auth/oauth/complete/", {"provider": "google", "code": "code", "state": state}, format="json"
+        )
+
+    first, second = login(), login()
+    assert first.status_code == 200, first.data
+    assert first.data["email"] == "novo@test.dev"
+    assert first.data["is_new_user"] is True
+    assert second.data["is_new_user"] is False
+
+
 def test_oauth_user_must_complete_local_credentials(api, mocker):
     profile = {"sub": "uid", "id": "uid", "email": "oauth@test.dev", "email_verified": True, "verified": True, "name": "OAuth"}
     mocker.patch("apps.accounts.application.oauth._profile", return_value=profile)
     state = begin("google")
-    user, _ = complete_oauth("google", "code", state)
+    user, _, _ = complete_oauth("google", "code", state)
     api.force_authenticate(user=user)
 
     denied = api.post(
@@ -171,7 +192,7 @@ def test_unconfigured_provider_rejected(settings):
 def test_existing_verified_email_reuses_user(mocker):
     user = get_user_model().objects.create_user(username="existing", email="hero@test.dev", is_email_verified=True)
     mocker.patch("apps.accounts.application.oauth._profile", return_value={"sub": "uid", "email": "HERO@test.dev", "email_verified": True})
-    result, linked = complete_oauth("google", "code", begin())
+    result, linked, _created = complete_oauth("google", "code", begin())
     assert result.pk == user.pk
     assert not linked
     assert get_user_model().objects.count() == 1
@@ -205,7 +226,7 @@ def test_gmail_variant_reuses_existing_account(mocker):
         "apps.accounts.application.oauth._profile",
         return_value={"sub": "gid", "email": "herouser@gmail.com", "email_verified": True},
     )
-    result, linked = complete_oauth("google", "code", begin())
+    result, linked, _created = complete_oauth("google", "code", begin())
     assert not linked
     assert result.pk == user.pk
     assert get_user_model().objects.count() == 1
@@ -256,6 +277,6 @@ def test_closed_registration_allows_existing_oauth_login(mocker):
         "apps.accounts.application.oauth._profile",
         return_value={"sub": "uid", "email": "HERO@test.dev", "email_verified": True},
     )
-    result, _linked = complete_oauth("google", "code", begin())
+    result, _linked, _created = complete_oauth("google", "code", begin())
     assert result.pk == user.pk
     assert get_user_model().objects.count() == 1

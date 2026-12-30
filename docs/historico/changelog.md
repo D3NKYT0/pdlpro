@@ -8,6 +8,14 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.15.1] - 2026-12-30
+
+### Corrigido
+
+- O clique do anúncio da Meta (`fbclid`/`fbc`) chega ao cadastro mesmo quando o visitante troca de página antes de aceitar os cookies, recarrega a página, volta de um login Google/Discord ou bloqueia o Pixel. O `fbc` usa a hora em que o clique chegou, vale por 90 dias e o `fbclid` não é mais cortado em 200 caracteres. Um referrer sem campanha não substitui mais a origem da sessão.
+- O Pixel da Meta não dispara mais um `PageView` automático, sem `event_id`, a cada troca de página. Fica só o do site, com o mesmo ID no navegador e na Conversions API.
+- Conta criada por Google ou Discord passa a contar como cadastro (`CompleteRegistration`, `sign_up` no Google), uma vez, na primeira página depois do retorno do provedor.
+
 ## [2.15.0] - 2026-12-30
 
 ### Adicionado
