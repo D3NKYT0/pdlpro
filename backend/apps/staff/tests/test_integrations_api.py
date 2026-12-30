@@ -723,6 +723,11 @@ def test_meta_token_per_pixel_from_the_list_without_commas(api, superuser, hosts
     assert settings.META_CAPI_ACCESS_TOKEN == "tok-b,tok-a"
     api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222"}, format="json")
     assert settings.META_CAPI_ACCESS_TOKEN == "tok-b"
+    # Com um pixel só, o token aparece como do pixel, não como "token para todos".
+    field, _raw = _meta_token_status(api)
+    assert [(i["pixel_id"], i["configured"], i["shared"]) for i in field["items"]] == [
+        ("222222222222222", True, False),
+    ]
 
     # Com tokens por pixel, um pixel novo sem token é recusado e nada muda.
     api.patch(endpoint, {"VITE_META_PIXEL_ID": "222222222222222,111111111111111", "META_CAPI_PIXEL_TOKENS": {"111111111111111": "tok-a"}}, format="json")

@@ -126,7 +126,8 @@ def _meta_token_items(section_data: dict[str, Any], token_text: str) -> list[dic
 
     pixel_ids = _text(_effective(section_data, META_PIXEL_KEY))
     paired = tokens_by_pixel(pixel_ids, token_text)
-    shared = len(split_tokens(token_text)) == 1
+    # Com um pixel só, o token é dele: "para todos" só faz sentido com dois ou mais pixels.
+    shared = len(split_tokens(token_text)) == 1 and len(split_values(pixel_ids)) > 1
     items: list[dict[str, Any]] = []
     for pixel_id in split_values(pixel_ids):
         token = paired.get(pixel_id, "")

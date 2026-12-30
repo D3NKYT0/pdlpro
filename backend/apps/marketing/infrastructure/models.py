@@ -59,6 +59,9 @@ class ConversionEventOutbox(BaseModel):
     attempts = models.PositiveSmallIntegerField(_("Tentativas"), default=0)
     last_error = models.CharField(_("Último erro"), max_length=500, blank=True, default="")
     sent_at = models.DateTimeField(_("Enviado em"), null=True, blank=True)
+    # Reserva do envio: enquanto vale, nenhum outro worker pega o mesmo evento.
+    locked_until = models.DateTimeField(_("Reservado até"), null=True, blank=True, db_index=True)
+    claim_token = models.UUIDField(null=True, blank=True, db_index=True, editable=False)
 
     class Meta:
         verbose_name = _("Evento da Conversions API")

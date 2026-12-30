@@ -2,11 +2,18 @@
 
 [← Índice](../README.md) · [Fonte única](../projeto/fonte-unica.md)
 
-> **Atualizado:** 22 de dezembro de 2026
+> **Atualizado:** 30 de dezembro de 2026
 
 Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## [2.13.1] - 2026-12-30
+
+### Corrigido
+
+- Conversions API da Meta: o mesmo evento não é mais enviado duas ou três vezes pelo servidor. Com vários workers do gunicorn (ou o beat do Celery junto), um envio podia pegar eventos que outro envio ainda estava entregando. Agora cada lote fica reservado enquanto espera a resposta da Meta, e a reserva vence sozinha se o processo cair no meio.
+- Admin → Integrações → Analytics & Pixels: com um pixel só, o token salvo na linha dele aparece como token do pixel, e não mais como "token para todos".
 
 ## [2.13.0] - 2026-12-22
 

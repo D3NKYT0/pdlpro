@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from datetime import timedelta
 from email.message import Message
 from io import BytesIO
 from urllib.error import HTTPError, URLError
@@ -9,6 +10,7 @@ from urllib.error import HTTPError, URLError
 import pytest
 from django.contrib.auth import get_user_model
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.marketing.application.use_cases import MAX_ATTEMPTS, FlushConversionsUseCase
@@ -390,6 +392,45 @@ def test_flush_keeps_events_for_retry_on_transient_failure(client, graph):
 
 
 @pytest.mark.django_db
+def test_concurrent_flush_does_not_resend_events_already_in_flight(client, graph):
+    """Vários workers do gunicorn: um envio em andamento não pode ser pego de novo por outro."""
+
+    from apps.marketing.infrastructure.repositories import DjangoConversionOutbox
+
+    with META_ON:
+        client.post(EVENTS, _event(), format="json")
+        outbox = DjangoConversionOutbox()
+        in_flight = outbox.claim_pending(10, MAX_ATTEMPTS)  # worker A esperando a Meta
+        assert len(in_flight) == 1
+        assert outbox.claim_pending(10, MAX_ATTEMPTS) == []  # worker B não pega o mesmo
+        result = _flush()  # worker C também não reenvia
+
+    assert result.sent == 0
+    assert graph.calls == []
+    row = ConversionEventOutbox.objects.get()
+    assert row.status == "pending"
+    assert row.attempts == 1
+
+
+@pytest.mark.django_db
+def test_stale_claim_returns_event_to_the_queue(client, graph):
+    """Se o processo morrer no meio do envio, a reserva vence e o evento é enviado depois."""
+
+    from apps.marketing.infrastructure.repositories import DjangoConversionOutbox
+
+    with META_ON:
+        client.post(EVENTS, _event(), format="json")
+        DjangoConversionOutbox().claim_pending(10, MAX_ATTEMPTS)
+        ConversionEventOutbox.objects.update(locked_until=timezone.now() - timedelta(seconds=1))
+        result = _flush()
+
+    assert result.sent == 1
+    assert len(graph.calls) == 1
+    row = ConversionEventOutbox.objects.get()
+    assert (row.status, row.attempts, row.locked_until, row.claim_token) == ("sent", 2, None, None)
+
+
+@pytest.mark.django_db
 def test_flush_gives_up_after_max_attempts(client, graph):
     graph.error = URLError("down")
     with META_ON:
@@ -486,10 +527,6 @@ def test_thread_delivery_coalesces_bursts_after_commit(client, graph, monkeypatc
 
 @pytest.mark.django_db
 def test_celery_task_flushes_and_purges(client, graph):
-    from datetime import timedelta
-
-    from django.utils import timezone
-
     from apps.marketing.tasks import flush_meta_events
 
     with META_ON:

@@ -247,6 +247,25 @@ treina mais rápido, mas não herda o histórico.
 - Alternativa sem código: compartilhar o pixel treinado com a conta de anúncios do cliente no
   Business Manager e usar os públicos e lookalikes dele.
 
+### Eventos repetidos no Gerenciador de Eventos
+
+- **O site manda um evento lógico por ação, por pixel:** um `fbq` no navegador e uma cópia
+  pela Conversions API, com o mesmo `event_id`. A Meta junta os dois. Cada pixel deduplica
+  sozinho, porque a fila grava e envia uma cópia por pixel.
+- **Evento sem `event_id` ou com `content_name` diferente do site** (por exemplo
+  `CompleteRegistration` com "Cadastro por email") não vem do código do PDL. O site usa o
+  método como `content_name` (`email`) e `event_id` `reg.<uuid>`. Procure a origem em tags
+  antigas do GTM (inclusive versões publicadas e não só o espaço de trabalho) e em eventos
+  sem código criados pela **Ferramenta de configuração de eventos** da Meta, que vale para
+  um pixel só. Esse evento extra só aparece no navegador, então também derruba a cobertura
+  da Conversions API e gera o alerta de desduplicação.
+- **O mesmo `event_id` várias vezes pelo servidor** era o envio concorrente corrigido na
+  2.13.1 (vários workers pegando o mesmo lote). A Meta já descartava as cópias pelo
+  `event_id`, mas elas apareciam em "Testar eventos".
+- `Login`, `DownloadClient` e `Vote` são eventos personalizados (`trackCustom`).
+  `GameAccountCreated` sai só do servidor, quando o jogador cria ou vincula uma conta do jogo
+  no painel com o consentimento de marketing salvo, e não no cadastro do site.
+
 ### Como funciona
 
 - **Navegador → servidor.** `lib/tracking.ts` gera o `event_id`, chama
