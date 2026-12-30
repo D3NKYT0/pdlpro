@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.marketing.domain.entities import (
@@ -158,6 +158,13 @@ class DjangoMarketingProfileRepository(IMarketingProfileRepository):
         row.save(update_fields=["first_touch", "last_touch", "updated_at"])
 
 
+def _claim_lease() -> timedelta:
+    """Tempo da reserva: folga larga sobre o timeout do pedido à Meta."""
+
+    timeout = float(getattr(settings, "META_CAPI_TIMEOUT", 5.0) or 5.0)
+    return timedelta(seconds=max(60.0, timeout * 6))
+
+
 class DjangoConversionOutbox(IConversionOutbox):
     """Fila em ``ConversionEventOutbox``; a restrição única impede o mesmo evento duas vezes por pixel."""
 
@@ -186,32 +193,53 @@ class DjangoConversionOutbox(IConversionOutbox):
         return created
 
     def claim_pending(self, limit: int, max_attempts: int) -> list[QueuedConversion]:
+        """Reserva um lote para este envio.
+
+        O gunicorn roda vários workers, cada um com a sua thread de envio (e o beat do Celery
+        pode rodar junto). A reserva (``claim_token`` + ``locked_until``) impede que dois envios
+        peguem o mesmo evento enquanto o primeiro ainda espera a resposta da Meta. O ``UPDATE``
+        condicional garante isso também no SQLite, que ignora ``skip_locked``. Se o processo
+        morrer no meio, a reserva vence e o evento volta para a fila.
+        """
+
+        now = timezone.now()
+        token = uuid4()
+        free = Q(locked_until__isnull=True) | Q(locked_until__lte=now)
         with transaction.atomic():
-            rows = list(
+            candidates = list(
                 ConversionEventOutbox.objects.select_for_update(skip_locked=True)
-                .filter(status=ConversionEventOutbox.Status.PENDING, attempts__lt=max_attempts)
-                .order_by("seq_id")[:limit]
+                .filter(free, status=ConversionEventOutbox.Status.PENDING, attempts__lt=max_attempts)
+                .order_by("seq_id")
+                .values_list("seq_id", flat=True)[:limit]
             )
-            if rows:
-                ConversionEventOutbox.objects.filter(seq_id__in=[row.seq_id for row in rows]).update(
-                    attempts=F("attempts") + 1
-                )
+            if candidates:
+                ConversionEventOutbox.objects.filter(
+                    free, seq_id__in=candidates, status=ConversionEventOutbox.Status.PENDING
+                ).update(attempts=F("attempts") + 1, locked_until=now + _claim_lease(), claim_token=token)
+        if not candidates:
+            return []
+        rows = ConversionEventOutbox.objects.filter(claim_token=token).order_by("seq_id")
         return [
-            QueuedConversion(id=row.id, payload=row.payload, attempts=row.attempts + 1, pixel_id=row.pixel_id)
+            QueuedConversion(id=row.id, payload=row.payload, attempts=row.attempts, pixel_id=row.pixel_id)
             for row in rows
         ]
 
     def mark_sent(self, ids: Sequence[UUID]) -> None:
         ConversionEventOutbox.objects.filter(id__in=list(ids)).update(
-            status=ConversionEventOutbox.Status.SENT, sent_at=timezone.now(), last_error=""
+            status=ConversionEventOutbox.Status.SENT,
+            sent_at=timezone.now(),
+            last_error="",
+            locked_until=None,
+            claim_token=None,
         )
 
     def mark_failed(self, ids: Sequence[UUID], error: str, *, final: bool) -> None:
+        fields: dict[str, object] = {"last_error": (error or "")[:500], "locked_until": None, "claim_token": None}
         queryset = ConversionEventOutbox.objects.filter(id__in=list(ids))
-        queryset.update(last_error=(error or "")[:500])
         if final:
-            queryset.update(status=ConversionEventOutbox.Status.FAILED)
-        else:
+            fields["status"] = ConversionEventOutbox.Status.FAILED
+        queryset.update(**fields)
+        if not final:
             queryset.filter(attempts__gte=MAX_DELIVERY_ATTEMPTS).update(status=ConversionEventOutbox.Status.FAILED)
 
     def purge_sent(self, older_than_days: int) -> int:
