@@ -6,6 +6,7 @@ import { CookieConsentProvider, useCookieConsent } from '../../contexts/CookieCo
 import { MarketingSyncBridge } from './MarketingSyncBridge'
 import { setMetaServerRelay } from '../../lib/tracking'
 import { ATTRIBUTION_STORAGE_KEY } from '../../lib/attribution'
+import { ENGAGEMENT_VISIT_KEY } from '../../lib/engagement'
 import { trackingApi } from '../../services/api'
 
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }))
@@ -96,12 +97,14 @@ it('tells the server to forget signals when optional cookies are rejected', asyn
   const { user } = mount()
   await user.click(screen.getByText('accept'))
   await waitFor(() => expect(syncState).toHaveBeenCalledTimes(1))
+  localStorage.setItem(ENGAGEMENT_VISIT_KEY, '2026-12-29')
 
   await user.click(screen.getByText('reject'))
 
   await waitFor(() => expect(syncState).toHaveBeenCalledTimes(2))
   expect(syncState.mock.calls[1][0]).toEqual({ marketing_consent: false, first_touch: null, last_touch: null })
   expect(localStorage.getItem(ATTRIBUTION_STORAGE_KEY)).toBeNull()
+  expect(localStorage.getItem(ENGAGEMENT_VISIT_KEY)).toBeNull()
 })
 
 it('does not sync for visitors and retries after a failed sync', async () => {

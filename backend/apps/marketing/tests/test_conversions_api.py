@@ -156,6 +156,27 @@ def test_anonymous_event_is_queued_with_browser_signals_and_clean_url(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "name", ["Engaged30s", "Engaged60s", "Engaged120s", "Engaged180s", "QualifiedVisitor", "ReturningVisitor"]
+)
+def test_engagement_events_go_to_every_pixel_with_their_counters(client, name):
+    body = _event(
+        event_name=name,
+        event_id="eng.0b6c3b0e-2222",
+        custom_data={"engaged_seconds": 62, "page_count": 2, "secret": "x"},
+    )
+    with META_ON, override_settings(VITE_META_PIXEL_ID="111111111111111,222222222222222"):
+        response = client.post(EVENTS, body, format="json")
+
+    assert response.json()["queued"] is True
+    rows = ConversionEventOutbox.objects.order_by("pixel_id")
+    assert [row.pixel_id for row in rows] == ["111111111111111", "222222222222222"]
+    for row in rows:
+        assert (row.event_name, row.event_id) == (name, "eng.0b6c3b0e-2222")
+        assert row.payload["custom_data"] == {"engaged_seconds": 62, "page_count": 2}
+
+
+@pytest.mark.django_db
 def test_fbp_cookie_and_fbclid_are_used_when_body_has_no_signals(client):
     client.cookies["_fbp"] = FBP
     with META_ON:

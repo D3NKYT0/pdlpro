@@ -640,6 +640,21 @@ export function trackEvent(name: string, params?: Record<string, unknown>) {
 }
 
 /**
+ * Evento de permanência (`Engaged30s`…`Engaged180s`, `QualifiedVisitor`, `ReturningVisitor`),
+ * chamado por `lib/engagement.ts`. Vai para todos os pixels da Meta e para a Conversions API
+ * com o mesmo `event_id`, e para o GA4/GTM como evento personalizado. Devolve `false` quando o
+ * Pixel ainda não pode receber (sem consentimento, sem pixel ou script carregando), para a
+ * contagem tentar de novo sem marcar o evento como enviado.
+ */
+export function trackEngagement(name: string, params: { engaged_seconds: number; page_count: number }): boolean {
+  if (typeof window === 'undefined' || !metaReady()) return false
+  if (isTrackingBlockedPath(currentPathname())) return false
+  sendMetaEvent('trackCustom', name, newEventId('eng'), { ...params })
+  dispatchGoogleEvent(name, { ...params })
+  return true
+}
+
+/**
  * Evento de Conversão: Cadastro de novo usuário concluído.
  */
 export function trackRegistration(method = 'email') {

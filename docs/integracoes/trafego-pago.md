@@ -172,6 +172,34 @@ O sistema já monitora os principais marcos da jornada do jogador no servidor:
 | **Abertura do Checkout** | `begin_checkout` (value, currency) | `InitiateCheckout` | `InitiateCheckout` |
 | **Recarga / Compra Confirmada** | `purchase` + `conversion` (Google Ads) | `Purchase` (value, currency, contents) | `CompletePayment` (value, currency) |
 | **Conta do jogo criada/vinculada** | — | `GameAccountCreated` (só servidor) | — |
+| **Permanência no site** | `Engaged30s`… (mesmo nome) | `Engaged30s`, `Engaged60s`, `Engaged120s`, `Engaged180s`, `QualifiedVisitor`, `ReturningVisitor` (personalizados) | — |
+
+### Eventos de permanência (`lib/engagement.ts`)
+
+Qualificam o público pelo tempo de verdade no site, para todos os pixels cadastrados e pela
+Conversions API (mesmo `event_id`, prefixo `eng.`).
+
+| Evento | Quando sai |
+| :--- | :--- |
+| `Engaged30s` / `Engaged60s` / `Engaged120s` / `Engaged180s` | 30, 60, 120 e 180 segundos **ativos** na sessão |
+| `QualifiedVisitor` | 60 segundos ativos **e** pelo menos 2 páginas diferentes |
+| `ReturningVisitor` | o visitante volta em **outro dia** do calendário dele |
+
+- **Tempo ativo:** só conta com a aba visível e com alguma interação (mouse, toque, tecla ou
+  rolagem) nos últimos 30 segundos. Parado, em outra aba ou com o computador suspenso, o
+  relógio para. Rotas fora do rastreamento (redefinição de senha, verificação de e-mail,
+  retorno de login) não contam.
+- **Sessão:** o tempo soma entre as páginas da SPA e sobrevive a um recarregamento
+  (`sessionStorage`, chave `pdl_engagement`). Cada evento sai no máximo uma vez por sessão.
+  As páginas contam sem query string, então `/downloads?utm_source=x` e `/downloads` são a
+  mesma página.
+- **Consentimento:** sem consentimento de marketing nada é enviado. O tempo continua contando
+  só na aba e, se o visitante aceitar depois, os eventos já alcançados saem na hora.
+  `ReturningVisitor` guarda o dia da última visita no `localStorage` (`pdl_last_visit_day`)
+  só com consentimento, e recusar ou revogar apaga.
+- **Parâmetros:** `engaged_seconds` (segundos ativos) e `page_count` (páginas diferentes),
+  aceitos pelo servidor como inteiros com limite.
+- No GA4/GTM os mesmos nomes saem como evento personalizado, com os mesmos parâmetros.
 
 Todos os eventos Meta saem com `eventID`. Os marcados no navegador também são repetidos
 pela Conversions API com o mesmo ID (seção 6); `Purchase` e `GameAccountCreated` são
@@ -272,7 +300,7 @@ treina mais rápido, mas não herda o histórico.
   `fbq(..., { eventID })` e, com consentimento de marketing, envia a cópia para
   `POST /api/v1/public/tracking/meta/events/`. Só a lista fechada é aceita (`PageView`,
   `ViewContent`, `CompleteRegistration`, `Login`, `InitiateCheckout`, `DownloadClient`,
-  `Vote`, `Lead`, `Contact`); `custom_data` passa por lista de chaves, valor máximo e
+  `Vote`, `Lead`, `Contact` e os eventos de permanência); `custom_data` passa por lista de chaves, valor máximo e
   moeda ISO. Evento sem consentimento ou com a integração desligada responde 202 com
   `queued: false` e um motivo.
 - **Advanced Matching.** Com sessão, o servidor junta e-mail, nome, sobrenome, país e ID do
@@ -308,6 +336,10 @@ perfil e a cópia persistente do navegador.
 - `Purchase` nos últimos 180 dias → base de **Lookalike** (1% Brasil).
 - `CompleteRegistration` sem `Purchase` → oferta de primeira recarga.
 - `Vote` frequente → jogadores engajados para campanhas de evento.
+- `QualifiedVisitor` ou `Engaged120s` sem `CompleteRegistration` → remarketing de quem leu o
+  site com atenção e não se cadastrou. `Engaged180s` é uma boa base de **Lookalike** quando
+  ainda há poucas compras.
+- `ReturningVisitor` sem `CompleteRegistration` → visitante que voltou e ainda não criou conta.
 
 ### Próxima etapa: GTM Server-Side
 

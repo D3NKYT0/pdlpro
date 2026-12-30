@@ -8,6 +8,7 @@ import {
   readAttribution,
 } from '../../lib/attribution'
 import { hasAnalyticsConsent, hasMarketingConsent } from '../../lib/cookieConsent'
+import { forgetEngagementVisit } from '../../lib/engagement'
 import { metaBrowserSignals, setMetaServerRelay } from '../../lib/tracking'
 import { trackingApi } from '../../services/api'
 
@@ -37,6 +38,8 @@ export function MarketingSyncBridge() {
     // Com consentimento, a origem guardada só na sessão passa a valer entre visitas.
     const attribution = allowAttribution ? captureAttribution() : readAttribution()
     if (hasDecided && !allowAttribution) forgetPersistentAttribution()
+    // O dia da última visita (ReturningVisitor) só fica guardado com consentimento de marketing.
+    if (hasDecided && !allowMarketing) forgetEngagementVisit()
     if (!user?.id || !hasDecided) return
 
     const signature = [user.id, allowMarketing, allowAttribution ? attributionSignature(attribution) : ''].join('|')

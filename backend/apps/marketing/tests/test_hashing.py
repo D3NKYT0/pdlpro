@@ -141,3 +141,10 @@ def test_rebuild_capi_tokens_keeps_each_pixel_token_and_reports_missing():
     assert rebuild_capi_tokens("", "", "111111", general=None, overrides={}) == (None, [])
     assert rebuild_capi_tokens("111111", "tok-a", "111111", general=None, overrides={"111111": ""}) == ("", [])
     assert rebuild_capi_tokens("111111", "tok-a", "", general=None, overrides={}) == (None, [])
+
+
+def test_engagement_custom_data_keeps_bounded_integers():
+    assert sanitize_custom_data({"engaged_seconds": 61.9, "page_count": "3"}) == {"engaged_seconds": 61, "page_count": 3}
+    assert sanitize_custom_data({"engaged_seconds": -1, "page_count": 1001}) == {}
+    assert sanitize_custom_data({"engaged_seconds": True, "page_count": "x"}) == {}
+    assert sanitize_custom_data({"engaged_seconds": 86_400}) == {"engaged_seconds": 86_400}

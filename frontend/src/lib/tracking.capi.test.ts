@@ -8,6 +8,7 @@ import {
   resetTrackingForTesting,
   setMetaServerRelay,
   trackDownload,
+  trackEngagement,
   trackEvent,
   trackInitiateCheckout,
   trackLogin,
@@ -112,6 +113,29 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
     trackEvent('quest_claim', { quest: 1 })
 
     expect(window.fbq).toHaveBeenCalledWith('track', 'Purchase', expect.anything(), { eventID: 'purchase.order-1' })
+    expect(relay).not.toHaveBeenCalled()
+  })
+
+  it('sends engagement events to every pixel and to the server with the same event_id', () => {
+    expect(trackEngagement('Engaged60s', { engaged_seconds: 60, page_count: 2 })).toBe(true)
+
+    const event = relay.mock.calls[0][0]
+    expect(event.event_name).toBe('Engaged60s')
+    expect(event.event_id).toMatch(/^eng\./)
+    expect(event.custom_data).toEqual({ engaged_seconds: 60, page_count: 2 })
+    expect(window.fbq).toHaveBeenCalledWith(
+      'trackCustom',
+      'Engaged60s',
+      { engaged_seconds: 60, page_count: 2 },
+      { eventID: event.event_id },
+    )
+  })
+
+  it('reports engagement as not sent without consent, so it is retried later', () => {
+    vi.spyOn(cookieConsent, 'hasMarketingConsent').mockReturnValue(false)
+
+    expect(trackEngagement('Engaged30s', { engaged_seconds: 30, page_count: 1 })).toBe(false)
+    expect(window.fbq).not.toHaveBeenCalled()
     expect(relay).not.toHaveBeenCalled()
   })
 
