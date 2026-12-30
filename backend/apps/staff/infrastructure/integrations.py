@@ -584,7 +584,9 @@ class DjangoIntegrationProbe(IIntegrationProbe):
         if google_ads and not google_ads.startswith("AW-"):
             return ProbeResult(False, _("VITE_GOOGLE_ADS_ID deve iniciar com AW- (ex: AW-XXXXXXXXXX)."), details)
 
-        if gtm and not gtm.startswith("GTM-"):
+        gtm_ids = split_values(gtm)
+        details["gtm_count"] = len(gtm_ids)
+        if gtm and (not gtm_ids or any(not item.startswith("GTM-") for item in gtm_ids)):
             return ProbeResult(False, _("VITE_GTM_ID deve iniciar com GTM- (ex: GTM-XXXXXXX)."), details)
 
         if meta and (not meta_ids or any(not item.isdigit() for item in meta_ids)):

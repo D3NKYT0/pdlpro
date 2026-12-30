@@ -656,6 +656,23 @@ def test_meta_capi_token_is_secret_and_probe_requires_pixel(api, superuser, host
 
 
 @pytest.mark.django_db
+def test_gtm_accepts_several_containers_and_probe_checks_each(api, superuser, hosts, settings):
+    api.force_authenticate(superuser)
+    endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})
+    probe_url = reverse("staff-integrations-test", kwargs={"section": "analytics"})
+
+    api.patch(endpoint, {"VITE_GTM_ID": "GTM-OURS1,GTM-AGENCY1"}, format="json")
+    assert settings.VITE_GTM_ID == "GTM-OURS1,GTM-AGENCY1"
+    assert APIClient().get("/api/v1/public/server/info/").json()["gtm_id"] == "GTM-OURS1,GTM-AGENCY1"
+    probe = api.post(probe_url, {}, format="json").json()
+    assert probe["ok"] is True
+    assert probe["details"]["gtm_count"] == 2
+
+    api.patch(endpoint, {"VITE_GTM_ID": "GTM-OURS1,G-WRONG"}, format="json")
+    assert api.post(probe_url, {}, format="json").json()["ok"] is False
+
+
+@pytest.mark.django_db
 def test_meta_probe_accepts_several_pixels_and_checks_token_pairing(api, superuser, hosts, settings):
     api.force_authenticate(superuser)
     endpoint = reverse("staff-integrations-section", kwargs={"section": "analytics"})

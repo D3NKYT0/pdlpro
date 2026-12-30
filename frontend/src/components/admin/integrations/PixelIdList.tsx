@@ -12,6 +12,7 @@ export const PIXEL_PLATFORMS = {
   meta: { setting: 'VITE_META_PIXEL_ID', pattern: /^\d{5,20}$/, placeholder: '123456789012345' },
   tiktok: { setting: 'VITE_TIKTOK_PIXEL_ID', pattern: /^[A-Z0-9]{5,40}$/, placeholder: 'CXXXXXXXXXXXXXXXXXXX' },
   ga4: { setting: 'VITE_GTAG_ID', pattern: /^GT?-[A-Z0-9]{4,30}$/, placeholder: 'G-XXXXXXXXXX' },
+  gtm: { setting: 'VITE_GTM_ID', pattern: /^GTM-[A-Z0-9]{4,20}$/, placeholder: 'GTM-XXXXXXX' },
 } as const
 export type PixelPlatform = keyof typeof PIXEL_PLATFORMS
 

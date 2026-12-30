@@ -1402,6 +1402,13 @@
           "empty": "Nenhuma propriedade do GA4 cadastrada.",
           "hint": "ID de métricas do fluxo da web (G-…). Cada evento vai para todas as propriedades da lista.",
           "invalid": "O ID do GA4 deve começar com G- ou GT- (ex.: G-XXXXXXXXXX)."
+        },
+        "gtm": {
+          "addLabel": "Novo ID de contêiner do GTM",
+          "add": "Adicionar contêiner do GTM",
+          "empty": "Nenhum contêiner do GTM cadastrado.",
+          "hint": "ID do contêiner (GTM-…). Todos os contêineres da lista carregam juntos no site e dividem o mesmo dataLayer, por exemplo o seu e o de uma agência.",
+          "invalid": "O ID do contêiner deve começar com GTM- (ex.: GTM-XXXXXXX)."
         }
       }
     },

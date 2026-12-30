@@ -145,6 +145,11 @@ function setGoogleAnalyticsDisabled(value: string | undefined, disabled: boolean
   }
 }
 
+/** IDs de contêiner do GTM (`GTM-…`): vários separados por vírgula; todos carregam na página. */
+export function parseGtmIds(value?: string): string[] {
+  return parseMetaPixelIds(value)
+}
+
 /** IDs de pixel do TikTok: aceita vários separados por vírgula, ponto e vírgula ou espaço. */
 export function parseTikTokPixelIds(value?: string): string[] {
   return parseMetaPixelIds(value)
@@ -172,9 +177,18 @@ function metaReady(consented?: boolean): boolean {
   return Boolean((consented ?? hasMarketingConsent()) && activeConfig?.metaPixelId && typeof window !== 'undefined' && typeof window.fbq === 'function')
 }
 
+/** Pixels da Meta cadastrados no painel que já foram iniciados nesta página. */
+function panelMetaPixelIds(): string[] {
+  return parseMetaPixelIds(activeConfig?.metaPixelId).filter((id) => initializedMetaIds.has(id))
+}
+
 /**
  * Envia um evento ao Pixel com `eventID` e pede ao servidor para repeti-lo pela Conversions API.
  * Sem consentimento de marketing ou sem Pixel configurado, nada é enviado.
+ *
+ * Usa `trackSingle`/`trackSingleCustom` em cada pixel do painel: um pixel instalado por fora
+ * (por exemplo pelo contêiner do GTM de uma agência) não recebe os eventos do site. O mesmo
+ * evento vai ao `dataLayer` como `pdl_meta`, com o `event_id`, para tags externas reaproveitarem.
  */
 function sendMetaEvent(
   kind: 'track' | 'trackCustom',
@@ -184,7 +198,11 @@ function sendMetaEvent(
   options: { relay?: boolean; path?: string; consented?: boolean } = {},
 ) {
   if (!metaReady(options.consented)) return
-  window.fbq?.(kind, name, params ?? {}, { eventID: eventId })
+  const single = kind === 'track' ? 'trackSingle' : 'trackSingleCustom'
+  for (const pixelId of panelMetaPixelIds()) {
+    window.fbq?.(single, pixelId, name, params ?? {}, { eventID: eventId })
+  }
+  pushMetaDataLayer(kind, name, eventId, params)
   if (options.relay === false || !serverRelay) return
   try {
     serverRelay({
@@ -197,6 +215,23 @@ function sendMetaEvent(
   } catch {
     /* o rastreamento nunca interrompe a navegação */
   }
+}
+
+/**
+ * Publica o evento Meta no `dataLayer` (só com GTM configurado e consentimento de marketing,
+ * já checado por quem chama). Uma tag do GTM pode disparar o próprio pixel com o mesmo
+ * `eventID`, para deduplicar com uma Conversions API própria.
+ */
+function pushMetaDataLayer(kind: 'track' | 'trackCustom', name: string, eventId: string, params?: Record<string, unknown>) {
+  if (!activeConfig?.gtmId || typeof window === 'undefined') return
+  window.dataLayer = window.dataLayer || []
+  window.dataLayer.push({
+    event: 'pdl_meta',
+    meta_event_name: name,
+    meta_event_type: kind,
+    meta_event_id: eventId,
+    meta_params: { ...(params ?? {}) },
+  })
 }
 
 function currentPathname(): string {
@@ -333,7 +368,7 @@ export function initTracking(env: TrackingEnv = import.meta.env): TrackingConfig
   }
   if (typeof document !== 'undefined' && activeConfig && googleChanged) {
     document.getElementById('pdl-gtag-script')?.remove()
-    document.getElementById('pdl-gtm-script')?.remove()
+    document.querySelectorAll('[id^="pdl-gtm-script"]').forEach((node) => node.remove())
   }
   if (typeof window !== 'undefined' && config.gtagId && !config.gtmId) {
     setGoogleAnalyticsDisabled(config.gtagId, !hasAnalyticsConsent())
@@ -394,11 +429,15 @@ function loadGoogleLibraries(config: TrackingConfig) {
     }
   }
 
-  // 2. Google Tag Manager (GTM)
-  if (config.gtmId) {
+  // 2. Google Tag Manager (GTM): vários contêineres dividem o mesmo dataLayer, como no snippet oficial.
+  const gtmIds = parseGtmIds(config.gtmId)
+  if (gtmIds.length) {
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' })
-    injectScript('pdl-gtm-script', `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(config.gtmId)}`)
+    gtmIds.forEach((id, index) => {
+      const scriptId = index === 0 ? 'pdl-gtm-script' : `pdl-gtm-script-${id}`
+      injectScript(scriptId, `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}`)
+    })
   }
 
 }

@@ -114,8 +114,12 @@ Referência: [Consent Mode do Google](https://developers.google.com/tag-platform
 
 ### Google Tag Manager (`VITE_GTM_ID`)
 - Permite que a equipe de marketing gerencie tags adicionais (ex.: Hotjar, Clarity,
-  Twitter/X Pixel, Pinterest) através de um contêiner GTM unificado.
-- Inicializa o `dataLayer` e envia eventos de `pageview` e `purchase`.
+  Twitter/X Pixel, Pinterest) através de contêineres do GTM.
+- Aceita **vários contêineres** (lista no painel, ou IDs separados por vírgula no `.env`), por
+  exemplo o do site e o de uma agência. Todos carregam na página e dividem o mesmo `dataLayer`.
+- Inicializa o `dataLayer` e envia os eventos do Google (`page_view`, `sign_up`,
+  `file_download`, permanência…) com consentimento de análise, e os eventos da Meta como
+  `pdl_meta` com consentimento de marketing (veja "Pixel de agência por contêiner" na seção 6).
 
 ### Meta Pixel (`VITE_META_PIXEL_ID`)
 - Rastreamento oficial para anúncios no Facebook e Instagram.
@@ -258,8 +262,9 @@ treina mais rápido, mas não herda o histórico.
 - Em **Admin → Integrações → Analytics & Pixels**, cadastre cada pixel na lista **Meta Pixel ID**
   (campo **Novo Pixel ID** + **Adicionar pixel**; a lixeira remove). A tela recusa ID com
   letras e pixel repetido, e grava a lista em `VITE_META_PIXEL_ID` separada por vírgula, que
-  continua sendo o formato do `.env`. O navegador inicia todos e cada `fbq('track', …)` vai
-  para todos, com o mesmo `eventID`.
+  continua sendo o formato do `.env`. O navegador inicia todos e envia cada evento a cada
+  pixel do painel com `fbq('trackSingle', …)` / `fbq('trackSingleCustom', …)`, com o mesmo
+  `eventID`. Um pixel iniciado por fora (contêiner de agência, plugin) não recebe esses eventos.
 - Em **token da Conversions API**, use **um token** (de um usuário do sistema com acesso aos
   dois pixels) ou **um token por pixel**, digitado na coluna **Token da Conversions API** da lista de
   pixels. O token de um pixel tem prioridade sobre o token para todos. Ao reordenar ou remover
@@ -274,6 +279,34 @@ treina mais rápido, mas não herda o histórico.
   "Testar eventos".
 - Alternativa sem código: compartilhar o pixel treinado com a conta de anúncios do cliente no
   Business Manager e usar os públicos e lookalikes dele.
+
+### Pixel de agência por contêiner do GTM
+
+Quando uma agência instala o próprio pixel por um contêiner do GTM:
+
+- Cadastre o contêiner dela na lista **Google Tag Manager**, junto com o do site.
+- O site só dispara para os pixels do painel (`trackSingle`), então o pixel dela não recebe
+  nada do site por engano. No contêiner dela, as tags também devem usar
+  `fbq('trackSingle', 'PIXEL_DELA', …)`; um `fbq('track', …)` sem ID cairia nos pixels do
+  painel e duplicaria os eventos.
+- Com consentimento de marketing, cada evento da Meta vai ao `dataLayer`:
+
+  ```js
+  {
+    event: 'pdl_meta',
+    meta_event_name: 'CompleteRegistration', // DownloadClient, Engaged60s, PageView…
+    meta_event_type: 'track',                // 'trackCustom' nos eventos personalizados
+    meta_event_id: 'reg.…',                  // o mesmo eventID do pixel e da Conversions API
+    meta_params: { content_name: 'email' },
+  }
+  ```
+
+  No GTM, um acionador de **Evento personalizado** `pdl_meta` com variáveis da camada de dados
+  `meta_event_name`, `meta_event_type`, `meta_event_id` e `meta_params` monta a tag
+  `fbq(trackSingle ou trackSingleCustom, 'PIXEL_DELA', nome, params, { eventID })`.
+- Pelo contêiner o pixel dela recebe só o navegador. Para ter também a Conversions API com
+  deduplicação, cadastre o pixel dela na lista de pixels da Meta do painel com o token dela
+  (assim ela nem precisa de tag), ou use o `meta_event_id` numa Conversions API própria.
 
 ### Eventos repetidos no Gerenciador de Eventos
 
