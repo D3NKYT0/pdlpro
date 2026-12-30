@@ -1508,6 +1508,13 @@
           "empty": "No GA4 properties registered.",
           "hint": "Web stream measurement ID (G-…). Every event goes to all properties in the list.",
           "invalid": "The GA4 ID must start with G- or GT- (e.g. G-XXXXXXXXXX)."
+        },
+        "gtm": {
+          "addLabel": "New GTM container ID",
+          "add": "Add GTM container",
+          "empty": "No GTM containers registered.",
+          "hint": "Container ID (GTM-…). Every container in the list loads on the site and shares the same dataLayer, for example yours and an agency's.",
+          "invalid": "The container ID must start with GTM- (e.g. GTM-XXXXXXX)."
         }
       }
     },

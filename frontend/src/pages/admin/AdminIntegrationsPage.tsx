@@ -1036,7 +1036,7 @@ export function AdminIntegrationsPage() {
                 description={t('integrations.analytics.gtmHint')}
               >
                 <div className="admin-integrations-stack">
-                  {renderText('VITE_GTM_ID', 'text', 'GTM-XXXXXXX')}
+                  {renderPixelList('gtm')}
                 </div>
               </SectionCard>
               <SectionCard

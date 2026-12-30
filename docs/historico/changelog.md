@@ -8,6 +8,17 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.15.0] - 2026-12-30
+
+### Adicionado
+
+- Admin → Integrações → Analytics & Pixels: **vários contêineres do GTM** em lista, como já existia para GA4 e pixels. O contêiner de uma agência carrega junto com o do site, no mesmo `dataLayer`. **Testar conexão** valida cada ID.
+- Cada evento da Meta vai ao `dataLayer` como `pdl_meta`, com nome, tipo, parâmetros e o mesmo `event_id` do pixel e da Conversions API, para tags de agência reaproveitarem (só com consentimento de marketing e GTM configurado).
+
+### Alterado
+
+- O site envia os eventos da Meta com `trackSingle` / `trackSingleCustom` só para os pixels cadastrados no painel. Um pixel instalado por fora (por exemplo pelo contêiner de uma agência) não recebe mais os eventos do site.
+
 ## [2.14.0] - 2026-12-30
 
 ### Adicionado

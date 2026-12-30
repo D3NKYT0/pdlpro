@@ -381,7 +381,7 @@ describe('AdminIntegrationsPage', () => {
     expect(await screen.findByRole('heading', { name: /google analytics 4 \(ga4\)/i })).toBeInTheDocument()
     expect(screen.getByText('G-TEST123456')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: /google analytics/i })).toBeInTheDocument()
-    expect(screen.getByLabelText(/google tag manager/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Novo ID de contêiner do GTM/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: /meta pixel id/i })).toBeInTheDocument()
     expect(screen.getByLabelText(/^Novo Pixel ID da Meta/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /testar/i }))
@@ -418,6 +418,28 @@ describe('AdminIntegrationsPage', () => {
     await user.click(screen.getByRole('button', { name: /salvar/i }))
     await waitFor(() => expect(staffApi.saveIntegrationSection).toHaveBeenCalledWith('analytics', expect.objectContaining({
       VITE_META_PIXEL_ID: '222222222222222,333333333333333',
+    })))
+  })
+
+  it('cadastra mais de um contêiner do GTM, para o da agência carregar junto com o do site', async () => {
+    const user = userEvent.setup()
+    const fixture = structuredClone(statusFixture)
+    Object.assign(fixture.analytics.fields.find((row) => row.key === 'VITE_GTM_ID')!, { configured: true, value: 'GTM-OURS1' })
+    vi.mocked(staffApi.integrationsStatus).mockResolvedValue(fixture as never)
+    renderPage('/panel/admin/integrations?tab=analytics')
+
+    const input = await screen.findByLabelText(/^Novo ID de contêiner do GTM/)
+    await user.type(input, 'G-NOTGTM')
+    await user.click(screen.getByRole('button', { name: 'Adicionar contêiner do GTM' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('GTM-')
+    await user.clear(input)
+    await user.type(input, 'gtm-agency1{Enter}')
+    const table = screen.getByRole('table', { name: /google tag manager/i })
+    expect(within(table).getByText('GTM-AGENCY1')).toBeVisible()
+
+    await user.click(screen.getByRole('button', { name: /salvar/i }))
+    await waitFor(() => expect(staffApi.saveIntegrationSection).toHaveBeenCalledWith('analytics', expect.objectContaining({
+      VITE_GTM_ID: 'GTM-OURS1,GTM-AGENCY1',
     })))
   })
 

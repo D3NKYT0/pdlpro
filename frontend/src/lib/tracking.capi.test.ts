@@ -70,7 +70,8 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
 
     trackPageView('/downloads?utm_source=instagram', 'Downloads')
 
-    const [, , , options] = (window.fbq as any).mock.calls.find((call: unknown[]) => call[1] === 'PageView')
+    const [kind, pixelId, , , options] = (window.fbq as any).mock.calls.find((call: unknown[]) => call[2] === 'PageView')
+    expect([kind, pixelId]).toEqual(['trackSingle', '123456789012345'])
     expect(relay).toHaveBeenCalledTimes(1)
     const event = relay.mock.calls[0][0]
     expect(event).toMatchObject({
@@ -100,19 +101,19 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
     ])
     expect(relay.mock.calls[3][0].custom_data).toEqual({ content_name: 'Client completo', content_category: 'Cliente' })
     expect(window.fbq).toHaveBeenCalledWith(
-      'trackCustom',
+      'trackSingleCustom', expect.any(String),
       'DownloadClient',
       { content_name: 'Client completo', content_category: 'Cliente' },
       { eventID: relay.mock.calls[3][0].event_id },
     )
-    expect(window.fbq).toHaveBeenCalledWith('trackCustom', 'Login', { method: 'password' }, expect.anything())
+    expect(window.fbq).toHaveBeenCalledWith('trackSingleCustom', expect.any(String), 'Login', { method: 'password' }, expect.anything())
   })
 
   it('does not relay purchases (the server sends them on payment approval) nor free-form events', () => {
     trackPurchase({ transactionId: 'order-1', amount: 10, currency: 'BRL' })
     trackEvent('quest_claim', { quest: 1 })
 
-    expect(window.fbq).toHaveBeenCalledWith('track', 'Purchase', expect.anything(), { eventID: 'purchase.order-1' })
+    expect(window.fbq).toHaveBeenCalledWith('trackSingle', expect.any(String), 'Purchase', expect.anything(), { eventID: 'purchase.order-1' })
     expect(relay).not.toHaveBeenCalled()
   })
 
@@ -124,7 +125,7 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
     expect(event.event_id).toMatch(/^eng\./)
     expect(event.custom_data).toEqual({ engaged_seconds: 60, page_count: 2 })
     expect(window.fbq).toHaveBeenCalledWith(
-      'trackCustom',
+      'trackSingleCustom', expect.any(String),
       'Engaged60s',
       { engaged_seconds: 60, page_count: 2 },
       { eventID: event.event_id },
@@ -201,10 +202,15 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
     ])
 
     trackDownload('Client')
-    const downloads = queued().filter((args) => args[1] === 'DownloadClient')
-    expect(downloads).toHaveLength(1)
+    const downloads = queued().filter((args) => args[2] === 'DownloadClient')
+    // Um `trackSingleCustom` por pixel do painel, todos com o mesmo eventID do servidor.
+    expect(downloads.map((args) => [args[0], args[1]])).toEqual([
+      ['trackSingleCustom', '111111111111111'],
+      ['trackSingleCustom', '222222222222222'],
+    ])
     expect(relay).toHaveBeenCalledTimes(1)
-    expect(relay.mock.calls[0][0].event_id).toBe((downloads[0][3] as { eventID: string }).eventID)
+    const ids = downloads.map((args) => (args[4] as { eventID: string }).eventID)
+    expect(new Set(ids)).toEqual(new Set([relay.mock.calls[0][0].event_id]))
 
     // Reconfigurar com um pixel a mais inicia só o novo.
     initTracking({ VITE_META_PIXEL_ID: '111111111111111,222222222222222,333333333333333' })
@@ -213,5 +219,69 @@ describe('Meta Pixel + Conversions API (event_id compartilhado)', () => {
       '222222222222222',
       '333333333333333',
     ])
+  })
+  it('never fires plain fbq track, so a pixel installed by an external GTM container gets none of our events', () => {
+    // A agência inicia o pixel dela no mesmo fbq global da página.
+    window.fbq?.('init', '999999999999999')
+    ;(window.fbq as any).mockClear()
+
+    trackPageView('/')
+    trackRegistration('email')
+    trackDownload('Client')
+    trackEngagement('Engaged30s', { engaged_seconds: 30, page_count: 1 })
+
+    const calls = (window.fbq as any).mock.calls as unknown[][]
+    expect(calls.length).toBe(4)
+    expect(calls.every((call) => ['trackSingle', 'trackSingleCustom'].includes(call[0] as string))).toBe(true)
+    expect(calls.every((call) => call[1] === '123456789012345')).toBe(true)
+  })
+
+  it('publishes each Meta event to the dataLayer with its event_id when GTM is configured', () => {
+    resetTrackingForTesting()
+    initTracking({ VITE_META_PIXEL_ID: '123456789012345', VITE_GTM_ID: 'GTM-OURS1, GTM-AGENCY1' })
+    window.fbq = vi.fn()
+    setMetaServerRelay(relay)
+
+    trackRegistration('email')
+
+    const pushed = (window.dataLayer as Record<string, unknown>[]).filter(
+      (item) => item.event === 'pdl_meta' && item.meta_event_name === 'CompleteRegistration',
+    )
+    expect(pushed).toEqual([
+      {
+        event: 'pdl_meta',
+        meta_event_name: 'CompleteRegistration',
+        meta_event_type: 'track',
+        meta_event_id: relay.mock.calls[0][0].event_id,
+        meta_params: { content_name: 'email' },
+      },
+    ])
+  })
+
+  it('does not publish Meta events to the dataLayer without GTM or without marketing consent', () => {
+    trackDownload('Client')
+    expect(((window as any).dataLayer ?? []).filter((item: any) => item.event === 'pdl_meta')).toEqual([])
+
+    resetTrackingForTesting()
+    initTracking({ VITE_META_PIXEL_ID: '123456789012345', VITE_GTM_ID: 'GTM-OURS1' })
+    window.fbq = vi.fn()
+    vi.spyOn(cookieConsent, 'hasMarketingConsent').mockReturnValue(false)
+    ;(window as any).dataLayer = []
+    trackDownload('Client')
+    expect(((window as any).dataLayer ?? []).filter((item: any) => item.event === 'pdl_meta')).toEqual([])
+  })
+
+  it('loads every GTM container of the list and removes them all when the list changes', () => {
+    resetTrackingForTesting()
+    document.head.innerHTML = ''
+    initTracking({ VITE_GTM_ID: 'GTM-OURS1,GTM-AGENCY1' })
+    const sources = () => Array.from(document.querySelectorAll('script[id^="pdl-gtm-script"]')).map((node) => (node as HTMLScriptElement).src)
+    expect(sources()).toEqual([
+      'https://www.googletagmanager.com/gtm.js?id=GTM-OURS1',
+      'https://www.googletagmanager.com/gtm.js?id=GTM-AGENCY1',
+    ])
+
+    initTracking({ VITE_GTM_ID: 'GTM-OURS1' })
+    expect(sources()).toEqual(['https://www.googletagmanager.com/gtm.js?id=GTM-OURS1'])
   })
 })
