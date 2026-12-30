@@ -8,6 +8,13 @@ Todas as mudanças relevantes do PDL PRO serão registradas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [2.14.0] - 2026-12-30
+
+### Adicionado
+
+- Eventos de permanência para qualificar público na Meta (todos os pixels, navegador e Conversions API com o mesmo `event_id`) e no GA4/GTM: `Engaged30s`, `Engaged60s`, `Engaged120s`, `Engaged180s`, `QualifiedVisitor` (120 segundos ativos e duas páginas diferentes) e `ReturningVisitor` (sessão nova em outro dia). Só conta o tempo com a aba visível, a janela com foco e interação recente, soma entre as páginas, sai uma vez por sessão e respeita o consentimento de marketing.
+- Auditoria da Conversions API: cada evento entregue guarda quantos eventos a Meta recebeu e o `fbtrace_id` da resposta, visíveis e pesquisáveis no admin. O log do backend registra pixel, IDs dos eventos e `fbtrace_id` de cada lote, sem token nem dados do jogador.
+
 ## [2.13.1] - 2026-12-30
 
 ### Corrigido

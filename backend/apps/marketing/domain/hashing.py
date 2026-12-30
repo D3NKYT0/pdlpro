@@ -12,6 +12,7 @@ from typing import Any
 
 from apps.marketing.domain.entities import (
     BROWSER_CUSTOM_DATA_KEYS,
+    BROWSER_INT_KEYS,
     BrowserContext,
     UserIdentity,
 )
@@ -128,6 +129,15 @@ def sanitize_custom_data(raw: dict[str, Any] | None) -> dict[str, Any]:
             text = str(value or "").strip().upper()
             if _CURRENCY_PATTERN.match(text):
                 clean["currency"] = text
+        elif key in BROWSER_INT_KEYS:
+            if isinstance(value, bool):
+                continue
+            try:
+                number = int(value)
+            except (TypeError, ValueError):
+                continue
+            if 0 <= number <= BROWSER_INT_KEYS[key]:
+                clean[key] = number
         elif key == "content_ids":
             if isinstance(value, list):
                 ids = [str(item)[:64] for item in value[:10] if isinstance(item, (str, int))]

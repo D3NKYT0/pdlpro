@@ -6298,3 +6298,12 @@ msgstr "Conversions API token missing for pixels %(ids)s. Provide a token on eac
 #: apps/staff/application/integrations.py
 msgid "O token da Conversions API não pode ter espaço, vírgula ou ponto e vírgula."
 msgstr "The Conversions API token cannot contain spaces, commas or semicolons."
+
+msgid "Reservado até"
+msgstr "Reserved until"
+
+msgid "Eventos recebidos pela Meta"
+msgstr "Events received by Meta"
+
+msgid "fbtrace_id da Meta"
+msgstr "Meta fbtrace_id"

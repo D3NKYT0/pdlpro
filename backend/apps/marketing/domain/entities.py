@@ -24,6 +24,13 @@ BROWSER_EVENTS: frozenset[str] = frozenset(
         "Vote",
         "Lead",
         "Contact",
+        # Permanência (tempo ativo no site), um de cada por sessão do navegador.
+        "Engaged30s",
+        "Engaged60s",
+        "Engaged120s",
+        "Engaged180s",
+        "QualifiedVisitor",
+        "ReturningVisitor",
     }
 )
 
@@ -32,8 +39,21 @@ SERVER_EVENTS: frozenset[str] = frozenset({"Purchase", "GameAccountCreated"})
 
 # Chaves aceitas em ``custom_data`` vindas do navegador. Valores numéricos/curtos apenas.
 BROWSER_CUSTOM_DATA_KEYS: frozenset[str] = frozenset(
-    {"value", "currency", "content_name", "content_category", "content_ids", "content_type", "method"}
+    {
+        "value",
+        "currency",
+        "content_name",
+        "content_category",
+        "content_ids",
+        "content_type",
+        "method",
+        "engaged_seconds",
+        "page_count",
+    }
 )
+
+# Chaves numéricas inteiras e o maior valor aceito (segundos ativos, páginas da sessão).
+BROWSER_INT_KEYS: dict[str, int] = {"engaged_seconds": 86_400, "page_count": 1_000}
 
 # Tentativas de envio antes de um evento ser marcado como falha definitiva.
 MAX_DELIVERY_ATTEMPTS = 5
@@ -199,6 +219,8 @@ class DeliveryResult:
     events_received: int = 0
     error: str = ""
     retryable: bool = True
+    # ``fbtrace_id`` devolvido pela Meta: identifica o pedido para o suporte da Meta.
+    trace_id: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -156,6 +156,27 @@ def test_anonymous_event_is_queued_with_browser_signals_and_clean_url(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "name", ["Engaged30s", "Engaged60s", "Engaged120s", "Engaged180s", "QualifiedVisitor", "ReturningVisitor"]
+)
+def test_engagement_events_go_to_every_pixel_with_their_counters(client, name):
+    body = _event(
+        event_name=name,
+        event_id="eng.0b6c3b0e-2222",
+        custom_data={"engaged_seconds": 62, "page_count": 2, "secret": "x"},
+    )
+    with META_ON, override_settings(VITE_META_PIXEL_ID="111111111111111,222222222222222"):
+        response = client.post(EVENTS, body, format="json")
+
+    assert response.json()["queued"] is True
+    rows = ConversionEventOutbox.objects.order_by("pixel_id")
+    assert [row.pixel_id for row in rows] == ["111111111111111", "222222222222222"]
+    for row in rows:
+        assert (row.event_name, row.event_id) == (name, "eng.0b6c3b0e-2222")
+        assert row.payload["custom_data"] == {"engaged_seconds": 62, "page_count": 2}
+
+
+@pytest.mark.django_db
 def test_fbp_cookie_and_fbclid_are_used_when_body_has_no_signals(client):
     client.cookies["_fbp"] = FBP
     with META_ON:
@@ -374,6 +395,38 @@ def test_flush_sends_batch_with_token_in_body_and_marks_sent(client, graph):
     with META_ON:
         assert _flush().sent == 0
     assert len(graph.calls) == 1
+
+
+@pytest.mark.django_db
+def test_flush_records_meta_response_per_pixel_and_logs_without_token(client, graph, caplog):
+    graph.body = {"events_received": 1, "messages": [], "fbtrace_id": "AbCtrace123"}
+    with META_ON, override_settings(VITE_META_PIXEL_ID="111111111111111,222222222222222"):
+        client.post(EVENTS, _event(event_name="CompleteRegistration", event_id="reg.428117d1-aaaa"), format="json")
+        with caplog.at_level("INFO", logger="apps.marketing.infrastructure.meta_gateway"):
+            result = _flush()
+
+    assert result.sent == 2
+    rows = ConversionEventOutbox.objects.order_by("pixel_id")
+    assert [(r.pixel_id, r.status, r.meta_events_received, r.meta_trace_id) for r in rows] == [
+        ("111111111111111", "sent", 1, "AbCtrace123"),
+        ("222222222222222", "sent", 1, "AbCtrace123"),
+    ]
+    log = caplog.text
+    assert "reg.428117d1-aaaa" in log and "AbCtrace123" in log
+    assert "EAAB-secret-token" not in log and "client_ip" not in log
+
+
+@pytest.mark.django_db
+def test_flush_keeps_meta_trace_id_on_rejection(client, graph):
+    graph.status = 400
+    graph.body = {"error": {"code": 100, "message": "Invalid parameter", "fbtrace_id": "XyZtrace"}}
+    with META_ON:
+        client.post(EVENTS, _event(), format="json")
+        _flush()
+
+    row = ConversionEventOutbox.objects.get()
+    assert row.status == "failed"
+    assert "fbtrace_id XyZtrace" in row.last_error
 
 
 @pytest.mark.django_db

@@ -74,7 +74,7 @@ class IConversionOutbox(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def mark_sent(self, ids: Sequence[UUID]) -> None:
+    def mark_sent(self, ids: Sequence[UUID], *, events_received: int = 0, trace_id: str = "") -> None:
         raise NotImplementedError
 
     @abstractmethod

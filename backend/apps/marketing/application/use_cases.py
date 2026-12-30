@@ -296,10 +296,11 @@ class FlushConversionsUseCase:
                 continue
             result = self._gateway.send(config, pixel, [item.payload for item in items])
             if result.ok:
-                self._outbox.mark_sent(ids)
+                self._outbox.mark_sent(ids, events_received=result.events_received, trace_id=result.trace_id)
                 sent += len(ids)
             else:
-                self._outbox.mark_failed(ids, result.error, final=not result.retryable)
+                error = f"{result.error} (fbtrace_id {result.trace_id})" if result.trace_id else result.error
+                self._outbox.mark_failed(ids, error, final=not result.retryable)
                 failed += len(ids)
         return FlushResult(sent=sent, failed=failed)
 
